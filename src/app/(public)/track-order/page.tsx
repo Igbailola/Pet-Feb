@@ -207,13 +207,13 @@ function TrackOrderContent() {
   const refFromQuery = searchParams.get("ref") || "";
 
   const [activeTab, setActiveTab] = useState<"order" | "buysmall">("order");
-  const [orderRef, setOrderRef] = useState(refFromQuery || "PFB-ORD-2026-8921");
+  const [orderRef, setOrderRef] = useState(refFromQuery);
   const [contactInput, setContactInput] = useState(() => {
     if (refFromQuery) {
       const res = resolveStoredOrder(refFromQuery);
       if (res.contact) return res.contact;
     }
-    return "babatunde.adeleke@***.ng";
+    return "";
   });
   const [activeOrder, setActiveOrder] = useState<TrackedOrderData>(() => {
     if (refFromQuery) {
@@ -412,7 +412,7 @@ function TrackOrderContent() {
                     type="text"
                     value={orderRef}
                     onChange={(e) => setOrderRef(e.target.value)}
-                    placeholder="PFB-ORD-2026-8921"
+                    placeholder="Enter Order Reference Number"
                     className="w-full h-[44px] pl-[37px] pr-[13px] rounded-[10px] border border-[#8A8A8A] bg-white text-[14px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#7BB042]"
                   />
                 </div>
@@ -440,7 +440,7 @@ function TrackOrderContent() {
                     type="text"
                     value={contactInput}
                     onChange={(e) => setContactInput(e.target.value)}
-                    placeholder="babatunde.adeleke@***.ng"
+                    placeholder="name@example.com or phone"
                     className="w-full h-[44px] pl-[37px] pr-[13px] rounded-[10px] border border-[#8A8A8A] bg-white text-[14px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#7BB042]"
                   />
                 </div>
@@ -487,21 +487,19 @@ function TrackOrderContent() {
                   No dispatch record found for &ldquo;{notFoundRef}&rdquo;
                 </h2>
                 <p className="text-xs text-[#42493A]">
-                  Showing live telemetry for sample order{" "}
-                  <strong className="font-semibold">#PFB-ORD-2026-8921</strong> below. Verify your reference code or contact our Engineering Support Desk.
+                  Please verify your reference number or contact Pet-Feb Engineering Support Desk.
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => {
-                setOrderRef("PFB-ORD-2026-8921");
+                setOrderRef("");
                 setNotFoundRef(null);
-                setActiveOrder(DEFAULT_ORDER_DATA);
               }}
               className="px-4 py-2 rounded-[10px] bg-[#E8F3DA] text-[#3F6B1A] font-heading font-bold text-xs hover:bg-[#d6e7c4] transition cursor-pointer shrink-0"
             >
-              Reset to #PFB-ORD-2026-8921
+              Clear Search
             </button>
           </div>
         )}

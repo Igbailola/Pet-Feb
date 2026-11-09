@@ -171,7 +171,7 @@ export function ContactForm() {
                   setFormData({ ...formData, fullName: e.target.value });
                   if (errors.fullName) setErrors({ ...errors, fullName: "" });
                 }}
-                placeholder="e.g. Engr. Emeka Williams"
+                placeholder="Full Name"
                 className={`w-full px-4 py-3.5 rounded-xl border text-sm transition focus:outline-none focus:ring-2 ${
                   errors.fullName
                     ? "border-red-400 bg-red-50/40 focus:ring-red-400"
@@ -200,7 +200,7 @@ export function ContactForm() {
                   setFormData({ ...formData, phone: e.target.value });
                   if (errors.phone) setErrors({ ...errors, phone: "" });
                 }}
-                placeholder="e.g. 0813 585 4054"
+                placeholder="0800 000 0000"
                 className={`w-full px-4 py-3.5 rounded-xl border text-sm transition focus:outline-none focus:ring-2 ${
                   errors.phone
                     ? "border-red-400 bg-red-50/40 focus:ring-red-400"

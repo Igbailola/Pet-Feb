@@ -5,7 +5,7 @@ import { loginAction, registerAdminAction, type LoginState } from "@/app/actions
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, ShieldCheck, UserPlus, LogIn, KeyRound } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ShieldCheck, UserPlus, LogIn } from "lucide-react";
 
 function LoginFormInner() {
   const searchParams = useSearchParams();
@@ -28,11 +28,6 @@ function LoginFormInner() {
 
   const state = mode === "login" ? loginState : regState;
   const pending = mode === "login" ? loginPending : regPending;
-
-  const fillDemoSuperstaff = () => {
-    setEmailInput("superstaff@demo.petfeb.test");
-    setPasswordInput("petfebusers2026");
-  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F8F8F8] px-4 py-8">
@@ -186,21 +181,6 @@ function LoginFormInner() {
                 : mode === "login" ? "Sign In to Admin Dashboard" : "Register Admin & Sign In"}
             </button>
           </form>
-
-          {/* Quick Fill Demo Helper */}
-          {mode === "login" && (
-            <div className="pt-3 border-t border-[#F2F2F2] flex items-center justify-between text-xs text-[#767676]">
-              <span>Need demo access?</span>
-              <button
-                type="button"
-                onClick={fillDemoSuperstaff}
-                className="inline-flex items-center gap-1 text-[#3F6B1A] font-semibold hover:underline cursor-pointer"
-              >
-                <KeyRound size={12} />
-                <span>Quick-fill Demo Superstaff</span>
-              </button>
-            </div>
-          )}
         </div>
 
         <div className="text-center mt-6 space-y-2">

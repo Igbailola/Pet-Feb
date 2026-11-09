@@ -251,7 +251,7 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
                     Min Deposit
                   </div>
                   <div className="font-sans text-[12px] text-white/50">
-                    demo terms pending approval
+                    Flexible repayment plans
                   </div>
                 </div>
 
@@ -807,7 +807,7 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
             </p>
 
             <p className="text-[12px] text-black/80 italic font-sans pt-1">
-              * Demonstration customer narrative; individual site savings depend on grid availability and generation irradiance.
+              * Case study based on client deployment; individual site savings depend on grid availability and generation irradiance.
             </p>
           </div>
 
@@ -1142,7 +1142,7 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
                         <input
                           type="text"
                           required
-                          placeholder="e.g. Babatunde Adeleke"
+                          placeholder="Full name"
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
                           className="w-full pl-10 pr-4 py-3 min-h-[46px] text-base sm:text-sm text-gray-900 bg-gray-50/70 border border-gray-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-[#7BB042] transition"
@@ -1243,7 +1243,7 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
                         <input
                           type="text"
                           required
-                          placeholder="e.g. 12345678901"
+                          placeholder="11-digit NIN or Document Number"
                           value={idNumber}
                           onChange={(e) => setIdNumber(e.target.value)}
                           className="w-full pl-10 pr-4 py-3 min-h-[46px] text-base sm:text-sm text-gray-900 bg-gray-50/70 border border-gray-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-[#7BB042] transition"

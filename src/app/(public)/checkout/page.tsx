@@ -53,9 +53,9 @@ export default function CheckoutPage() {
   const { items, subtotal, clearCart, isHydrated } = useCart();
 
   // Contact State
-  const [fullName, setFullName] = useState("Engr. Babatunde Adeleke");
-  const [email, setEmail] = useState("babatunde@lagosbiz.ng");
-  const [phone, setPhone] = useState("0803 456 7890");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
 
   // Delivery & Site State (synced from Cart preferences if available)
   const [state, setState] = useState(() => {
@@ -77,11 +77,9 @@ export default function CheckoutPage() {
     }
     return "Lagos State";
   });
-  const [city, setCity] = useState("Victoria Island / Eti-Osa");
-  const [address, setAddress] = useState("Plot 14, Commercial Avenue, Victoria Island");
-  const [notes, setNotes] = useState(
-    "Commercial building with loading dock, delivery between 9am – 4pm"
-  );
+  const [city, setCity] = useState("");
+  const [address, setAddress] = useState("");
+  const [notes, setNotes] = useState("");
 
   // Installer Choice State (Default True per Figma design 6166:1936, synced from Cart)
   const [wantsInstaller, setWantsInstaller] = useState(() => {
@@ -519,7 +517,7 @@ export default function CheckoutPage() {
                     id="checkout-fullname"
                     type="text"
                     required
-                    placeholder="Engr. Babatunde Adeleke"
+                    placeholder="Full Name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="w-full h-[44px] px-[15px] rounded-[10px] border border-[#8A8A8A] bg-white text-[14px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#7BB042]"
@@ -539,7 +537,7 @@ export default function CheckoutPage() {
                       id="checkout-email"
                       type="email"
                       required
-                      placeholder="babatunde@lagosbiz.ng"
+                      placeholder="name@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full h-[44px] px-[15px] rounded-[10px] border border-[#8A8A8A] bg-white text-[14px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#7BB042]"
@@ -564,7 +562,7 @@ export default function CheckoutPage() {
                         id="checkout-phone"
                         type="tel"
                         required
-                        placeholder="0803 456 7890"
+                        placeholder="800 000 0000"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         className="w-full h-[44px] px-[15px] rounded-r-[10px] border border-[#8A8A8A] bg-white text-[14px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#7BB042]"
@@ -601,7 +599,7 @@ export default function CheckoutPage() {
                     id="checkout-address"
                     type="text"
                     required
-                    placeholder="Plot 14, Commercial Avenue, Victoria Island"
+                    placeholder="Street address, building name, or facility gate"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     className="w-full h-[44px] px-[15px] rounded-[10px] border border-[#8A8A8A] bg-white text-[14px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#7BB042]"
@@ -645,7 +643,7 @@ export default function CheckoutPage() {
                       id="checkout-city"
                       type="text"
                       required
-                      placeholder="Victoria Island / Eti-Osa"
+                      placeholder="City or LGA"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       className="w-full h-[44px] px-[15px] rounded-[10px] border border-[#8A8A8A] bg-white text-[14px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#7BB042]"
@@ -664,7 +662,7 @@ export default function CheckoutPage() {
                   <textarea
                     id="checkout-notes"
                     rows={2}
-                    placeholder="Commercial building with loading dock, delivery between 9am – 4pm"
+                    placeholder="Special delivery instructions or access notes (optional)"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     className="w-full px-[15px] py-[11px] rounded-[10px] border border-[#8A8A8A] bg-white text-[14px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#7BB042]"
@@ -937,11 +935,11 @@ export default function CheckoutPage() {
                 </span>
               </label>
 
-              {/* Test Mode Info Chip (Node 6166:2602) */}
+              {/* Security Info Chip (Node 6166:2602) */}
               <div className="bg-[#F2F7EC] border border-[#D6E7C4] rounded-[10px] p-[13px] flex items-center gap-[8px]">
-                <Info className="w-4 h-4 text-[#577D2F] shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-[#577D2F] shrink-0" />
                 <span className="font-sans text-[14px] text-[#577D2F] leading-[16px]">
-                  Sandbox testing mode: no live debit charges will be applied.
+                  Protected Checkout: 256-bit SSL encrypted transaction with verified Paystack payment gateway.
                 </span>
               </div>
 

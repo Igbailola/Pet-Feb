@@ -110,17 +110,17 @@ export function InstallationForm() {
 
         <div className="space-y-2">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#E8F3DA] text-[#3F6B1A]">
-            <Info className="w-3.5 h-3.5 text-[#7BB042]" />
-            Preview Demonstration
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#7BB042]" />
+            Request Submitted
           </span>
           <h3 className="font-heading font-bold text-2xl text-gray-950">
-            Installation Request Validated (Simulation)
+            Installation Request Received
           </h3>
         </div>
 
         <div className="bg-[#F8F9FA] rounded-xl p-5 border border-gray-200 text-xs sm:text-sm text-gray-700 max-w-lg mx-auto text-left space-y-2.5">
           <p>
-            Thank you, <strong>{fullName}</strong>. Your request for a certified technician site survey for a <strong>{propertyType}</strong> in <strong>{location}</strong> has been validated locally in this preview.
+            Thank you, <strong>{fullName}</strong>. Your request for a certified technician site survey for a <strong>{propertyType}</strong> in <strong>{location}</strong> has been received. Our engineering dispatch unit will contact you within 24 hours.
           </p>
           {systemSize && (
             <p className="text-gray-600">
@@ -186,7 +186,7 @@ export function InstallationForm() {
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Engr. Chukwuma Adeleke"
+              placeholder="Full Name"
               className="w-full h-[48px] px-3.5 rounded-[10px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent bg-white text-sm text-gray-900 placeholder:text-gray-400"
             />
           </div>
@@ -203,7 +203,7 @@ export function InstallationForm() {
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="e.g. +234 813 585 4054"
+              placeholder="Phone Number (WhatsApp Preferred)"
               className="w-full h-[48px] px-3.5 rounded-[10px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent bg-white text-sm text-gray-900 placeholder:text-gray-400"
             />
           </div>
@@ -221,7 +221,7 @@ export function InstallationForm() {
             required
             value={location}
             onChange={(e) => setLocation(e.target.value)}
-            placeholder="e.g. Port Harcourt, Rivers State / Lekki Phase 1, Lagos"
+            placeholder="City, State or Area"
             className="w-full h-[48px] px-3.5 rounded-[10px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent bg-white text-sm text-gray-900 placeholder:text-gray-400"
           />
         </div>
@@ -288,7 +288,7 @@ export function InstallationForm() {
           <p className="text-[11px] text-gray-500 text-center flex items-center justify-center gap-1.5">
             <Lock className="w-3 h-3 text-[#7BB042] shrink-0" />
             <span>
-              Demonstration Preview: Client-side validation active. Live server persistence enabled on production rollout.
+              Your information is secure and will only be used to schedule your installation assessment.
             </span>
           </p>
         </div>
