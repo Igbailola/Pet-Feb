@@ -17,7 +17,6 @@ import {
   AlertCircle,
   Package,
   Wrench,
-  Phone,
   Info,
   ChevronDown,
 } from "lucide-react";
@@ -450,25 +449,7 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* 10-Segment Power Meter (Node 6167:2789) */}
-          <div className="flex items-center gap-[12px]">
-            <span className="font-heading font-medium text-[12px] text-[#42493A] leading-[16px]">
-              Checkout Telemetry: 60%
-            </span>
-            <div
-              className="flex items-center gap-[2px]"
-              aria-label="Checkout progress 60 percent"
-            >
-              {Array.from({ length: 10 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className={`w-[12px] h-[8px] rounded-[2px] ${
-                    idx < 6 ? "bg-[#7BB042]" : "bg-[#D9D9D9]"
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
+          {/* Progress meter removed (non-essential) */}
         </div>
 
         {/* ── Section 2: Page Heading Row (Node 6166:1951) ──────────── */}
@@ -492,23 +473,7 @@ export default function CheckoutPage() {
           </Link>
         </div>
 
-        {/* ── Section 3: Hero Banner Image (Node 6166:1962) ─────────── */}
-        <div className="relative rounded-[20px] sm:rounded-[32px] overflow-hidden h-[180px] sm:h-[460px] lg:h-[680px] w-full shadow-sm">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/bannerimages/cart-page-banner.jpg"
-            alt="Pet-Feb Solar Checkout and Delivery"
-            className="w-full h-full object-cover"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              backgroundImage:
-                "linear-gradient(0.18deg, rgba(0, 0, 0, 0.2) 5.39%, rgba(217, 217, 217, 0) 99.69%)",
-            }}
-          />
-        </div>
+        {/* Hero banner image removed from checkout (non-essential) */}
 
         {formError && (
           <div
@@ -539,9 +504,6 @@ export default function CheckoutPage() {
                     Your Details
                   </h2>
                 </div>
-                <span className="bg-[#F0EDED] border border-[#D9D9D9] rounded-full px-[11px] py-[5px] font-heading text-[11px] text-[#42493A] leading-[16.5px]">
-                  No account needed — quick guest checkout
-                </span>
               </div>
 
               <div className="space-y-[16px]">
@@ -624,10 +586,6 @@ export default function CheckoutPage() {
                     Delivery &amp; Site Location
                   </h2>
                 </div>
-                <span className="font-heading font-semibold text-[12px] text-[#3D6A00] flex items-center gap-[6px]">
-                  <Truck className="w-4 h-4 text-[#3D6A00]" />
-                  Nationwide Logistics
-                </span>
               </div>
 
               <div className="space-y-[16px]">
@@ -729,9 +687,6 @@ export default function CheckoutPage() {
                     {formatNaira(deliveryFee)}
                   </span>
                 </div>
-                <p className="text-[11px] italic text-[#5C5C5C] leading-[16.5px]">
-                  (Calculated based on delivery state and cargo dimensions)
-                </p>
               </div>
 
               {/* ── Critical Feature: "Do you want an installer?" (Node 6166:2520) ── */}
@@ -744,9 +699,6 @@ export default function CheckoutPage() {
                     <h3 className="font-heading font-bold text-[20px] sm:text-[24px] text-black tracking-[-0.18px] leading-[28px]">
                       Do you want an installer?
                     </h3>
-                    <span className="bg-[#F2F7EC] text-[#70A03C] font-heading font-bold text-[11px] uppercase tracking-[0.55px] px-[8px] py-[2px] rounded-full">
-                      NEMSA VERIFIED
-                    </span>
                   </div>
                   <p className="font-sans text-[14px] text-[#333333] leading-[19.5px]">
                     All installations are performed by certified NEMSA-registered engineers with earthing and surge protection verification.
@@ -1027,24 +979,11 @@ export default function CheckoutPage() {
           <aside className="lg:col-span-5 flex flex-col gap-[20px] lg:sticky lg:top-24">
             {/* Order Summary Card (Node 6166:2621) */}
             <div className="bg-white border border-[#D9D9D9] rounded-[16px] p-5 sm:p-[25px] space-y-[16px] relative overflow-hidden shadow-[0px_4px_16px_-4px_rgba(31,58,11,0.08),0px_2px_6px_-1px_rgba(31,58,11,0.04)]">
-              {/* Quarter-circle Sun-Arc Motif (Node 6166:2688) */}
-              <div
-                aria-hidden="true"
-                className="absolute -top-[47px] -right-[47px] size-[96px] rounded-bl-full pointer-events-none"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(135deg, rgba(244, 166, 35, 0.18) 0%, rgba(123, 176, 66, 0.12) 100%)",
-                }}
-              />
-
               {/* Header */}
               <div className="border-b border-[#D9D9D9] pb-[12px] flex items-center justify-between relative">
                 <h2 className="font-heading font-bold text-[20px] text-[#1B1C1C] leading-[28px]">
                   Order Summary
                 </h2>
-                <span className="bg-[#F0EDED] text-[#42493A] font-heading font-semibold text-[12px] px-[8px] py-[2px] rounded-full">
-                  {items.length} System {items.length === 1 ? "Item" : "Items"}
-                </span>
               </div>
 
               {/* Item List */}
@@ -1133,36 +1072,7 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            {/* Trust Rail Stack Card (Node 6166:2696) */}
-            <div className="bg-[#F8F8F8] border border-[#D9D9D9] rounded-[16px] p-[17px] space-y-[12px]">
-              <div className="flex items-center gap-[10px] text-[14px] text-[#333333]">
-                <ShieldCheck className="w-4 h-4 text-[#3D6A00] shrink-0" />
-                <span>
-                  <strong className="font-bold">5-Year Replacement Warranty</strong> on inverter &amp; batteries
-                </span>
-              </div>
-              <div className="flex items-center gap-[10px] text-[14px] text-[#333333]">
-                <CheckCircle2 className="w-4 h-4 text-[#3D6A00] shrink-0" />
-                <span>
-                  <strong className="font-bold">Certified NEMSA</strong> Electrical Engineers on site
-                </span>
-              </div>
-              <div className="flex items-center gap-[10px] text-[14px] text-[#333333]">
-                <Lock className="w-4 h-4 text-[#3D6A00] shrink-0" />
-                <span>
-                  <strong className="font-bold">Paystack Escrow Protection</strong> with 256-Bit SSL
-                </span>
-              </div>
-              <div className="flex items-center gap-[10px] text-[14px] text-[#333333]">
-                <Phone className="w-4 h-4 text-[#3D6A00] shrink-0" />
-                <span>
-                  Dedicated Procurement Desk:{" "}
-                  <strong className="font-heading font-semibold text-[#1B1C1C]">
-                    + 234 813-585-4054
-                  </strong>
-                </span>
-              </div>
-            </div>
+            {/* Trust rail card removed (non-essential marketing) */}
 
             {/* Engineering / Compliance Note (Node 6166:2729) */}
             <p className="font-sans text-[11px] text-[#5C5C5C] text-center px-[8px] leading-[16.5px]">

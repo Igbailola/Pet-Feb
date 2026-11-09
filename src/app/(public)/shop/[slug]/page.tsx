@@ -332,14 +332,6 @@ export default async function ProductDetailPage({ params }: PageProps) {
               <span className="text-[#7BB042]">.</span>
             </h1>
           </div>
-
-          <Link
-            href="/shop"
-            className="inline-flex items-center gap-1.5 text-sm font-heading font-semibold text-[#3F6B1A] hover:underline"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span>Browse Full Catalogue</span>
-          </Link>
         </div>
 
         {/* Horizontal Divider Line */}
@@ -673,11 +665,8 @@ export default async function ProductDetailPage({ params }: PageProps) {
                       />
                     </Link>
 
-                    {/* Category & Title */}
+                    {/* Title */}
                     <div className="space-y-1">
-                      <span className="text-[11px] font-heading font-semibold uppercase tracking-wider text-gray-500">
-                        {rel.category}
-                      </span>
                       <h3 className="font-heading font-bold text-[17px] sm:text-[19px] text-black line-clamp-1">
                         <Link
                           href={`/shop/${rel.slug}`}

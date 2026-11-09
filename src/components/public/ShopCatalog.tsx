@@ -295,7 +295,6 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
               const imgUrl =
                 (mainImg ? resolveMediaUrl(mainImg.url) : null) ||
                 "https://framerusercontent.com/images/cZDf2guX31QP3GfZxLvShnzGxwk.jpg?width=3580&height=2014";
-              const capacity = getProductCapacity(product);
 
               // Subtle alternation matching Figma: indices 2 and 5 on pure white, others on #F2F7EC
               const isWhiteCard = idx % 3 === 2;
@@ -308,19 +307,8 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
                   } text-gray-900 rounded-[20px] sm:rounded-[24px] p-4 sm:p-[18px] pb-5 sm:pb-6 pt-3.5 sm:pt-4 flex flex-col justify-between shadow-[0px_2px_22px_0px_rgba(45,45,45,0.1)] hover:shadow-xl hover-lift group h-full transition-all`}
                 >
                   <div className="flex flex-col space-y-3 sm:space-y-4">
-                    {/* Top Row: Category / Capacity Pill + Verified Stock Badge */}
-                    <div className="flex items-center justify-between gap-2 text-xs pt-0.5 sm:pt-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-heading font-semibold uppercase tracking-wider text-[10px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 rounded-full bg-black/5 text-gray-700">
-                          {product.category}
-                        </span>
-                        {capacity && (
-                          <span className="font-heading font-bold text-[10px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 rounded-full bg-[#7BB042]/15 text-[#3F6B1A]">
-                            {capacity}
-                          </span>
-                        )}
-                      </div>
-
+                    {/* Top Row: Stock Badge only (category/capacity tags removed) */}
+                    <div className="flex items-center justify-end gap-2 text-xs pt-0.5 sm:pt-1">
                       {/* Stock badge */}
                       <span
                         className={`text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
