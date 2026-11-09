@@ -28,13 +28,13 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
   return (
     <div className="bg-white pb-16 overflow-x-clip">
       {/* ── Top Header Band ───────────────────────────────────────────── */}
-      <section className="max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-6 pt-8 sm:pt-12 pb-6">
-        <ScrollReveal direction="up" duration={0.7} className="flex items-start gap-4 pb-6">
+      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 pt-6 sm:pt-12 pb-4 sm:pb-6">
+        <ScrollReveal direction="up" duration={0.7} className="flex items-start gap-2.5 sm:gap-4 pb-4 sm:pb-6">
           <span
-            className="w-[30px] h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-2 sm:mt-3"
+            className="w-5 h-5 sm:w-[30px] sm:h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-1.5 sm:mt-3"
             aria-hidden="true"
           />
-          <h1 className="font-heading font-bold text-[36px] sm:text-[44px] lg:text-[48px] uppercase tracking-[2px] sm:tracking-[3px] leading-[1.1] text-shadow-[0px_4px_20px_rgba(0,0,0,0.05)]">
+          <h1 className="font-heading font-bold text-[28px] sm:text-[44px] lg:text-[48px] uppercase tracking-[1px] sm:tracking-[3px] leading-[1.1]">
             <span className="text-black block">WELCOME TO PET-FEB</span>
             <span className="text-[#70A03C] block">PROJECTS.</span>
           </h1>
@@ -45,7 +45,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
       {featuredProject && (
         <section
           data-reveal
-          className="max-w-[1400px] mx-auto px-2 sm:px-4 lg:px-6 pb-12 sm:pb-16"
+          className="max-w-[1400px] mx-auto px-3 sm:px-4 lg:px-6 pb-10 sm:pb-16"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left Column: Featured Project */}

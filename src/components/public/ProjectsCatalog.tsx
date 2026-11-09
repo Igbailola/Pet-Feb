@@ -72,15 +72,15 @@ export function ProjectsCatalog({
     }`;
 
   return (
-    <div className="bg-black text-white rounded-[32px] p-6 sm:p-10 lg:p-12 space-y-8">
-      <div className="space-y-4">
-        <div className="flex items-center gap-3">
-          <span className="w-3.5 h-3.5 rounded-full bg-[#F5B82E] shrink-0" aria-hidden="true" />
-          <h2 className="font-heading font-bold text-3xl sm:text-4xl text-white tracking-tight">
+    <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-12 space-y-6 sm:space-y-8">
+      <div className="space-y-2 sm:space-y-4">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-[#F5B82E] shrink-0" aria-hidden="true" />
+          <h2 className="font-heading font-bold text-2xl sm:text-4xl text-white tracking-tight">
             Our Recent Projects
           </h2>
         </div>
-        <p className="text-sm sm:text-base text-gray-300 leading-relaxed max-w-3xl font-normal">
+        <p className="text-xs sm:text-base text-gray-300 leading-relaxed max-w-3xl font-normal">
           From residential rooftops to large-scale commercial installations, Pet-Feb has delivered
           solar solutions that light up communities and drive sustainable growth. Explore some of
           our latest projects and see how we’re building a cleaner, brighter future across Nigeria.
@@ -163,14 +163,14 @@ export function ProjectsCatalog({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8">
           {filteredProjects.map((item) => (
             <div
               key={item.id}
-              className="bg-white text-gray-900 rounded-[24px] p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-sm hover:shadow-md hover-lift group"
+              className="bg-white text-gray-900 rounded-[20px] sm:rounded-[24px] p-4 sm:p-6 flex flex-col justify-between space-y-3 sm:space-y-4 shadow-sm hover:shadow-md hover-lift group"
             >
-              <div className="space-y-3">
-                <div className="h-52 w-full overflow-hidden rounded-[16px] bg-gray-100">
+              <div className="space-y-2.5 sm:space-y-3">
+                <div className="h-44 sm:h-52 w-full overflow-hidden rounded-[14px] sm:rounded-[16px] bg-gray-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={
@@ -186,15 +186,15 @@ export function ProjectsCatalog({
                   {item.title}
                 </h3>
 
-                <p className="text-xs sm:text-sm text-gray-600 line-clamp-3 leading-relaxed">
+                <p className="text-xs sm:text-sm text-gray-600 line-clamp-2 sm:line-clamp-3 leading-relaxed">
                   {item.summary}
                 </p>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-1 sm:pt-2">
                 <Link
                   href={`/projects/${item.slug || item.id}`}
-                  className="w-fit px-4 py-2 rounded-lg text-xs font-bold bg-[#7BB042] text-white hover:bg-[#6AA035] transition inline-flex items-center gap-1.5"
+                  className="w-full sm:w-fit justify-center px-4 py-2.5 sm:py-2 rounded-lg text-xs font-bold bg-[#7BB042] text-white hover:bg-[#6AA035] transition inline-flex items-center gap-1.5"
                 >
                   <span>View Project</span>
                 </Link>

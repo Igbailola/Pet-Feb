@@ -96,11 +96,11 @@ export default async function BlogPostPage({ params }: PageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
       />
       {/* ── 1. Top Header: "Welcome to petfeb Blog post." ──────────────── */}
-      <div className="max-w-[1440px] mx-auto px-[45px] pt-[80px] pb-[58px]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-[45px] pt-8 sm:pt-[80px] pb-6 sm:pb-[58px]">
         <div className="flex items-center gap-0">
           {/* Yellow dot */}
-          <span className="w-[30px] h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-[46px] mr-[16px]" />
-          <h1 className="font-heading font-medium text-[48px] sm:text-[64px] text-black leading-[1.0] tracking-tight">
+          <span className="w-5 h-5 sm:w-[30px] sm:h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-2 sm:mt-[46px] mr-3 sm:mr-[16px]" />
+          <h1 className="font-heading font-medium text-[28px] sm:text-[48px] lg:text-[64px] text-black leading-tight sm:leading-[1.0] tracking-tight">
             Welcome to Pet-Feb Blog post
             <span className="text-[#7BB042]">.</span>
           </h1>
@@ -109,15 +109,15 @@ export default async function BlogPostPage({ params }: PageProps) {
 
       {/* ── 2. Main 2-Column Layout ────────────────────────────────── */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-[45px]">
-        <div className="flex flex-col lg:flex-row gap-[47px]">
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-[47px]">
           {/* ─── Left Column: Article (832px) ─────────────────────── */}
           <div className="w-full lg:w-[832px] shrink-0 space-y-6">
             {/* Posted Date Row */}
             <div className="flex items-center gap-[6px]">
-              <span className="font-heading font-medium text-lg sm:text-[20px] text-black">
+              <span className="font-heading font-medium text-base sm:text-[20px] text-black">
                 Posted:
               </span>
-              <span className="font-heading font-normal text-lg sm:text-[20px] text-[#767676]">
+              <span className="font-heading font-normal text-base sm:text-[20px] text-[#767676]">
                 {formattedDate}
               </span>
             </div>
@@ -130,7 +130,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                   : [coverUrl]
               }
               title={post.title}
-              className="relative w-full h-[320px] sm:h-[500px] lg:h-[620px] rounded-[24px] overflow-hidden bg-gray-900 border border-gray-200 shadow-md group select-none"
+              className="relative w-full h-[220px] sm:h-[500px] lg:h-[620px] rounded-[16px] sm:rounded-[24px] overflow-hidden bg-gray-900 border border-gray-200 shadow-md group select-none"
             />
 
             {/* Article Heading */}
@@ -143,7 +143,7 @@ export default async function BlogPostPage({ params }: PageProps) {
               {paragraphs.map((p, idx) => (
                 <p
                   key={idx}
-                  className="font-sans font-normal text-[16px] sm:text-[18px] text-[#333] leading-[1.8]"
+                  className="font-sans font-normal text-[15px] sm:text-[18px] text-[#333] leading-[1.8]"
                 >
                   {p}
                 </p>
@@ -154,7 +154,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           {/* ─── Right Column: Sidebar (471px) ─────────────────────── */}
           <aside className="w-full lg:w-[471px] shrink-0 lg:sticky lg:top-[120px] self-start">
             {/* "Top Stories" heading */}
-            <h3 className="font-heading font-bold text-[28px] text-black mb-[32px] mt-[50px]">
+            <h3 className="font-heading font-bold text-xl sm:text-[28px] text-black mb-6 sm:mb-[32px] mt-6 lg:mt-[50px]">
               Top Stories
             </h3>
 
@@ -168,19 +168,19 @@ export default async function BlogPostPage({ params }: PageProps) {
                 return (
                   <div
                     key={story.id}
-                    className={`flex gap-[24px] py-[26px] ${
+                    className={`flex gap-4 sm:gap-[24px] py-4 sm:py-[26px] ${
                       idx < topStories.length - 1
                         ? "border-b border-[#D6E7C4]"
                         : ""
                     }`}
                   >
                     {/* Story Text */}
-                    <div className="flex-1 flex flex-col gap-[16px]">
+                    <div className="flex-1 flex flex-col gap-2 sm:gap-[16px]">
                       <div className="flex flex-col gap-0">
-                        <span className="text-[#577D2F] font-sans font-medium text-[14px] py-[10px]">
+                        <span className="text-[#577D2F] font-sans font-medium text-xs sm:text-[14px] py-1 sm:py-[10px]">
                           {story.category || "Renewable Energy"}
                         </span>
-                        <h4 className="font-heading font-medium text-[20px] text-black leading-[1.3] tracking-[-0.1px]">
+                        <h4 className="font-heading font-medium text-base sm:text-[20px] text-black leading-snug sm:leading-[1.3] tracking-[-0.1px]">
                           <Link
                             href={`/blog/${story.slug}`}
                             className="hover:text-[#7BB042] transition"
@@ -189,13 +189,13 @@ export default async function BlogPostPage({ params }: PageProps) {
                           </Link>
                         </h4>
                       </div>
-                      <p className="font-sans font-normal text-[14px] text-[#767676] leading-[1.6] line-clamp-3">
+                      <p className="font-sans font-normal text-xs sm:text-[14px] text-[#767676] leading-relaxed sm:leading-[1.6] line-clamp-2 sm:line-clamp-3">
                         {story.body.slice(0, 160)}...
                       </p>
                     </div>
 
-                    {/* Story Thumbnail (161×160) */}
-                    <div className="w-[161px] h-[160px] rounded-[12px] overflow-hidden bg-[#333] shrink-0">
+                    {/* Story Thumbnail */}
+                    <div className="w-[100px] h-[100px] sm:w-[161px] sm:h-[160px] rounded-[10px] sm:rounded-[12px] overflow-hidden bg-[#333] shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={storyCover}
@@ -209,7 +209,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             </div>
 
             {/* ── Interaction Section (Author, Like/Dislike, Comments, Newsletter) ── */}
-            <div className="mt-[32px]">
+            <div className="mt-6 sm:mt-[32px]">
               <BlogPostInteraction
                 postTitle={post.title}
                 postSlug={post.slug}
@@ -220,20 +220,20 @@ export default async function BlogPostPage({ params }: PageProps) {
       </div>
 
       {/* ── 3. "Our Recent Blog Post" Section (black container) ──────── */}
-      <div className="max-w-[1440px] mx-auto px-[32px] mt-[24px]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-[32px] mt-6 sm:mt-[24px]">
         <RecentBlogPostsSection posts={allPosts} currentSlug={post.slug} />
       </div>
 
       {/* ── 4. Training CTA Section (yellow container) ──────────────── */}
-      <div className="max-w-[1440px] mx-auto px-[32px] mt-[24px] mb-[24px]">
-        <div className="bg-[#F5B82E] rounded-[32px] overflow-hidden flex flex-col lg:flex-row items-stretch">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-[32px] mt-6 sm:mt-[24px] mb-8 sm:mb-[24px]">
+        <div className="bg-[#F5B82E] rounded-[24px] sm:rounded-[32px] overflow-hidden flex flex-col lg:flex-row items-stretch">
           {/* Left Column: Technician Photo */}
-          <div className="lg:w-[586px] relative min-h-[280px] lg:min-h-[426px] shrink-0">
+          <div className="lg:w-[586px] relative min-h-[220px] sm:min-h-[280px] lg:min-h-[426px] shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://framerusercontent.com/images/3nbXbY6KeeNsRkGhg0TmSY1jlU.png?width=3906&height=1656"
               alt="Pet-Feb hands-on solar training"
-              className="absolute inset-0 w-full h-full object-cover rounded-l-[22px]"
+              className="absolute inset-0 w-full h-full object-cover rounded-t-[22px] lg:rounded-t-none lg:rounded-l-[22px]"
             />
             {/* Location tag */}
             <div className="absolute bottom-[15px] left-[15px] bg-white/95 backdrop-blur-sm border border-[#D9D9D9] rounded-full px-[12px] py-[6px] flex items-center gap-[7px] shadow-sm">
@@ -245,17 +245,17 @@ export default async function BlogPostPage({ params }: PageProps) {
           </div>
 
           {/* Right Column: Training Content */}
-          <div className="flex-1 flex flex-col gap-[28px] justify-center p-[40px] sm:p-[56px] lg:p-[65px]">
-            <div className="flex flex-col gap-[26px]">
+          <div className="flex-1 flex flex-col gap-5 sm:gap-[28px] justify-center p-5 sm:p-[56px] lg:p-[65px]">
+            <div className="flex flex-col gap-3 sm:gap-[26px]">
               <div className="flex items-center gap-[8px]">
                 <div className="w-[16px] h-[16px] rounded-full bg-black flex items-center justify-center">
                   <Check className="w-2.5 h-2.5 text-[#7BB042]" strokeWidth={3} />
                 </div>
-                <h2 className="font-heading font-medium text-[28px] text-black tracking-[-0.14px] leading-[1.3]">
+                <h2 className="font-heading font-medium text-xl sm:text-[28px] text-black tracking-[-0.14px] leading-snug sm:leading-[1.3]">
                   Join Our Next Training Today
                 </h2>
               </div>
-              <p className="font-sans font-normal text-[16px] text-black leading-[1.6] max-w-[720px]">
+              <p className="font-sans font-normal text-sm sm:text-[16px] text-black leading-relaxed sm:leading-[1.6] max-w-[720px]">
                 Pet-Feb Solar Training is designed to equip individuals with
                 hands-on knowledge in solar installation, maintenance, and
                 system design. Weather you&apos;re starting out or upgrading
@@ -266,7 +266,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
             <Link
               href="/training"
-              className="inline-flex items-center justify-center w-[165px] px-[16px] py-[16px] rounded-[12px] bg-black border-2 border-[#7BB042] text-[#7BB042] font-heading font-bold text-[18px] hover:bg-gray-900 transition"
+              className="inline-flex items-center justify-center w-full sm:w-[165px] px-[16px] py-3.5 sm:py-[16px] rounded-[12px] bg-black border-2 border-[#7BB042] text-[#7BB042] font-heading font-bold text-base sm:text-[18px] hover:bg-gray-900 transition"
             >
               Join Training
             </Link>

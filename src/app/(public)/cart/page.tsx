@@ -296,17 +296,17 @@ export default function CartPage() {
           </nav>
 
           {/* ── Page Header & Continue Shopping matching Figma node 6164:1814 ── */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-[16px]">
-              <div className="w-[30px] h-[30px] rounded-full bg-[#F5B82E] shrink-0" />
-              <h1 className="font-heading font-bold text-[28px] sm:text-[38px] lg:text-[48px] uppercase tracking-[3px] text-black drop-shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-2.5 sm:gap-[16px]">
+              <div className="w-5 h-5 sm:w-[30px] sm:h-[30px] rounded-full bg-[#F5B82E] shrink-0" />
+              <h1 className="font-heading font-bold text-[22px] sm:text-[38px] lg:text-[48px] uppercase tracking-[1px] sm:tracking-[3px] text-black drop-shadow-xs">
                 Your Cart ({itemCount} {itemCount === 1 ? "item" : "items"})
               </h1>
             </div>
 
             <Link
               href="/shop"
-              className="inline-flex items-center gap-[6px] text-[#3F6B1A] font-sans font-medium text-[16px] tracking-[0.28px] hover:underline shrink-0"
+              className="inline-flex items-center gap-[6px] text-[#3F6B1A] font-sans font-medium text-sm sm:text-[16px] tracking-[0.28px] hover:underline shrink-0"
             >
               <ArrowLeft className="w-4 h-4 text-[#3F6B1A]" />
               <span>Continue shopping</span>
@@ -315,15 +315,15 @@ export default function CartPage() {
         </div>
 
         {/* ── Hero Banner Image matching Figma node 6164:743 ──────── */}
-        <div className="relative rounded-[32px] overflow-hidden h-[300px] sm:h-[460px] lg:h-[680px] w-full shadow-sm">
+        <div className="relative rounded-[20px] sm:rounded-[32px] overflow-hidden h-[180px] sm:h-[460px] lg:h-[680px] w-full shadow-sm">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/bannerimages/cart-page-banner.jpg"
             alt="Pet-Feb Solar Installation Cart Banner"
-            className="w-full h-full object-cover rounded-[32px]"
+            className="w-full h-full object-cover rounded-[20px] sm:rounded-[32px]"
           />
           <div
-            className="absolute inset-0 rounded-[32px] pointer-events-none"
+            className="absolute inset-0 rounded-[20px] sm:rounded-[32px] pointer-events-none"
             style={{
               backgroundImage:
                 "linear-gradient(0.18deg, rgba(0, 0, 0, 0.2) 5.38%, rgba(217, 217, 217, 0) 99.68%)",
@@ -332,12 +332,12 @@ export default function CartPage() {
         </div>
 
         {/* ── TWO-COLUMN CART WORKSPACE (7 cols / 5 cols) matching Figma node 6164:1351 ── */}
-        <div className="bg-black rounded-[32px] p-6 sm:p-10 lg:p-[40px] lg:py-[80px]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-[32px] items-start">
+        <div className="bg-black rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-[40px] lg:py-[80px]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-[32px] items-start">
             {/* ── LEFT COLUMN (7 COLS): LINE ITEMS & FINANCING QUALIFICATION ── */}
-            <div className="lg:col-span-7 flex flex-col gap-[24px]">
+            <div className="lg:col-span-7 flex flex-col gap-4 sm:gap-[24px]">
               {/* Line Items Card Container (Figma node 6164:1353) */}
-              <div className="bg-white border border-[#D9D9D9] rounded-[16px] p-5 sm:p-[25px] shadow-[0px_2px_8px_-2px_rgba(31,58,11,0.06),0px_1px_3px_-1px_rgba(31,58,11,0.04)]">
+              <div className="bg-white border border-[#D9D9D9] rounded-[16px] p-4 sm:p-[25px] shadow-[0px_2px_8px_-2px_rgba(31,58,11,0.06),0px_1px_3px_-1px_rgba(31,58,11,0.04)]">
                 {items.map((item, index) => {
                   const fallbackImg =
                     item.category?.toLowerCase().includes("panel") ||
@@ -354,11 +354,11 @@ export default function CartPage() {
                     <article
                       key={item.id}
                       className={`${
-                        index > 0 ? "border-t border-[#D9D9D9] pt-[25px] mt-[25px]" : "pb-[4px]"
-                      } flex flex-col sm:flex-row gap-[20px] items-start`}
+                        index > 0 ? "border-t border-[#D9D9D9] pt-4 sm:pt-[25px] mt-4 sm:mt-[25px]" : "pb-[4px]"
+                      } flex flex-row gap-3 sm:gap-[20px] items-start`}
                     >
                       {/* Product Thumbnail */}
-                      <div className="bg-[#F0EDED] border border-[#D9D9D9] rounded-[10px] p-[9px] size-[110px] sm:size-[128px] shrink-0 flex items-center justify-center overflow-hidden">
+                      <div className="bg-[#F0EDED] border border-[#D9D9D9] rounded-[10px] p-2 sm:p-[9px] size-[85px] sm:size-[128px] shrink-0 flex items-center justify-center overflow-hidden">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={displayImg}
@@ -371,39 +371,39 @@ export default function CartPage() {
                       <div className="flex-1 min-w-0 flex flex-col justify-between w-full">
                         <div className="space-y-[4px]">
                           {/* Title and Price */}
-                          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-                            <h2 className="font-heading font-semibold text-[18px] sm:text-[20px] text-[#1B1C1C] leading-[28px] line-clamp-2">
+                          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-1">
+                            <h2 className="font-heading font-semibold text-base sm:text-[20px] text-[#1B1C1C] leading-snug sm:leading-[28px] line-clamp-2">
                               {item.name}
                             </h2>
-                            <p className="font-heading font-bold text-[18px] sm:text-[20px] text-[#1B1C1C] leading-[28px] shrink-0">
+                            <p className="font-heading font-bold text-base sm:text-[20px] text-[#1B1C1C] leading-snug sm:leading-[28px] shrink-0">
                               {formatNaira(item.price)}
                             </p>
                           </div>
 
                           {/* Technical Hardware Specs */}
-                          <p className="font-mono text-[13px] sm:text-[14px] text-[#5C5C5C] tracking-[-0.35px] leading-[20px]">
+                          <p className="font-mono text-xs sm:text-[14px] text-[#5C5C5C] tracking-[-0.35px] leading-tight sm:leading-[20px] line-clamp-1">
                             {item.specsSummary || "5.0 kVA · 48V DC · 98% Efficiency · Dual MPPT"}
                           </p>
 
                           {/* Status Badges */}
-                          <div className="flex flex-wrap items-center gap-[8px] pt-[6px]">
-                            <span className="bg-[#E8F3DA] border border-[rgba(123,176,66,0.3)] text-[#3F6B1A] px-[11px] py-[3px] rounded-full text-[12px] font-heading font-semibold flex items-center gap-[4px]">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-[8px] pt-1 sm:pt-[6px]">
+                            <span className="hidden sm:inline-flex bg-[#E8F3DA] border border-[rgba(123,176,66,0.3)] text-[#3F6B1A] px-[11px] py-[3px] rounded-full text-[12px] font-heading font-semibold items-center gap-[4px]">
                               <ShieldCheck className="w-3.5 h-3.5 text-[#7BB042]" />
                               NEMSA Certified Tier-1
                             </span>
 
-                            <span className="bg-[#F0EDED] border border-[#D9D9D9] text-[#3F6B1A] px-[11px] py-[3px] rounded-full text-[12px] font-heading font-semibold flex items-center gap-[4px]">
+                            <span className="hidden sm:inline-flex bg-[#F0EDED] border border-[#D9D9D9] text-[#3F6B1A] px-[11px] py-[3px] rounded-full text-[12px] font-heading font-semibold items-center gap-[4px]">
                               <CreditCard className="w-3.5 h-3.5 text-[#7BB042]" />
                               Buy Small Eligible
                             </span>
 
                             {isLowStock ? (
-                              <span className="bg-[#FDF0CC] border border-[rgba(245,184,46,0.4)] text-[#8A5A00] px-[11px] py-[3px] rounded-full text-[12px] font-heading font-semibold flex items-center gap-[4px]">
-                                <span>⚠️ Only 2 units left in Lagos Hub</span>
+                              <span className="bg-[#FDF0CC] border border-[rgba(245,184,46,0.4)] text-[#8A5A00] px-2 sm:px-[11px] py-0.5 sm:py-[3px] rounded-full text-[11px] sm:text-[12px] font-heading font-semibold flex items-center gap-[4px]">
+                                <span>⚠️ Only 2 units left</span>
                               </span>
                             ) : (
-                              <span className="text-[#3F6B1A] text-[12px] font-sans font-medium pl-[4px]">
-                                In stock (ready for dispatch)
+                              <span className="text-[#3F6B1A] text-[11px] sm:text-[12px] font-sans font-medium">
+                                In stock (ready to dispatch)
                               </span>
                             )}
                           </div>

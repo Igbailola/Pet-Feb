@@ -40,11 +40,11 @@ export function AnimatedMetrics() {
   return (
     <ScrollReveal direction="none" clip="up" duration={0.65}>
     <section className="w-full">
-      <div className="max-w-[1400px] mx-auto px-2 sm:px-4 lg:px-6">
-        <div className="bg-black rounded-[32px] px-[45px] py-[25px] overflow-hidden">
-          <div className="space-y-4">
+      <div className="max-w-[1400px] mx-auto px-3 sm:px-4 lg:px-6">
+        <div className="bg-black rounded-[24px] sm:rounded-[32px] px-4 sm:px-[45px] py-4 sm:py-[25px] overflow-hidden">
+          <div className="space-y-3 sm:space-y-4">
             <ScrollReveal>
-              <h2 className="font-heading font-medium text-[28px] sm:text-[32px] text-[#FEF8EA] text-center tracking-[-0.16px] leading-[1.3]">
+              <h2 className="font-heading font-medium text-xl sm:text-[32px] text-[#FEF8EA] text-center tracking-[-0.16px] leading-tight sm:leading-[1.3]">
                 Some interesting Fact About Us
               </h2>
             </ScrollReveal>
@@ -54,7 +54,7 @@ export function AnimatedMetrics() {
               direction="up"
               distance={48}
               scale={0.8}
-              className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-6 sm:gap-8 px-4 sm:px-6 py-4 justify-items-center"
+              className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-8 px-2 sm:px-6 py-2 sm:py-4 justify-items-center"
             >
               {METRICS.map((metric) => {
                 const Icon = metric.icon;

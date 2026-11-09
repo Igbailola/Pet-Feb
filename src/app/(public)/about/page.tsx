@@ -121,20 +121,20 @@ export default function AboutPage() {
   return (
     <main className="bg-white min-h-screen text-[#333333] pb-16">
       {/* ── 1. Hero Section ("● ABOUT PET-FEB") ── */}
-      <section className="max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-6 pt-8 sm:pt-12 pb-10">
-        <ScrollReveal direction="up" duration={0.7} className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-8 pb-8">
-          <div className="flex items-start gap-4">
+      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 pt-6 sm:pt-12 pb-6 sm:pb-10">
+        <ScrollReveal direction="up" duration={0.7} className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-6 lg:gap-8 pb-5 sm:pb-8">
+          <div className="flex items-start gap-2.5 sm:gap-4">
             <span
-              className="w-[30px] h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-2 sm:mt-3"
+              className="w-5 h-5 sm:w-[30px] sm:h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-1.5 sm:mt-3"
               aria-hidden="true"
             />
-            <h1 className="font-heading font-bold text-[36px] sm:text-[44px] lg:text-[48px] uppercase tracking-[2px] sm:tracking-[3px] leading-[1.1] text-shadow-[0px_4px_20px_rgba(0,0,0,0.05)]">
+            <h1 className="font-heading font-bold text-[28px] sm:text-[44px] lg:text-[48px] uppercase tracking-[1px] sm:tracking-[3px] leading-[1.1]">
               <span className="text-black block">ABOUT</span>
               <span className="text-[#70A03C] block">PET-FEB</span>
             </h1>
           </div>
-          <div className="max-w-[532px] pl-[46px] lg:pl-0">
-            <p className="font-sans font-normal text-[16px] sm:text-[18px] text-[#333] leading-[1.6] uppercase text-left">
+          <div className="max-w-[532px] pl-8 sm:pl-[46px] lg:pl-0">
+            <p className="font-sans font-normal text-[13px] sm:text-[18px] text-[#333] leading-[1.5] sm:leading-[1.6] uppercase text-left">
               Pet-Feb is a trusted solar energy company in Nigeria, dedicated to providing reliable and sustainable power solutions. From residential homes to large-scale projects, we design, install, and maintain systems that reduce costs, protect the environment, and empower communities with clean energy.
             </p>
           </div>
@@ -142,7 +142,7 @@ export default function AboutPage() {
 
         {/* Hero installation banner */}
         <ScrollScale from={0.94} rise={36}>
-          <div className="relative w-full h-[320px] sm:h-[460px] lg:h-[580px] rounded-[31px] overflow-hidden shadow-sm">
+          <div className="relative w-full h-[220px] sm:h-[460px] lg:h-[580px] rounded-[20px] sm:rounded-[31px] overflow-hidden shadow-sm">
             <Image
               src="/bannerimages/about-page-banner.jpg"
               alt="Pet-Feb solar installations nationwide"
@@ -155,9 +155,9 @@ export default function AboutPage() {
         </ScrollScale>
       </section>
 
-      <div className="max-w-[1400px] mx-auto px-2 sm:px-4 lg:px-6 space-y-12">
+      <div className="max-w-[1400px] mx-auto px-3 sm:px-4 lg:px-6 space-y-8 sm:space-y-12">
         {/* ── 2. Our Story (Light Green Container with Sticky CEO + Scroll-Driven Stacking Milestone Deck) ── */}
-        <section className="bg-[#D6E7C4] text-gray-950 rounded-[32px] p-6 sm:p-10 lg:p-14">
+        <section className="bg-[#D6E7C4] text-gray-950 rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left: Sticky CEO Leadership Card with Parallax & Floating Bounce */}
             <div className="lg:col-span-5 lg:sticky lg:top-[124px] self-start">
@@ -227,12 +227,12 @@ export default function AboutPage() {
           {/* 3. Our Mission (Black Container with Yellow Box — pins first on desktop) */}
           <div className="lg:sticky lg:top-[112px] z-10">
             <ScrollScale from={0.93} rise={40}>
-              <section className="bg-black text-white rounded-[32px] p-8 sm:p-12 lg:p-14 shadow-[0px_12px_36px_rgba(0,0,0,0.22)] border border-white/10">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center justify-between">
-                  <div className="lg:col-span-5 space-y-6">
-                    <div className="flex items-center gap-3">
-                      <span className="w-3.5 h-3.5 rounded-full bg-[#F5B82E] shrink-0" />
-                      <h2 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-white tracking-tight">
+              <section className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-5 sm:p-12 lg:p-14 shadow-[0px_12px_36px_rgba(0,0,0,0.22)] border border-white/10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center justify-between">
+                  <div className="lg:col-span-5 space-y-4 sm:space-y-6">
+                    <div className="flex items-center gap-2.5 sm:gap-3">
+                      <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-[#F5B82E] shrink-0" />
+                      <h2 className="font-heading font-bold text-2xl sm:text-4xl lg:text-5xl text-white tracking-tight">
                         Our Mission
                       </h2>
                     </div>
@@ -240,12 +240,12 @@ export default function AboutPage() {
                     <StaggerChildren
                       staggerDelay={0.08}
                       distance={28}
-                      className="space-y-2.5 pt-1"
+                      className="space-y-2 sm:space-y-2.5 pt-1"
                     >
                       {MISSION_POINTS.map((point, idx) => (
-                        <div key={idx} className="flex items-start gap-3">
-                          <span className="w-5 h-5 rounded-full bg-[#7BB042]/20 flex items-center justify-center shrink-0 mt-0.5">
-                            <Check className="w-3.5 h-3.5 text-[#7BB042]" strokeWidth={2.5} />
+                        <div key={idx} className="flex items-start gap-2.5 sm:gap-3">
+                          <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#7BB042]/20 flex items-center justify-center shrink-0 mt-0.5">
+                            <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#7BB042]" strokeWidth={2.5} />
                           </span>
                           <p className="text-xs sm:text-sm text-gray-300 leading-relaxed">
                             {point}
@@ -256,8 +256,8 @@ export default function AboutPage() {
                   </div>
 
                   <div className="lg:col-span-7">
-                    <div className="bg-[#F5B82E] text-black rounded-[24px] p-6 sm:p-8 lg:p-10 shadow-lg">
-                      <p className="text-base sm:text-lg lg:text-xl font-medium leading-relaxed">
+                    <div className="bg-[#F5B82E] text-black rounded-[18px] sm:rounded-[24px] p-4 sm:p-8 lg:p-10 shadow-lg">
+                      <p className="text-sm sm:text-lg lg:text-xl font-medium leading-relaxed">
                         Our mission is to provide affordable, efficient, and sustainable solar power solutions that meet the energy needs of Nigerians today while safeguarding the environment for tomorrow.
                       </p>
                     </div>
@@ -270,20 +270,20 @@ export default function AboutPage() {
           {/* 4. Our Vision (Yellow Container with Black Box — slides up and stacks over Our Mission) */}
           <div className="lg:sticky lg:top-[136px] z-20">
             <ScrollScale from={0.93} rise={44}>
-              <section className="bg-[#F5B82E] text-black rounded-[32px] p-8 sm:p-12 lg:p-14 shadow-[0px_-8px_28px_rgba(0,0,0,0.18),0px_14px_36px_rgba(0,0,0,0.16)] border border-black/10">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center justify-between">
+              <section className="bg-[#F5B82E] text-black rounded-[24px] sm:rounded-[32px] p-5 sm:p-12 lg:p-14 shadow-[0px_-8px_28px_rgba(0,0,0,0.18),0px_14px_36px_rgba(0,0,0,0.16)] border border-black/10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center justify-between">
                   <div className="lg:col-span-7 order-2 lg:order-1">
-                    <div className="bg-black text-white rounded-[24px] p-6 sm:p-8 lg:p-10 shadow-lg">
-                      <p className="text-base sm:text-lg lg:text-xl font-normal leading-relaxed text-gray-200">
+                    <div className="bg-black text-white rounded-[18px] sm:rounded-[24px] p-4 sm:p-8 lg:p-10 shadow-lg">
+                      <p className="text-sm sm:text-lg lg:text-xl font-normal leading-relaxed text-gray-200">
                         At Pet-Feb, our vision is to lead Nigeria&apos;s transition into clean, renewable energy by delivering reliable and innovative solar solutions. We aim to create a sustainable future where homes, businesses, and communities thrive through affordable power.
                       </p>
                     </div>
                   </div>
 
-                  <div className="lg:col-span-5 order-1 lg:order-2 flex flex-col lg:items-end space-y-6">
-                    <div className="flex items-center gap-3">
-                      <span className="w-3.5 h-3.5 rounded-full bg-black shrink-0" />
-                      <h2 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-black tracking-tight">
+                  <div className="lg:col-span-5 order-1 lg:order-2 flex flex-col lg:items-end space-y-4 sm:space-y-6">
+                    <div className="flex items-center gap-2.5 sm:gap-3">
+                      <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-black shrink-0" />
+                      <h2 className="font-heading font-bold text-2xl sm:text-4xl lg:text-5xl text-black tracking-tight">
                         Our Vision
                       </h2>
                     </div>
@@ -291,12 +291,12 @@ export default function AboutPage() {
                     <StaggerChildren
                       staggerDelay={0.08}
                       distance={28}
-                      className="space-y-2.5 w-full"
+                      className="space-y-2 sm:space-y-2.5 w-full"
                     >
                       {VISION_POINTS.map((point, idx) => (
-                        <div key={idx} className="flex items-start gap-3">
-                          <span className="w-5 h-5 rounded-full bg-black text-[#F5B82E] flex items-center justify-center shrink-0 mt-0.5">
-                            <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                        <div key={idx} className="flex items-start gap-2.5 sm:gap-3">
+                          <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-black text-[#F5B82E] flex items-center justify-center shrink-0 mt-0.5">
+                            <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" strokeWidth={2.5} />
                           </span>
                           <p className="text-xs sm:text-sm text-black/85 font-medium leading-relaxed">
                             {point}

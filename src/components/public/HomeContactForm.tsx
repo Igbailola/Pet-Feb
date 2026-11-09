@@ -22,7 +22,7 @@ export function HomeContactForm() {
   };
 
   return (
-    <div className="bg-white rounded-[24px] p-6 sm:p-10 lg:p-12 shadow-sm text-gray-900">
+    <div className="bg-white rounded-[20px] sm:rounded-[24px] p-4 sm:p-10 lg:p-12 shadow-sm text-gray-900">
       {submitted ? (
         <div className="text-center py-12 space-y-4">
           <div className="w-16 h-16 rounded-full bg-[#E8F3DA] text-[#3F6B1A] flex items-center justify-center mx-auto">

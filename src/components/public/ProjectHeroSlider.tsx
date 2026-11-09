@@ -13,7 +13,7 @@ interface ProjectHeroSliderProps {
 export function ProjectHeroSlider({
   images,
   title,
-  className = "relative rounded-3xl overflow-hidden border border-gray-200 shadow-lg bg-gray-950 h-72 sm:h-[440px] lg:h-[520px] w-full group select-none",
+  className = "relative rounded-2xl sm:rounded-3xl overflow-hidden border border-gray-200 shadow-lg bg-gray-950 h-56 sm:h-[440px] lg:h-[520px] w-full group select-none",
   autoPlayInterval = 5000,
 }: ProjectHeroSliderProps) {
   const [currentIndex, setCurrentIndex] = useState(0);

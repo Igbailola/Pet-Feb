@@ -155,9 +155,9 @@ const FAQS = [
 export default function InstallationPage() {
   return (
     <div className="bg-[#FBF9F8] pb-20 overflow-x-clip font-sans">
-      <div className="max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-6 pt-6 sm:pt-10 space-y-12 sm:space-y-16">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 pt-4 sm:pt-10 space-y-8 sm:space-y-16">
         {/* ── 1. HERO SECTION (Matching Petfeb Page Header Rhythm) ────────── */}
-        <section className="space-y-6">
+        <section className="space-y-4 sm:space-y-6">
           {/* Breadcrumb */}
           <nav aria-label="Breadcrumb" className="text-xs text-[#5C5C5C]">
             <ol className="flex items-center gap-2">
@@ -177,20 +177,20 @@ export default function InstallationPage() {
 
           {/* Header Row: 30px Yellow Dot + Bold Space Grotesk Title + Right Copy */}
           <ScrollReveal direction="up" duration={0.7}>
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-4 sm:pb-8">
-              <div className="flex items-start gap-[16px] max-w-[780px]">
+            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-6 pb-4 sm:pb-8">
+              <div className="flex items-start gap-2.5 sm:gap-[16px] max-w-[780px]">
                 <span
-                  className="w-[30px] h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-2 sm:mt-3"
+                  className="w-5 h-5 sm:w-[30px] sm:h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-1.5 sm:mt-3"
                   aria-hidden="true"
                 />
-                <h1 className="font-heading font-bold text-[36px] sm:text-[44px] lg:text-[48px] uppercase tracking-[2px] sm:tracking-[3px] leading-[1.1] text-shadow-[0px_4px_20px_rgba(0,0,0,0.05)]">
+                <h1 className="font-heading font-bold text-[28px] sm:text-[44px] lg:text-[48px] uppercase tracking-[1px] sm:tracking-[3px] leading-[1.1]">
                   <span className="text-black block">Installed right.</span>
                   <span className="text-[#70A03C] block">Built to last.</span>
                 </h1>
               </div>
 
-              <div className="max-w-[532px] pl-[46px] lg:pl-0">
-                <p className="font-sans font-normal text-[16px] sm:text-[18px] text-[#333] leading-[1.6] uppercase text-left">
+              <div className="max-w-[532px] pl-8 sm:pl-[46px] lg:pl-0">
+                <p className="font-sans font-normal text-[13px] sm:text-[18px] text-[#333] leading-[1.5] sm:leading-[1.6] uppercase text-left">
                   Certified solar engineers ensuring optimal performance, warranty protection, and complete safety for your home or business across all 36 states in Nigeria.
                 </p>
               </div>
@@ -199,7 +199,7 @@ export default function InstallationPage() {
 
           {/* Hero Showcase Banner (rounded-[32px]) */}
           <ScrollScale from={0.95} rise={28}>
-            <div className="relative h-[480px] sm:h-[560px] lg:h-[660px] w-full rounded-[32px] overflow-hidden shadow-lg bg-black">
+            <div className="relative h-[220px] sm:h-[560px] lg:h-[660px] w-full rounded-[20px] sm:rounded-[32px] overflow-hidden shadow-lg bg-black">
               <ParallaxLayer
                 travel={18}
                 scaleFrom={1.05}
@@ -216,8 +216,8 @@ export default function InstallationPage() {
               {/* Dark Gradient Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15" />
 
-              {/* Top Floating Badge Row */}
-              <div className="absolute top-6 left-6 right-6 flex flex-wrap items-center justify-between gap-3">
+              {/* Top Floating Badge Row — hidden on mobile */}
+              <div className="absolute top-6 left-6 right-6 hidden sm:flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-heading font-bold bg-[#7BB042] text-white shadow-sm">
                   <ShieldCheck className="w-4 h-4 text-white" />
                   <span>NEMSA Certified Level-3 Engineers</span>
@@ -230,12 +230,12 @@ export default function InstallationPage() {
               </div>
 
               {/* Bottom Floating Content Container */}
-              <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-10 lg:p-14 flex flex-col gap-8 max-w-[1280px]">
+              <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-10 lg:p-14 flex flex-col gap-4 sm:gap-8 max-w-[1280px]">
                 {/* CTA Buttons */}
-                <div className="flex flex-wrap items-center gap-4">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-4">
                   <a
                     href="#inspection-form"
-                    className="bg-[#7BB042] text-white font-heading font-bold text-[15px] sm:text-[17px] px-6 sm:px-7 py-4 rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center gap-2.5"
+                    className="bg-[#7BB042] text-white font-heading font-bold text-[14px] sm:text-[17px] px-5 sm:px-7 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center justify-center gap-2.5"
                   >
                     <span>Book Site Inspection</span>
                     <ArrowRight className="w-4 h-4 text-white" />
@@ -243,15 +243,15 @@ export default function InstallationPage() {
 
                   <a
                     href="#deployment-process"
-                    className="border border-white/60 text-white font-heading font-semibold text-[15px] sm:text-[17px] px-6 py-4 rounded-[16px] hover:bg-white/10 transition backdrop-blur-sm inline-flex items-center gap-2"
+                    className="hidden sm:inline-flex border border-white/60 text-white font-heading font-semibold text-[15px] sm:text-[17px] px-6 py-4 rounded-[16px] hover:bg-white/10 transition backdrop-blur-sm items-center gap-2"
                   >
                     <span>View 5-Step Process</span>
                     <ChevronDown className="w-4 h-4" />
                   </a>
                 </div>
 
-                {/* 4 Stat Items Row with Divider */}
-                <div className="border-t border-white/15 pt-6 sm:pt-8 grid grid-cols-2 lg:grid-cols-4 gap-6">
+                {/* 4 Stat Items Row with Divider — hidden on mobile */}
+                <div className="hidden sm:grid border-t border-white/15 pt-6 sm:pt-8 grid-cols-2 lg:grid-cols-4 gap-6">
                   <div>
                     <div className="font-heading font-bold text-[28px] sm:text-[36px] text-[#BAF47C] leading-tight tracking-[-1px]">
                       100%
@@ -307,53 +307,53 @@ export default function InstallationPage() {
 
         {/* ── 2. WHY CERTIFIED ENGINEERING MATTERS (Black Container) ──────── */}
         <ScrollScale from={0.95} rise={32}>
-          <section className="bg-black text-white rounded-[32px] py-12 sm:py-16 px-6 sm:px-10 lg:px-8 xl:px-10 shadow-md space-y-10">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="space-y-3 max-w-2xl">
-                <span className="text-xs font-heading font-bold uppercase tracking-wider text-[#7BB042] block">
+          <section className="bg-black text-white rounded-[24px] sm:rounded-[32px] py-6 sm:py-16 px-4 sm:px-10 lg:px-8 xl:px-10 shadow-md space-y-6 sm:space-y-10">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6">
+              <div className="space-y-2 sm:space-y-3 max-w-2xl">
+                <span className="text-[11px] sm:text-xs font-heading font-bold uppercase tracking-wider text-[#7BB042] block">
                   ENGINEERING STANDARD
                 </span>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3">
                   <span
-                    className="w-3.5 h-3.5 rounded-full bg-[#F5B82E] shrink-0"
+                    className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-[#F5B82E] shrink-0"
                     aria-hidden="true"
                   />
-                  <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight">
+                  <h2 className="font-heading font-bold text-xl sm:text-3xl lg:text-4xl text-white tracking-tight">
                     Why Certified Engineering Matters
                   </h2>
                 </div>
-                <p className="text-sm sm:text-base text-gray-300 leading-relaxed">
+                <p className="text-xs sm:text-base text-gray-300 leading-relaxed">
                   In Nigeria&apos;s high-temperature, surge-prone environment, amateur solar wiring causes inverter blowouts, battery degradation, and fire hazards. Pet-Feb installations protect your capital.
                 </p>
               </div>
 
               <a
                 href="#inspection-form"
-                className="self-start lg:self-auto px-5 py-3 rounded-[12px] bg-[#7BB042] text-white hover:bg-[#6aa035] font-heading font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition shrink-0"
+                className="w-full sm:w-auto justify-center px-5 py-3 rounded-[12px] bg-[#7BB042] text-white hover:bg-[#6aa035] font-heading font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition shrink-0"
               >
                 <span>Schedule Load Audit</span>
                 <ArrowRight className="w-4 h-4 text-white" />
               </a>
             </div>
 
-            <StaggerChildren className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <StaggerChildren className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
               {PILLARS.map((p, idx) => (
                 <div
                   key={idx}
-                  className="bg-white text-gray-900 rounded-[20px] border border-[#D9D9D9] p-6 space-y-4 shadow-sm flex flex-col justify-between min-h-[260px] hover:border-[#7BB042] transition-all duration-300 hover-lift"
+                  className="bg-white text-gray-900 rounded-[18px] sm:rounded-[20px] border border-[#D9D9D9] p-4 sm:p-6 space-y-3 sm:space-y-4 shadow-sm flex flex-col justify-between min-h-0 sm:min-h-[260px] hover:border-[#7BB042] transition-all duration-300 hover-lift"
                 >
-                  <div className="space-y-3">
-                    <div className="w-10 h-10 rounded-[12px] bg-[#E8F3DA] text-[#3F6B1A] flex items-center justify-center">
+                  <div className="space-y-2.5 sm:space-y-3">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] sm:rounded-[12px] bg-[#E8F3DA] text-[#3F6B1A] flex items-center justify-center">
                       <ShieldCheck className="w-5 h-5 text-[#7BB042]" />
                     </div>
-                    <h3 className="font-heading font-bold text-lg text-gray-950">
+                    <h3 className="font-heading font-bold text-base sm:text-lg text-gray-950">
                       {p.title}
                     </h3>
                     <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
                       {p.desc}
                     </p>
                   </div>
-                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-[#3F6B1A] font-heading font-bold">
+                  <div className="pt-2.5 sm:pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-[#3F6B1A] font-heading font-bold">
                     <span>{p.tag}</span>
                     <Check className="w-4 h-4 text-[#7BB042]" />
                   </div>
@@ -367,47 +367,47 @@ export default function InstallationPage() {
         <ScrollScale from={0.95} rise={32}>
           <section
             id="deployment-process"
-            className="bg-[#F5B82E] text-black rounded-[32px] py-12 sm:py-16 px-6 sm:px-10 lg:px-8 xl:px-10 shadow-sm scroll-mt-24 space-y-10"
+            className="bg-[#F5B82E] text-black rounded-[24px] sm:rounded-[32px] py-6 sm:py-16 px-4 sm:px-10 lg:px-8 xl:px-10 shadow-sm scroll-mt-24 space-y-6 sm:space-y-10"
           >
-            <div className="text-center max-w-2xl mx-auto space-y-3">
-              <span className="text-xs font-heading font-bold uppercase tracking-wider text-[#344A1C] block">
+            <div className="text-center max-w-2xl mx-auto space-y-2 sm:space-y-3">
+              <span className="text-[11px] sm:text-xs font-heading font-bold uppercase tracking-wider text-[#344A1C] block">
                 ENGINEERING DISCIPLINE
               </span>
-              <div className="inline-flex items-center justify-center gap-3">
+              <div className="inline-flex items-center justify-center gap-2.5 sm:gap-3">
                 <span
-                  className="w-3.5 h-3.5 rounded-full bg-black shrink-0"
+                  className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-black shrink-0"
                   aria-hidden="true"
                 />
-                <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-4xl text-black tracking-tight">
+                <h2 className="font-heading font-bold text-xl sm:text-3xl lg:text-4xl text-black tracking-tight">
                   5-Step Engineering Deployment Process
                 </h2>
               </div>
-              <p className="text-sm sm:text-base text-black/85 leading-relaxed">
+              <p className="text-xs sm:text-base text-black/85 leading-relaxed">
                 Every Pet-Feb deployment follows strict international IEC standards from initial roof survey to cloud telemetry commissioning.
               </p>
             </div>
 
-            <StaggerChildren className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+            <StaggerChildren className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-5">
               {STEPS.map((s) => (
                 <div
                   key={s.num}
-                  className="bg-black text-white rounded-[20px] border border-black/10 p-6 flex flex-col justify-between min-h-[295px] shadow-sm hover-lift"
+                  className="bg-black text-white rounded-[18px] sm:rounded-[20px] border border-black/10 p-4 sm:p-6 flex flex-col justify-between min-h-0 sm:min-h-[295px] shadow-sm hover-lift"
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-2.5 sm:space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="w-[44px] h-[44px] rounded-[12px] bg-[#FEF8EA] border border-[#EBEBEB] flex items-center justify-center font-heading font-bold text-[15px] text-[#F5B82E]">
+                      <div className="w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-[10px] sm:rounded-[12px] bg-[#FEF8EA] border border-[#EBEBEB] flex items-center justify-center font-heading font-bold text-sm sm:text-[15px] text-[#F5B82E]">
                         {s.num}
                       </div>
                       <CheckCircle2 className="w-4 h-4 text-[#7BB042]" />
                     </div>
-                    <h3 className="font-heading font-bold text-lg text-white pt-1">
+                    <h3 className="font-heading font-bold text-base sm:text-lg text-white pt-0.5 sm:pt-1">
                       {s.title}
                     </h3>
                     <p className="text-xs sm:text-sm text-[#E8E8E8] leading-relaxed">
                       {s.desc}
                     </p>
                   </div>
-                  <div className="pt-3 mt-4 border-t border-white/15 flex items-center gap-2 text-xs font-heading font-semibold text-[#D6E7C4]">
+                  <div className="pt-2 sm:pt-3 mt-3 sm:mt-4 border-t border-white/15 flex items-center gap-2 text-[11px] sm:text-xs font-heading font-semibold text-[#D6E7C4]">
                     <Cpu className="w-3.5 h-3.5 text-[#7BB042]" />
                     <span>{s.timeline}</span>
                   </div>
@@ -419,7 +419,7 @@ export default function InstallationPage() {
 
         {/* ── 4. STANDARD PACKAGE SCOPE (Soft Green Container) ───────────── */}
         <ScrollScale from={0.95} rise={32}>
-          <section className="bg-[#D6E7C4] text-gray-950 rounded-[32px] py-12 sm:py-16 px-6 sm:px-10 lg:px-8 xl:px-10 shadow-sm space-y-10">
+          <section className="bg-[#D6E7C4] text-gray-950 rounded-[24px] sm:rounded-[32px] py-6 sm:py-16 px-4 sm:px-10 lg:px-8 xl:px-10 shadow-sm space-y-6 sm:space-y-10">
             <div className="text-center max-w-2xl mx-auto space-y-3">
               <span className="text-xs font-heading font-bold uppercase tracking-wider text-[#3F6B1A] block">
                 TRANSPARENT BILL OF MATERIALS
@@ -440,7 +440,7 @@ export default function InstallationPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Included Box (White Card) */}
-              <div className="bg-white rounded-[24px] border border-[#D9D9D9] p-6 sm:p-8 lg:p-10 space-y-6 shadow-sm">
+              <div className="bg-white rounded-[20px] sm:rounded-[24px] border border-[#D9D9D9] p-4 sm:p-8 lg:p-10 space-y-6 shadow-sm">
                 <div className="flex items-center justify-between pb-4 border-b border-gray-100">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-full bg-[#7BB042] text-white flex items-center justify-center shrink-0">
@@ -471,7 +471,7 @@ export default function InstallationPage() {
               </div>
 
               {/* Not Included Box (Black Card) */}
-              <div className="bg-black text-white rounded-[24px] p-6 sm:p-8 lg:p-10 space-y-6 shadow-sm flex flex-col justify-between">
+              <div className="bg-black text-white rounded-[20px] sm:rounded-[24px] p-4 sm:p-8 lg:p-10 space-y-6 shadow-sm flex flex-col justify-between">
                 <div className="space-y-6">
                   <div className="flex items-center justify-between pb-4 border-b border-white/15">
                     <div className="flex items-center gap-2.5">
@@ -517,7 +517,7 @@ export default function InstallationPage() {
         <ScrollScale from={0.95} rise={32}>
           <section
             id="inspection-form"
-            className="bg-black text-white rounded-[32px] py-12 sm:py-16 px-6 sm:px-10 lg:px-8 xl:px-10 shadow-md scroll-mt-24 space-y-10"
+            className="bg-black text-white rounded-[24px] sm:rounded-[32px] py-6 sm:py-16 px-4 sm:px-10 lg:px-8 xl:px-10 shadow-md scroll-mt-24 space-y-6 sm:space-y-10"
           >
             <div className="space-y-3 max-w-3xl">
               <span className="text-xs font-heading font-bold uppercase tracking-wider text-[#7BB042] block">
@@ -546,7 +546,7 @@ export default function InstallationPage() {
               {/* Right 5 Columns: NEMSA Guarantee Card + Direct Dispatch Desk */}
               <div className="lg:col-span-5 space-y-6">
                 {/* Yellow Guarantee Card */}
-                <div className="bg-[#F5B82E] text-black rounded-[24px] p-6 sm:p-8 space-y-5 shadow-md">
+                <div className="bg-[#F5B82E] text-black rounded-[20px] sm:rounded-[24px] p-4 sm:p-8 space-y-5 shadow-md">
                   <div className="flex items-center gap-3">
                     <div className="w-11 h-11 rounded-[12px] bg-black text-[#F5B82E] flex items-center justify-center shrink-0">
                       <Award className="w-6 h-6" />
@@ -594,7 +594,7 @@ export default function InstallationPage() {
                 </div>
 
                 {/* Dark Direct Dispatch Desk Card */}
-                <div className="bg-[#141414] border border-white/15 text-white rounded-[24px] p-6 sm:p-8 space-y-5">
+                <div className="bg-[#141414] border border-white/15 text-white rounded-[20px] sm:rounded-[24px] p-4 sm:p-8 space-y-5">
                   <div className="space-y-1">
                     <span className="text-xs font-heading font-bold uppercase tracking-wider text-[#7BB042]">
                       Direct Engineering Dispatch
@@ -634,7 +634,7 @@ export default function InstallationPage() {
 
         {/* ── 6. INSTALLATION FAQS (Yellow Container matching Buy Small FAQs) ─ */}
         <ScrollScale from={0.95} rise={32}>
-          <section className="bg-[#F5B82E] text-black rounded-[32px] py-12 sm:py-16 px-6 sm:px-12 lg:px-[140px] shadow-sm space-y-8">
+          <section className="bg-[#F5B82E] text-black rounded-[24px] sm:rounded-[32px] py-6 sm:py-16 px-4 sm:px-12 lg:px-[140px] shadow-sm space-y-6 sm:space-y-8">
             <div className="text-center space-y-3">
               <div className="inline-flex items-center gap-3">
                 <div className="w-[20px] h-[20px] rounded-full bg-black flex items-center justify-center shrink-0">
@@ -649,11 +649,11 @@ export default function InstallationPage() {
               </p>
             </div>
 
-            <div className="space-y-4 pt-2">
+            <div className="space-y-3 sm:space-y-4 pt-2">
               {FAQS.map((faq, idx) => (
                 <details
                   key={idx}
-                  className="group bg-[#FBF9F8] open:bg-black open:text-white text-[#1B1C1C] rounded-[16px] border border-[#D9D9D9] open:border-[#7BB042] p-5 sm:p-6 [&_summary::-webkit-details-marker]:hidden cursor-pointer transition-all shadow-2xs"
+                  className="group bg-[#FBF9F8] open:bg-black open:text-white text-[#1B1C1C] rounded-[16px] border border-[#D9D9D9] open:border-[#7BB042] p-4 sm:p-6 [&_summary::-webkit-details-marker]:hidden cursor-pointer transition-all shadow-2xs"
                 >
                   <summary className="flex items-center justify-between font-heading font-bold text-sm sm:text-lg list-none">
                     <span>{faq.q}</span>

@@ -42,7 +42,7 @@ export function HomeProductSection({ products }: HomeProductSectionProps) {
   const displayProducts = filteredProducts.slice(0, 3);
 
   return (
-    <div className="bg-black text-white rounded-[32px] p-6 sm:p-10 lg:p-12 space-y-8">
+    <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-12 space-y-6 sm:space-y-8">
       {/* Header and Filter Row matching Figma frame 6139:2959 */}
       <ScrollReveal className="space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
@@ -112,12 +112,12 @@ export function HomeProductSection({ products }: HomeProductSectionProps) {
             return (
               <div
                 key={product.id}
-                className="bg-white text-gray-900 rounded-[24px] p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-sm hover:shadow-md hover-lift group h-full"
+                className="bg-white text-gray-900 rounded-[20px] sm:rounded-[24px] p-4 sm:p-6 flex flex-col justify-between space-y-4 shadow-sm hover:shadow-md hover-lift group h-full"
               >
                 {/* Image Container with light green-tinted well */}
                 <Link
                   href={`/shop/${product.slug}`}
-                  className="h-56 sm:h-64 rounded-[16px] bg-[#F2F7EC] overflow-hidden relative block"
+                  className="h-44 sm:h-64 rounded-[14px] sm:rounded-[16px] bg-[#F2F7EC] overflow-hidden relative block"
                   aria-label={`View ${product.name}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}

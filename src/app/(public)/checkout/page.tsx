@@ -472,28 +472,28 @@ export default function CheckoutPage() {
         </div>
 
         {/* ── Section 2: Page Heading Row (Node 6166:1951) ──────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
-          <div className="flex items-center gap-[16px]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pt-1">
+          <div className="flex items-center gap-2.5 sm:gap-[16px]">
             <span
-              className="size-[24px] sm:size-[30px] rounded-full bg-[#F5B82E] shrink-0"
+              className="size-[20px] sm:size-[30px] rounded-full bg-[#F5B82E] shrink-0"
               aria-hidden="true"
             />
-            <h1 className="font-heading font-bold text-2xl sm:text-4xl lg:text-[48px] text-black uppercase tracking-[2px] sm:tracking-[3px] leading-none">
+            <h1 className="font-heading font-bold text-xl sm:text-4xl lg:text-[48px] text-black uppercase tracking-[1px] sm:tracking-[3px] leading-none">
               CHECKOUT/DELIVERY
             </h1>
           </div>
 
           <Link
             href="/cart"
-            className="inline-flex items-center gap-[8px] font-sans font-medium text-[16px] text-[#3F6B1A] hover:text-[#2c4c11] transition self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 sm:gap-[8px] font-sans font-medium text-sm sm:text-[16px] text-[#3F6B1A] hover:text-[#2c4c11] transition self-start sm:self-auto"
           >
-            <ArrowLeft className="w-[22px] h-[22px]" />
+            <ArrowLeft className="w-4 h-4 sm:w-[22px] sm:h-[22px]" />
             <span>Continue shopping</span>
           </Link>
         </div>
 
         {/* ── Section 3: Hero Banner Image (Node 6166:1962) ─────────── */}
-        <div className="relative rounded-[24px] sm:rounded-[32px] overflow-hidden h-[280px] sm:h-[460px] lg:h-[680px] w-full shadow-sm">
+        <div className="relative rounded-[20px] sm:rounded-[32px] overflow-hidden h-[180px] sm:h-[460px] lg:h-[680px] w-full shadow-sm">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/bannerimages/cart-page-banner.jpg"

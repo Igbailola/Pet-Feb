@@ -30,21 +30,21 @@ export default async function HomePage() {
   const products = await getPublishedProducts();
 
   return (
-    <div className="pb-16 overflow-x-clip bg-white">
+    <div className="pb-12 sm:pb-16 overflow-x-clip bg-white">
       {/* ── Scene 1. Hero Section — Matching Figma node 6139:2797 ────── */}
       <section className="w-full relative">
-        <div className="max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-6 pt-[80px]">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 pt-4 sm:pt-12 lg:pt-[80px]">
           {/* Hero Text Row: headline left, description right */}
-          <ScrollReveal direction="up" duration={0.7} className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-8 mb-[58px]">
+          <ScrollReveal direction="up" duration={0.7} className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 sm:gap-6 lg:gap-8 mb-5 sm:mb-[58px]">
             {/* Left: Yellow dot + Large Headline */}
-            <div className="flex items-start gap-4">
+            <div className="flex items-start gap-2.5 sm:gap-4">
               <span
-                className="w-[30px] h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-2 sm:mt-3"
+                className="w-4 h-4 sm:w-[30px] sm:h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-1.5 sm:mt-3"
                 aria-hidden="true"
               />
               <h1
                 data-type="display"
-                className="font-heading font-bold text-[36px] sm:text-[44px] lg:text-[48px] uppercase tracking-[2px] sm:tracking-[3px] leading-[1.1] text-shadow-[0px_4px_20px_rgba(0,0,0,0.05)] max-w-[670px]"
+                className="font-heading font-bold text-[24px] sm:text-[38px] lg:text-[48px] uppercase tracking-[0.5px] sm:tracking-[2px] lg:tracking-[3px] leading-[1.15] text-shadow-[0px_4px_20px_rgba(0,0,0,0.05)] max-w-[670px]"
                 style={{ textShadow: "0px 4px 20px rgba(0,0,0,0.05)" }}
               >
                 <span className="text-black block">Building your visions,</span>
@@ -52,9 +52,9 @@ export default async function HomePage() {
               </h1>
             </div>
 
-            {/* Right: Description */}
-            <div className="max-w-[532px] pl-[46px] lg:pl-0">
-              <p className="font-sans font-normal text-[16px] sm:text-[18px] text-[#333] leading-[1.6] uppercase text-left">
+            {/* Right: Description — hidden on smallest screens, shown from sm */}
+            <div className="max-w-[532px] pl-7 sm:pl-[46px] lg:pl-0">
+              <p className="font-sans font-normal text-[13px] sm:text-[16px] lg:text-[18px] text-[#333] leading-[1.5] sm:leading-[1.6] uppercase text-left">
                 Powering homes, businesses, and communities across Nigeria with clean solar energy solutions.
               </p>
             </div>
@@ -62,7 +62,7 @@ export default async function HomePage() {
 
           {/* Hero Video with overlay buttons (matching Figma Frame 6139:2805 "Hero Img" container) */}
           <ScrollScale from={0.94} rise={32}>
-            <div className="relative rounded-[31px] overflow-hidden h-[400px] sm:h-[600px] lg:h-[867px] w-full bg-black shadow-lg">
+            <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[260px] sm:h-[600px] lg:h-[867px] w-full bg-black shadow-lg">
               <video
                 autoPlay
                 muted
@@ -78,18 +78,18 @@ export default async function HomePage() {
               </video>
               <div className="absolute inset-0 bg-black/35 pointer-events-none" />
 
-              {/* CTA Buttons — positioned over the hero video */}
-              <div className="absolute left-1/2 -translate-x-1/2 bottom-8 sm:bottom-14 lg:bottom-20 flex gap-4 z-10 w-full justify-center px-4">
+              {/* CTA Buttons — single CTA on mobile, two on sm+ */}
+              <div className="absolute left-1/2 -translate-x-1/2 bottom-6 sm:bottom-14 lg:bottom-20 flex gap-3 sm:gap-4 z-10 w-full justify-center px-4">
                 <Link
                   href="/shop"
-                  className="group inline-flex items-center justify-center gap-2.5 px-6 py-[18px] rounded-[16px] text-base sm:text-lg font-bold font-heading bg-[#7BB042] text-[#F2F7EC] hover:bg-[#6AA035] transition-all shadow-md shrink-0"
+                  className="group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 sm:py-[18px] rounded-[14px] sm:rounded-[16px] text-[15px] sm:text-lg font-bold font-heading bg-[#7BB042] text-[#F2F7EC] hover:bg-[#6AA035] transition-all shadow-md shrink-0"
                 >
                   <span>View Shop</span>
-                  <ShoppingBag className="w-[17px] h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  <ShoppingBag className="w-4 h-4 sm:w-[17px] sm:h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
                 <Link
                   href="/projects"
-                  className="group inline-flex items-center justify-center gap-2.5 px-[26px] py-[18px] rounded-[16px] text-base sm:text-lg font-bold font-heading bg-[#F2F7EC] text-[#7BB042] border-2 border-[#D6E7C4] hover:bg-white transition-all shrink-0"
+                  className="hidden sm:inline-flex group items-center justify-center gap-2.5 px-[26px] py-[18px] rounded-[16px] text-base sm:text-lg font-bold font-heading bg-[#F2F7EC] text-[#7BB042] border-2 border-[#D6E7C4] hover:bg-white transition-all shrink-0"
                 >
                   <span>View Projects</span>
                 </Link>
@@ -154,11 +154,11 @@ export default async function HomePage() {
               </div>
 
               {/* Right Column: Yellow container matching Figma 6139:3035 */}
-              <div className="lg:col-span-7 bg-[#F5B82E] p-8 sm:p-12 lg:p-14 flex flex-col justify-center space-y-5">
+              <div className="lg:col-span-7 bg-[#F5B82E] p-5 sm:p-12 lg:p-14 flex flex-col justify-center space-y-4 sm:space-y-5">
                 <ScrollReveal direction="left" distance={36} className="space-y-3">
                   <div className="flex items-center gap-3">
                     <span className="w-3.5 h-3.5 rounded-full bg-black shrink-0" />
-                    <h2 className="font-heading font-bold text-[28px] sm:text-[36px] text-black tracking-tight">
+                    <h2 className="font-heading font-bold text-[24px] sm:text-[36px] text-black tracking-tight">
                       Join Our Next Training Today
                     </h2>
                   </div>
@@ -187,16 +187,16 @@ export default async function HomePage() {
       <div className="pt-8 sm:pt-12">
         <section className="max-w-[1400px] mx-auto px-2 sm:px-4 lg:px-6">
           <ScrollScale from={0.94} rise={36}>
-            <div className="bg-black text-white rounded-[32px] p-6 sm:p-10 lg:p-12 space-y-8">
-              <ScrollReveal className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
-                <div className="max-w-2xl space-y-3">
-                  <div className="flex items-center gap-3">
-                    <span className="w-3.5 h-3.5 rounded-full bg-[#F5B82E] shrink-0" aria-hidden="true" />
-                    <h2 className="font-heading font-bold text-3xl sm:text-4xl text-white tracking-tight">
+            <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-12 space-y-6 sm:space-y-8">
+              <ScrollReveal className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-6">
+                <div className="max-w-2xl space-y-2 sm:space-y-3">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-[#F5B82E] shrink-0" aria-hidden="true" />
+                    <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight">
                       Project
                     </h2>
                   </div>
-                  <p className="text-sm sm:text-base text-gray-300 leading-relaxed font-normal">
+                  <p className="text-xs sm:text-sm lg:text-base text-gray-300 leading-relaxed font-normal">
                     From residential rooftops to large-scale commercial installations, Pet-Feb has delivered
                     solar solutions that light up communities and drive sustainable growth. Explore some of
                     our latest projects and see how we&apos;re building a cleaner, brighter future across Nigeria.
@@ -224,15 +224,15 @@ export default async function HomePage() {
       <div className="pt-8 sm:pt-12">
         <section className="max-w-[1400px] mx-auto px-2 sm:px-4 lg:px-6">
           <ScrollScale from={0.93} rise={40}>
-            <div className="bg-[#F5B82E] rounded-[32px] p-6 sm:p-10 lg:p-12 space-y-8">
-              <ScrollReveal className="max-w-2xl space-y-3">
-                <div className="flex items-center gap-3">
-                  <span className="w-3.5 h-3.5 rounded-full bg-black shrink-0" aria-hidden="true" />
-                  <h2 className="font-heading font-bold text-3xl sm:text-4xl text-black tracking-tight">
+            <div className="bg-[#F5B82E] rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-12 space-y-5 sm:space-y-8">
+              <ScrollReveal className="max-w-2xl space-y-2 sm:space-y-3">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-black shrink-0" aria-hidden="true" />
+                  <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-4xl text-black tracking-tight">
                     Client Says
                   </h2>
                 </div>
-                <p className="text-sm sm:text-base text-black/85 leading-relaxed font-normal">
+                <p className="text-xs sm:text-sm lg:text-base text-black/85 leading-relaxed font-normal">
                   Our work speaks through the voices of our clients. From homeowners to businesses, see how Pet-Feb&apos;s solar solutions are transforming lives, cutting costs, and delivering dependable energy every day.
                 </p>
               </ScrollReveal>
@@ -245,9 +245,9 @@ export default async function HomePage() {
                 className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch"
               >
                 {/* Card 1: Mr Phillip */}
-                <div className="bg-black text-white rounded-[24px] p-6 sm:p-8 flex flex-col justify-between space-y-5 shadow-lg hover-lift h-full border border-white/5">
-                  <div className="space-y-4">
-                    <div className="w-12 h-12 rounded-full bg-[#3F6B1A] text-white flex items-center justify-center font-heading font-bold text-lg">
+                <div className="bg-black text-white rounded-[20px] sm:rounded-[24px] p-4 sm:p-8 flex flex-col justify-between space-y-4 sm:space-y-5 shadow-lg hover-lift h-full border border-white/5">
+                  <div className="space-y-3 sm:space-y-4">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#3F6B1A] text-white flex items-center justify-center font-heading font-bold text-base sm:text-lg">
                       P
                     </div>
                     <div className="space-y-1">
@@ -269,9 +269,9 @@ export default async function HomePage() {
                 </div>
 
                 {/* Card 2: Miss Diamond */}
-                <div className="bg-black text-white rounded-[24px] p-6 sm:p-8 flex flex-col justify-between space-y-5 shadow-lg hover-lift h-full border border-white/5">
-                  <div className="space-y-4">
-                    <div className="w-12 h-12 rounded-full bg-[#3F6B1A] text-white flex items-center justify-center font-heading font-bold text-lg">
+                <div className="bg-black text-white rounded-[20px] sm:rounded-[24px] p-4 sm:p-8 flex flex-col justify-between space-y-4 sm:space-y-5 shadow-lg hover-lift h-full border border-white/5">
+                  <div className="space-y-3 sm:space-y-4">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#3F6B1A] text-white flex items-center justify-center font-heading font-bold text-base sm:text-lg">
                       D
                     </div>
                     <div className="space-y-1">
@@ -293,9 +293,9 @@ export default async function HomePage() {
                 </div>
 
                 {/* Card 3: MD Avoshe */}
-                <div className="bg-black text-white rounded-[24px] p-6 sm:p-8 flex flex-col justify-between space-y-5 shadow-lg hover-lift h-full border border-white/5">
-                  <div className="space-y-4">
-                    <div className="w-12 h-12 rounded-full bg-[#3F6B1A] text-white flex items-center justify-center font-heading font-bold text-lg">
+                <div className="bg-black text-white rounded-[20px] sm:rounded-[24px] p-4 sm:p-8 flex flex-col justify-between space-y-4 sm:space-y-5 shadow-lg hover-lift h-full border border-white/5">
+                  <div className="space-y-3 sm:space-y-4">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#3F6B1A] text-white flex items-center justify-center font-heading font-bold text-base sm:text-lg">
                       A
                     </div>
                     <div className="space-y-1">
@@ -325,11 +325,11 @@ export default async function HomePage() {
       <div id="contact" className="pt-8 sm:pt-12 scroll-mt-28 sm:scroll-mt-32">
         <section className="max-w-[1400px] mx-auto px-2 sm:px-4 lg:px-6">
           <ScrollScale from={0.94} rise={36}>
-            <div className="bg-black text-white rounded-[32px] p-6 sm:p-10 lg:p-12 space-y-8">
-              <ScrollReveal className="max-w-3xl space-y-3">
-                <div className="flex items-center gap-3">
-                  <span className="w-3.5 h-3.5 rounded-full bg-[#F5B82E] shrink-0" aria-hidden="true" />
-                  <h2 className="font-heading font-bold text-3xl sm:text-4xl text-white tracking-tight">
+            <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-12 space-y-5 sm:space-y-8">
+              <ScrollReveal className="max-w-3xl space-y-2 sm:space-y-3">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-[#F5B82E] shrink-0" aria-hidden="true" />
+                  <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight">
                     Stay in touch with Us Contact Information
                   </h2>
                 </div>

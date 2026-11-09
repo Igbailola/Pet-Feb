@@ -34,44 +34,44 @@ export function HomeBuySmallBanner() {
   const weeklyPayment = Math.round(remaining / 52);
 
   return (
-    <div className="bg-[#F5B82E] border border-[#D9D9D9] rounded-[24px] p-[49px] relative overflow-hidden">
+    <div className="bg-[#F5B82E] border border-[#D9D9D9] rounded-[24px] p-4 sm:p-8 lg:p-[49px] relative overflow-hidden">
       {/* Cropped Sun-Arc Graphic in top corner */}
       <div className="absolute right-0 top-0 w-[140px] h-[140px] opacity-80" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center relative">
         {/* Left Column: Scheme Intro — Yellow background with dark text */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="inline-flex items-center px-3 py-1 rounded-full">
-            <span className="text-xs font-bold text-[#3F6B1A] font-heading leading-4">
+        <div className="lg:col-span-7 space-y-3 sm:space-y-4">
+          <div className="inline-flex items-center px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full">
+            <span className="text-[11px] sm:text-xs font-bold text-[#3F6B1A] font-heading leading-4">
               Pet-Feb Buy Small Scheme
             </span>
           </div>
 
           <div className="max-w-[512px]">
-            <h2 className="font-heading font-bold text-[32px] text-black tracking-[-0.64px] leading-[40px]">
+            <h2 className="font-heading font-bold text-2xl sm:text-[32px] text-black tracking-[-0.64px] leading-snug sm:leading-[40px]">
               Start with 30 percent. Pay the rest weekly, biweekly or monthly.
             </h2>
           </div>
 
           <div className="max-w-[576px]">
-            <p className="text-base text-[#333] leading-6 font-normal">
+            <p className="text-xs sm:text-base text-[#333] leading-relaxed sm:leading-6 font-normal">
               Clean energy shouldn&apos;t demand exhausting your business capital. Our Buy Small
               facility enables immediate deployment of tier-1 hardware with transparent
               amortization terms.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 pt-2">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1 sm:pt-2">
             <Link
               href="/buy-small"
-              className="px-4 py-4 rounded-[12px] text-lg font-bold font-heading bg-black border-2 border-[#7BB042] text-[#7BB042] hover:bg-black/90 transition inline-flex items-center gap-2"
+              className="px-4 py-3 sm:py-4 rounded-[12px] text-sm sm:text-lg font-bold font-heading bg-black border-2 border-[#7BB042] text-[#7BB042] hover:bg-black/90 transition inline-flex items-center gap-2"
             >
               See how Buy Small works
             </Link>
 
             <Link
               href="/buy-small"
-              className="text-black font-bold font-heading text-[14px] tracking-[0.28px] inline-flex items-center gap-1.5 hover:underline"
+              className="text-black font-bold font-heading text-xs sm:text-[14px] tracking-[0.28px] inline-flex items-center gap-1.5 hover:underline"
             >
               <span>Apply now</span>
               <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -82,7 +82,7 @@ export function HomeBuySmallBanner() {
         </div>
 
         {/* Right Column: Financing Estimator — Black card */}
-        <div className="lg:col-span-5 bg-black border border-[#D9D9D9]/30 rounded-[16px] p-[25px] shadow-[0px_4px_16px_-2px_rgba(31,58,11,0.06),0px_2px_4px_-1px_rgba(31,58,11,0.04)] space-y-4">
+        <div className="lg:col-span-5 bg-black border border-[#D9D9D9]/30 rounded-[16px] p-4 sm:p-[25px] shadow-[0px_4px_16px_-2px_rgba(31,58,11,0.06),0px_2px_4px_-1px_rgba(31,58,11,0.04)] space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-[#D9D9D9]/30">
             <span className="text-sm font-bold text-[#F2F7EC] font-heading">
               Financing Estimator

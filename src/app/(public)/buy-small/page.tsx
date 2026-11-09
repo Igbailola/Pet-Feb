@@ -185,23 +185,23 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
   return (
     <div className="bg-white pb-20 font-sans overflow-x-clip">
       {/* ── Outer Page Frame matching Figma max-w-[1440px] ────────────────── */}
-      <div className="max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-6 space-y-[24px]">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 space-y-6 sm:space-y-[24px]">
 
         {/* ── 1. Hero Header Section matching Frame 1984079591 ──────────────── */}
-        <section className="pt-[80px]">
+        <section className="pt-6 sm:pt-[80px]">
           {/* Header Row: Dot + Big Space Grotesk Heading + Subtitle */}
           <ScrollReveal direction="up" duration={0.7}>
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-[58px]">
-              <div className="flex items-start gap-[16px] max-w-[803px]">
-                <span className="w-[30px] h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-0.5 sm:mt-1" aria-hidden="true" />
-                <h1 className="font-heading font-bold text-[36px] sm:text-[44px] lg:text-[48px] uppercase tracking-[2px] sm:tracking-[3px] leading-[1.1] text-shadow-[0px_4px_20px_rgba(0,0,0,0.05)]">
+            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-6 pb-5 sm:pb-[58px]">
+              <div className="flex items-start gap-2.5 sm:gap-[16px] max-w-[803px]">
+                <span className="w-5 h-5 sm:w-[30px] sm:h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-1 sm:mt-1" aria-hidden="true" />
+                <h1 className="font-heading font-bold text-[28px] sm:text-[44px] lg:text-[48px] uppercase tracking-[1px] sm:tracking-[3px] leading-[1.1]">
                   <span className="text-black block">Power your home now.</span>
                   <span className="text-[#70A03C] block">Pay in small amounts.</span>
                 </h1>
               </div>
 
-              <div className="max-w-[532px] pl-[46px] lg:pl-0">
-                <p className="font-sans font-normal text-[16px] sm:text-[18px] text-[#333] leading-[1.6] uppercase text-left">
+              <div className="max-w-[532px] pl-8 sm:pl-[46px] lg:pl-0">
+                <p className="font-sans font-normal text-[13px] sm:text-[18px] text-[#333] leading-[1.5] sm:leading-[1.6] uppercase text-left">
                   Clean energy shouldn&apos;t drain your working capital. Spread the cost of Tier-1 solar inverters, lithium storage, and panels over predictable weekly or monthly installments. Zero collateral required.
                 </p>
               </div>
@@ -210,7 +210,7 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
 
           {/* Hero Image Card (w=1376, h=700 in Figma) */}
           <ScrollScale from={0.95} rise={28}>
-            <div className="relative h-[480px] sm:h-[580px] lg:h-[700px] w-full rounded-[32px] overflow-hidden shadow-lg bg-black">
+            <div className="relative h-[220px] sm:h-[580px] lg:h-[700px] w-full rounded-[20px] sm:rounded-[32px] overflow-hidden shadow-lg bg-black">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/bannerimages/buysmall-page-banner.jpg"
@@ -221,12 +221,12 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
 
             {/* Bottom Floating Content Container */}
-            <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-10 lg:p-14 flex flex-col gap-[36px] max-w-[1280px]">
+            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-10 lg:p-14 flex flex-col gap-4 sm:gap-[36px] max-w-[1280px]">
               {/* CTA Buttons */}
-              <div className="flex flex-wrap items-center gap-[16px]">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-[16px]">
                 <a
                   href="#calculator"
-                  className="bg-[#7BB042] text-white font-heading font-bold text-[16px] sm:text-[18px] px-[24px] py-[16px] rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center gap-[8px]"
+                  className="bg-[#7BB042] text-white font-heading font-bold text-[14px] sm:text-[18px] px-5 sm:px-[24px] py-3 sm:py-[16px] rounded-[12px] sm:rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center justify-center gap-2"
                 >
                   <span>Calculate my plan</span>
                   <ArrowRight className="w-4 h-4" />
@@ -234,15 +234,15 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
 
                 <a
                   href="#how-it-works"
-                  className="border border-white/60 text-white font-heading font-semibold text-[16px] sm:text-[18px] px-[25px] py-[16px] rounded-[16px] hover:bg-white/10 transition backdrop-blur-sm inline-flex items-center gap-[8px]"
+                  className="hidden sm:inline-flex border border-white/60 text-white font-heading font-semibold text-[16px] sm:text-[18px] px-[25px] py-[16px] rounded-[16px] hover:bg-white/10 transition backdrop-blur-sm items-center gap-[8px]"
                 >
                   <span>How it works</span>
                   <ChevronDown className="w-4 h-4" />
                 </a>
               </div>
 
-              {/* 4 Stat Items Row with Divider */}
-              <div className="border-t border-white/10 pt-[32px] grid grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* 4 Stat Items Row with Divider — hidden on mobile */}
+              <div className="hidden sm:grid border-t border-white/10 pt-[32px] grid-cols-2 lg:grid-cols-4 gap-6">
                 <div>
                   <div className="font-heading font-bold text-[32px] sm:text-[40px] text-[#BAF47C] leading-tight tracking-[-1.2px]">
                     30%

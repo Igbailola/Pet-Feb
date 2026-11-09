@@ -123,7 +123,7 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
   const isFiltering = selectedCategory !== "All Product" || searchQuery.trim().length > 0 || sortBy !== "featured";
 
   return (
-    <div className="bg-black text-white rounded-[32px] p-6 sm:p-10 lg:p-[45px] space-y-8 shadow-2xl">
+    <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-[45px] space-y-6 sm:space-y-8 shadow-2xl">
       {/* ── Section Title & Subtitle matching Figma node 6140:4834 ─ */}
       <div className="space-y-3 max-w-[774px]">
         <div className="flex items-center gap-3">
@@ -305,17 +305,17 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
                   key={product.id}
                   className={`${
                     isWhiteCard ? "bg-white" : "bg-[#F2F7EC]"
-                  } text-gray-900 rounded-[24px] p-5 sm:p-[18px] pb-6 pt-4 flex flex-col justify-between shadow-[0px_2px_22px_0px_rgba(45,45,45,0.1)] hover:shadow-xl hover-lift group h-full transition-all`}
+                  } text-gray-900 rounded-[20px] sm:rounded-[24px] p-4 sm:p-[18px] pb-5 sm:pb-6 pt-3.5 sm:pt-4 flex flex-col justify-between shadow-[0px_2px_22px_0px_rgba(45,45,45,0.1)] hover:shadow-xl hover-lift group h-full transition-all`}
                 >
-                  <div className="flex flex-col space-y-4">
+                  <div className="flex flex-col space-y-3 sm:space-y-4">
                     {/* Top Row: Category / Capacity Pill + Verified Stock Badge */}
-                    <div className="flex items-center justify-between gap-2 text-xs pt-1">
+                    <div className="flex items-center justify-between gap-2 text-xs pt-0.5 sm:pt-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-heading font-semibold uppercase tracking-wider text-[11px] px-2.5 py-0.5 rounded-full bg-black/5 text-gray-700">
+                        <span className="font-heading font-semibold uppercase tracking-wider text-[10px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 rounded-full bg-black/5 text-gray-700">
                           {product.category}
                         </span>
                         {capacity && (
-                          <span className="font-heading font-bold text-[11px] px-2.5 py-0.5 rounded-full bg-[#7BB042]/15 text-[#3F6B1A]">
+                          <span className="font-heading font-bold text-[10px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 rounded-full bg-[#7BB042]/15 text-[#3F6B1A]">
                             {capacity}
                           </span>
                         )}
@@ -323,7 +323,7 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
 
                       {/* Stock badge */}
                       <span
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                        className={`text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                           product.in_stock
                             ? "bg-[#E8F3DA] text-[#3F6B1A]"
                             : "bg-amber-100 text-amber-800"
@@ -336,7 +336,7 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
                     {/* Image Container */}
                     <Link
                       href={`/shop/${product.slug}`}
-                      className="h-[240px] sm:h-[280px] lg:h-[320px] rounded-[20px] bg-[#EBEBEB] overflow-hidden relative block"
+                      className="h-[190px] sm:h-[280px] lg:h-[320px] rounded-[16px] sm:rounded-[20px] bg-[#EBEBEB] overflow-hidden relative block"
                       aria-label={`View ${product.name}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -348,14 +348,14 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
                     </Link>
 
                     {/* Product Title & Description */}
-                    <div className="space-y-1.5 pt-1">
-                      <h3 className="font-heading font-bold text-[18px] sm:text-[20px] text-black group-hover:text-[#3F6B1A] transition-colors line-clamp-1">
+                    <div className="space-y-1 sm:space-y-1.5 pt-0.5 sm:pt-1">
+                      <h3 className="font-heading font-bold text-[16px] sm:text-[20px] text-black group-hover:text-[#3F6B1A] transition-colors line-clamp-1">
                         <Link href={`/shop/${product.slug}`}>
                           {product.name}
                         </Link>
                       </h3>
                       {product.description && (
-                        <p className="font-sans text-[13px] text-gray-600 line-clamp-2 leading-relaxed">
+                        <p className="font-sans text-[12px] sm:text-[13px] text-gray-600 line-clamp-2 leading-relaxed">
                           {product.description}
                         </p>
                       )}
@@ -363,17 +363,17 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
                   </div>
 
                   {/* Bottom: Verified Price & View Details Action */}
-                  <div className="space-y-3 pt-4 border-t border-black/5 mt-4">
+                  <div className="space-y-2.5 sm:space-y-3 pt-3 sm:pt-4 border-t border-black/5 mt-3 sm:mt-4">
                     <div className="flex items-baseline justify-between">
                       <div className="space-y-0.5">
-                        <span className="text-[11px] uppercase tracking-wider text-gray-500 font-medium block">
+                        <span className="text-[10px] sm:text-[11px] uppercase tracking-wider text-gray-500 font-medium block">
                           Verified Price
                         </span>
-                        <div className="font-heading font-bold text-[20px] sm:text-[22px] text-[#111827]">
+                        <div className="font-heading font-bold text-[18px] sm:text-[22px] text-[#111827]">
                           {formatNaira(product.price)}
                         </div>
                       </div>
-                      <span className="text-[12px] text-gray-500 font-medium">
+                      <span className="hidden sm:inline text-[12px] text-gray-500 font-medium">
                         Min. Order: 1 unit
                       </span>
                     </div>
@@ -381,7 +381,7 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
                     {/* Informative "View Details" CTA matching Phase 2 specifications */}
                     <ProductCardButton
                       href={`/shop/${product.slug}`}
-                      className="w-full py-3.5 px-4 rounded-[12px] text-[15px] font-heading font-bold shadow-xs"
+                      className="w-full py-3 sm:py-3.5 px-4 rounded-[12px] text-sm sm:text-[15px] font-heading font-bold shadow-xs"
                       ariaLabel={`View details for ${product.name}`}
                     >
                       View Details

@@ -73,7 +73,7 @@ export function HomeProjectAccordion() {
             <button
               type="button"
               onClick={() => toggle(proj.id)}
-              className="w-full px-6 sm:px-8 py-5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-[#cde0ba] transition"
+              className="w-full px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-[#cde0ba] transition"
               aria-expanded={isExpanded}
             >
               <span className="font-heading font-bold text-base sm:text-lg text-gray-950">
@@ -111,10 +111,10 @@ export function HomeProjectAccordion() {
                   transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                   className="overflow-hidden"
                 >
-                  <div className="px-6 sm:px-8 pb-6 pt-1">
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                  <div className="px-4 sm:px-8 pb-5 sm:pb-6 pt-1">
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 items-center">
                       {/* Photo */}
-                      <div className="md:col-span-5 relative rounded-[16px] overflow-hidden h-[240px] sm:h-[280px]">
+                      <div className="md:col-span-5 relative rounded-[14px] sm:rounded-[16px] overflow-hidden h-[180px] sm:h-[280px]">
                         <ParallaxLayer
                           travel={14}
                           className="absolute -inset-x-0 -top-4 -bottom-4"
@@ -136,7 +136,7 @@ export function HomeProjectAccordion() {
                         <div>
                           <Link
                             href={`/projects/${proj.slug}`}
-                            className="inline-flex items-center justify-center px-6 py-3 rounded-[12px] text-xs sm:text-sm font-bold bg-[#7BB042] text-white hover:bg-[#6AA035] transition"
+                            className="inline-flex items-center justify-center w-full sm:w-auto px-6 py-3 rounded-[12px] text-xs sm:text-sm font-bold bg-[#7BB042] text-white hover:bg-[#6AA035] transition text-center"
                           >
                             More Details
                           </Link>

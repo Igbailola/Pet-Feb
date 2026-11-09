@@ -46,7 +46,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
           .slice(0, 2);
 
   return (
-    <div className="py-8 sm:py-14 max-w-[1400px] mx-auto px-2 sm:px-4 lg:px-6 space-y-10 sm:space-y-12">
+    <div className="py-6 sm:py-14 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
       {/* ── Breadcrumb Navigation ─────────────────────────────── */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm text-gray-500">
         <Link href="/projects" className="hover:text-gray-900 flex items-center gap-1 transition">
@@ -175,7 +175,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
 
       {/* ── Related Case Studies (Black Background Section) ─────────── */}
       {related.length > 0 && (
-        <section className="bg-black text-white rounded-[32px] p-6 sm:p-10 lg:p-12 space-y-8 shadow-md w-full">
+        <section className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-12 space-y-6 sm:space-y-8 shadow-md w-full">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 w-full">
             <div className="space-y-2 flex-1">
               <div className="flex items-center gap-3">
@@ -247,7 +247,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
       )}
 
       {/* ── Bottom Call To Action (Yellow Background Section) ────────── */}
-      <section className="bg-[#F5B82E] text-black rounded-[32px] p-8 sm:p-12 lg:p-14 text-center space-y-6 shadow-md w-full">
+      <section className="bg-[#F5B82E] text-black rounded-[24px] sm:rounded-[32px] p-5 sm:p-12 lg:p-14 text-center space-y-5 sm:space-y-6 shadow-md w-full">
         <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-4xl text-black tracking-tight w-full">
           Ready to Power Your Home, Business, or Community with Clean Solar Energy?
         </h2>

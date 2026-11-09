@@ -399,7 +399,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
       {/* ── PHASE 3 C: "What Can This System Power?" Section ───────────────────────────── */}
       <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="bg-[#F8F9FA] border border-gray-200 rounded-[24px] sm:rounded-[32px] p-6 sm:p-10 lg:p-12 space-y-8">
+        <div className="bg-[#F8F9FA] border border-gray-200 rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-12 space-y-6 sm:space-y-8">
           <div className="space-y-3 max-w-3xl">
             <div className="flex items-center gap-2.5">
               <div className="w-5 h-5 rounded-full bg-[#7BB042] flex items-center justify-center shrink-0">
@@ -460,7 +460,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
       <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Structured Technical Specifications (7 cols) */}
-          <div className="lg:col-span-7 bg-white rounded-[24px] border border-gray-200 p-6 sm:p-8 space-y-6 shadow-sm">
+          <div className="lg:col-span-7 bg-white rounded-[24px] border border-gray-200 p-4 sm:p-8 space-y-6 shadow-sm">
             <div className="flex items-center gap-2.5">
               <FileText className="w-5 h-5 text-[#7BB042]" />
               <h2 className="font-heading font-bold text-[20px] sm:text-[24px] text-gray-950">
@@ -518,7 +518,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
           {/* Right Column: "What's Included?" & Delivery Scope (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
             {/* What's Included Card */}
-            <div className="bg-[#F2F7EC] rounded-[24px] border border-[#D6E7C4] p-6 sm:p-8 space-y-5">
+            <div className="bg-[#F2F7EC] rounded-[24px] border border-[#D6E7C4] p-4 sm:p-8 space-y-5">
               <div className="flex items-center gap-2.5">
                 <Package className="w-5 h-5 text-[#3F6B1A]" />
                 <h3 className="font-heading font-bold text-[18px] sm:text-[20px] text-gray-950">
@@ -560,7 +560,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
             </div>
 
             {/* Delivery & Logistics Scope */}
-            <div className="bg-white rounded-[24px] border border-gray-200 p-6 space-y-4 shadow-sm">
+            <div className="bg-white rounded-[24px] border border-gray-200 p-4 sm:p-6 space-y-4 shadow-sm">
               <div className="flex items-center gap-2.5">
                 <Truck className="w-5 h-5 text-[#7BB042]" />
                 <h3 className="font-heading font-bold text-[16px] sm:text-[18px] text-gray-950">
@@ -588,7 +588,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
       {/* ── PHASE 3 H: Product FAQs Section ─────────────────────────────────────────────── */}
       <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="bg-[#F8F9FA] border border-gray-200 rounded-[24px] sm:rounded-[32px] p-6 sm:p-10 space-y-6">
+        <div className="bg-[#F8F9FA] border border-gray-200 rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 space-y-6">
           <div className="flex items-center gap-2.5">
             <HelpCircle className="w-5 h-5 text-[#7BB042]" />
             <h2 className="font-heading font-bold text-[20px] sm:text-[24px] text-gray-950">
@@ -601,7 +601,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
       {/* ── Customer Reviews Transparency Notice ────────────────────────────────────────── */}
       <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="bg-white border border-gray-200 rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="bg-white border border-gray-200 rounded-[20px] p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h3 className="font-heading font-bold text-[15px] sm:text-[16px] text-gray-950 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#7BB042]" />
@@ -623,7 +623,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
       {/* ── Recommended Products Section (Yellow Card) matching Figma node 6147:6902 ─── */}
       <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="bg-[#F5B82E] border border-[#D9D9D9] rounded-[24px] p-5 sm:p-10 lg:p-[45px] relative overflow-hidden">
+        <div className="bg-[#F5B82E] border border-[#D9D9D9] rounded-[24px] p-4 sm:p-10 lg:p-[45px] relative overflow-hidden">
           {/* Header Row with Checkmark Icon */}
           <div className="flex flex-col gap-2 max-w-[742px] mb-7 sm:mb-8 relative">
             <div className="flex items-center gap-3">
@@ -718,7 +718,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
       {/* ── PHASE 3 J: Related Educational & Installation Articles ─────────────────────── */}
       {relatedArticles.length > 0 && (
         <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8">
-          <div className="bg-[#F8F9FA] border border-gray-200 rounded-[24px] p-6 sm:p-10 space-y-6">
+          <div className="bg-[#F8F9FA] border border-gray-200 rounded-[24px] p-4 sm:p-10 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="font-heading font-bold text-[20px] sm:text-[24px] text-gray-950">

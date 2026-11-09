@@ -198,16 +198,16 @@ export default function TrainingPage() {
   return (
     <div className="bg-white min-h-screen text-[#333333] pb-20 font-sans">
       {/* ── 1. Page Header & Hero Band matching Pet-Feb Standard Design ────────────────── */}
-      <section className="max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-6 pt-10 sm:pt-16 lg:pt-[80px]">
+      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 pt-6 sm:pt-16 lg:pt-[80px]">
         {/* Header Row: Yellow Dot + Space Grotesk Heading + Subtitle */}
-        <ScrollReveal direction="up" duration={0.7} className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-8 sm:pb-12">
-          <div className="flex items-start gap-4">
+        <ScrollReveal direction="up" duration={0.7} className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-6 pb-5 sm:pb-12">
+          <div className="flex items-start gap-2.5 sm:gap-4">
             <span
-              className="w-[30px] h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-2 sm:mt-3"
+              className="w-5 h-5 sm:w-[30px] sm:h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-1.5 sm:mt-3"
               aria-hidden="true"
             />
             <h1
-              className="font-heading font-bold text-[36px] sm:text-[44px] lg:text-[48px] uppercase tracking-[2px] sm:tracking-[3px] leading-[1.1] text-shadow-[0px_4px_20px_rgba(0,0,0,0.05)]"
+              className="font-heading font-bold text-[28px] sm:text-[44px] lg:text-[48px] uppercase tracking-[1px] sm:tracking-[3px] leading-[1.1]"
               style={{ textShadow: "0px 4px 20px rgba(0,0,0,0.05)" }}
             >
               <span className="text-black block">SOLAR ENGINEERING</span>
@@ -215,8 +215,8 @@ export default function TrainingPage() {
             </h1>
           </div>
 
-          <div className="max-w-[532px] pl-[46px] lg:pl-0">
-            <p className="font-sans font-normal text-[16px] sm:text-[18px] text-[#333] leading-[1.6] uppercase text-left">
+          <div className="max-w-[532px] pl-8 sm:pl-[46px] lg:pl-0">
+            <p className="font-sans font-normal text-[13px] sm:text-[18px] text-[#333] leading-[1.5] sm:leading-[1.6] uppercase text-left">
               Hands-on practical training in solar system design, inverter configuration, and lithium battery storage. Equip yourself with skills to lead in Nigeria&apos;s booming clean energy market.
             </p>
           </div>
@@ -224,7 +224,7 @@ export default function TrainingPage() {
 
         {/* Hero Banner Card with Real Pet-Feb Training Photo */}
         <ScrollScale from={0.95} rise={28}>
-          <div className="relative rounded-[31px] overflow-hidden h-[360px] sm:h-[500px] lg:h-[640px] w-full shadow-lg mb-12 sm:mb-16 bg-black">
+          <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[220px] sm:h-[500px] lg:h-[640px] w-full shadow-lg mb-8 sm:mb-16 bg-black">
             <ParallaxLayer travel={16} scaleFrom={1.04} className="absolute inset-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -237,8 +237,8 @@ export default function TrainingPage() {
             {/* Gradient Overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
 
-            {/* Top Floating Badge Row */}
-            <div className="absolute top-6 left-6 right-6 flex flex-wrap items-center justify-between gap-3 z-10">
+            {/* Top Floating Badge Row — hidden on mobile */}
+            <div className="absolute top-6 left-6 right-6 hidden sm:flex flex-wrap items-center justify-between gap-3 z-10">
               <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-heading font-bold bg-[#7BB042] text-white shadow-sm">
                 <GraduationCap className="w-4 h-4 text-white" />
                 <span>Pet-Feb Solar Engineering Academy</span>
@@ -251,11 +251,11 @@ export default function TrainingPage() {
             </div>
 
             {/* Bottom Floating Content Container */}
-            <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-10 lg:p-14 flex flex-col gap-6 max-w-[1280px] z-10">
-              <div className="flex flex-wrap items-center gap-4">
+            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-10 lg:p-14 flex flex-col gap-3 sm:gap-6 max-w-[1280px] z-10">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-4">
                 <Link
                   href="/contact?service=training"
-                  className="bg-[#7BB042] text-white font-heading font-bold text-[16px] sm:text-[18px] px-7 py-4 rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center gap-2"
+                  className="bg-[#7BB042] text-white font-heading font-bold text-[14px] sm:text-[18px] px-5 sm:px-7 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center justify-center gap-2"
                 >
                   <span>Enquire for Next Cohort</span>
                   <ArrowRight className="w-4 h-4" />
@@ -263,15 +263,15 @@ export default function TrainingPage() {
 
                 <a
                   href="#programs"
-                  className="border border-white/60 text-white font-heading font-semibold text-[16px] sm:text-[18px] px-6 py-4 rounded-[16px] hover:bg-white/10 transition backdrop-blur-sm inline-flex items-center gap-2"
+                  className="hidden sm:inline-flex border border-white/60 text-white font-heading font-semibold text-[16px] sm:text-[18px] px-6 py-4 rounded-[16px] hover:bg-white/10 transition backdrop-blur-sm items-center gap-2"
                 >
                   <span>Browse Programmes</span>
                   <ChevronDown className="w-4 h-4" />
                 </a>
               </div>
 
-              {/* 3 Verification Pillars */}
-              <div className="border-t border-white/15 pt-4 flex flex-wrap items-center gap-6 text-xs text-white/90">
+              {/* 3 Verification Pillars — hidden on mobile */}
+              <div className="hidden sm:flex border-t border-white/15 pt-4 flex-wrap items-center gap-6 text-xs text-white/90">
                 <span className="inline-flex items-center gap-2">
                   <Check className="w-4 h-4 text-[#7BB042]" />
                   <span>100% Practical hands-on workshop labs</span>
@@ -291,32 +291,32 @@ export default function TrainingPage() {
       </section>
 
       {/* ── Main Content Sections Container ─────────────────────────────────────────── */}
-      <div className="max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-6 space-y-12 sm:space-y-16">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 space-y-8 sm:space-y-16">
         {/* ── 2. Available Programmes (Black Container matching Figma 6140:4831) ─────────── */}
         <section id="programs" className="scroll-mt-28">
           <ScrollScale from={0.94} rise={36}>
-            <div className="bg-black text-white rounded-[32px] p-6 sm:p-10 lg:p-14 space-y-8 shadow-xl">
-              <ScrollReveal className="max-w-3xl space-y-3">
-                <div className="flex items-center gap-3">
-                  <span className="w-3.5 h-3.5 rounded-full bg-[#F5B82E] shrink-0" aria-hidden="true" />
-                  <h2 className="font-heading font-bold text-3xl sm:text-4xl text-white tracking-tight">
+            <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-14 space-y-6 sm:space-y-8 shadow-xl">
+              <ScrollReveal className="max-w-3xl space-y-2 sm:space-y-3">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-[#F5B82E] shrink-0" aria-hidden="true" />
+                  <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight">
                     Available Solar Training Programmes
                   </h2>
                 </div>
-                <p className="text-sm sm:text-base text-gray-300 leading-relaxed font-normal">
+                <p className="text-xs sm:text-sm lg:text-base text-gray-300 leading-relaxed font-normal">
                   Structured courses designed for students, tradespeople, electrical contractors, and corporate engineering teams looking to build verifiable clean-energy expertise.
                 </p>
               </ScrollReveal>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-stretch pt-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 items-stretch pt-2">
                 {PROGRAMS.map((prog) => (
                   <div
                     key={prog.id}
-                    className="rounded-[24px] bg-white text-gray-900 p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-sm hover:shadow-md hover-lift transition-all"
+                    className="rounded-[20px] sm:rounded-[24px] bg-white text-gray-900 p-4 sm:p-8 flex flex-col justify-between space-y-4 sm:space-y-6 shadow-sm hover:shadow-md hover-lift transition-all"
                   >
-                    <div className="space-y-4">
+                    <div className="space-y-3 sm:space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-heading font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#E8F3DA] text-[#3F6B1A]">
+                        <span className="text-[11px] sm:text-xs font-heading font-bold uppercase tracking-wider px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#E8F3DA] text-[#3F6B1A]">
                           {prog.level}
                         </span>
                         <span className="text-xs font-medium text-gray-500">
@@ -324,16 +324,16 @@ export default function TrainingPage() {
                         </span>
                       </div>
 
-                      <div className="space-y-2">
-                        <h3 className="font-heading font-bold text-xl sm:text-2xl text-gray-950 leading-snug">
+                      <div className="space-y-1.5 sm:space-y-2">
+                        <h3 className="font-heading font-bold text-lg sm:text-2xl text-gray-950 leading-snug">
                           {prog.title}
                         </h3>
-                        <p className="text-sm text-gray-600 leading-relaxed font-sans">
+                        <p className="text-xs sm:text-sm text-gray-600 leading-relaxed font-sans">
                           {prog.description}
                         </p>
                       </div>
 
-                      <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/80 space-y-1.5 text-xs">
+                      <div className="p-3 sm:p-4 rounded-xl bg-gray-50 border border-gray-200/80 space-y-1.5 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="text-gray-500">Intake Schedule:</span>
                           <strong className="text-gray-900">{prog.intakeStatus}</strong>
@@ -348,13 +348,13 @@ export default function TrainingPage() {
                       </div>
                     </div>
 
-                    <div className="pt-2">
+                    <div className="pt-1 sm:pt-2">
                       <Link
                         href={`/contact?service=training&program=${encodeURIComponent(prog.title)}`}
-                        className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-[14px] text-sm font-heading font-bold bg-[#7BB042] text-white hover:bg-[#6aa035] transition shadow-xs"
+                        className="w-full inline-flex items-center justify-center gap-2 py-3 sm:py-3.5 px-4 rounded-[12px] sm:rounded-[14px] text-xs sm:text-sm font-heading font-bold bg-[#7BB042] text-white hover:bg-[#6aa035] transition shadow-xs"
                       >
                         <span>Enquire for This Programme</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </Link>
                     </div>
                   </div>
@@ -367,31 +367,31 @@ export default function TrainingPage() {
         {/* ── 3. Practical Skills & Competencies (Light Green Container #D6E7C4) ──────────── */}
         <section>
           <ScrollScale from={0.94} rise={36}>
-            <div className="bg-[#D6E7C4] text-gray-950 rounded-[32px] p-6 sm:p-10 lg:p-14 space-y-8">
-              <ScrollReveal className="max-w-3xl space-y-3">
-                <div className="flex items-center gap-3">
-                  <span className="w-3.5 h-3.5 rounded-full bg-black shrink-0" aria-hidden="true" />
-                  <h2 className="font-heading font-bold text-3xl sm:text-4xl text-black tracking-tight">
+            <div className="bg-[#D6E7C4] text-gray-950 rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-14 space-y-6 sm:space-y-8">
+              <ScrollReveal className="max-w-3xl space-y-2 sm:space-y-3">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-black shrink-0" aria-hidden="true" />
+                  <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-4xl text-black tracking-tight">
                     Essential Skills Covered in Our Labs
                   </h2>
                 </div>
-                <p className="text-sm sm:text-base text-gray-800 leading-relaxed font-normal">
+                <p className="text-xs sm:text-sm lg:text-base text-gray-800 leading-relaxed font-normal">
                   We focus on field-critical capabilities that ensure system safety, warranty compliance, and optimal energy yields under Nigerian environmental conditions.
                 </p>
               </ScrollReveal>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 pt-2">
                 {COMPETENCIES.map((comp, idx) => {
                   const Icon = comp.icon;
                   return (
                     <div
                       key={idx}
-                      className="p-6 sm:p-7 rounded-[24px] bg-white text-gray-900 shadow-sm hover:shadow-md hover-lift transition space-y-3.5"
+                      className="p-4 sm:p-7 rounded-[20px] sm:rounded-[24px] bg-white text-gray-900 shadow-sm hover:shadow-md hover-lift transition space-y-2.5 sm:space-y-3.5"
                     >
-                      <div className="w-12 h-12 rounded-[14px] bg-[#E8F3DA] flex items-center justify-center text-[#3F6B1A]">
-                        <Icon className="w-6 h-6" />
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-[12px] sm:rounded-[14px] bg-[#E8F3DA] flex items-center justify-center text-[#3F6B1A]">
+                        <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
                       </div>
-                      <h3 className="font-heading font-bold text-lg text-gray-950 leading-snug">
+                      <h3 className="font-heading font-bold text-base sm:text-lg text-gray-950 leading-snug">
                         {comp.title}
                       </h3>
                       <p className="text-xs sm:text-sm text-gray-600 leading-relaxed font-sans">
@@ -406,12 +406,12 @@ export default function TrainingPage() {
         </section>
 
         {/* ── 4. Pathway to Certification (Clean Grid) ─────────────────────────────────── */}
-        <section className="bg-white rounded-[32px] border border-gray-200/90 p-6 sm:p-10 lg:p-12 space-y-8">
-          <div className="text-center max-w-xl mx-auto space-y-2">
+        <section className="bg-white rounded-[24px] sm:rounded-[32px] border border-gray-200/90 p-4 sm:p-10 lg:p-12 space-y-6 sm:space-y-8">
+          <div className="text-center max-w-xl mx-auto space-y-1.5 sm:space-y-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[#7BB042]">
               Certification Pathway
             </span>
-            <h2 className="font-heading font-bold text-2xl sm:text-3xl text-gray-950 tracking-tight">
+            <h2 className="font-heading font-bold text-xl sm:text-3xl text-gray-950 tracking-tight">
               Academy Pathway to Certification
             </h2>
             <p className="text-xs sm:text-sm text-gray-600">
@@ -419,19 +419,19 @@ export default function TrainingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
             {STEPS.map((step) => (
               <div
                 key={step.number}
-                className="p-4 rounded-[20px] bg-[#F8F9FA] border border-[#D9D9D9] text-center space-y-2.5 flex flex-col items-center hover:border-[#7BB042] transition"
+                className="p-3 sm:p-4 rounded-[16px] sm:rounded-[20px] bg-[#F8F9FA] border border-[#D9D9D9] text-center space-y-2 flex flex-col items-center hover:border-[#7BB042] transition"
               >
-                <div className="w-9 h-9 rounded-full bg-[#E8F3DA] text-[#3F6B1A] font-heading font-bold text-xs flex items-center justify-center shadow-2xs">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#E8F3DA] text-[#3F6B1A] font-heading font-bold text-xs flex items-center justify-center shadow-2xs">
                   {step.number}
                 </div>
                 <h3 className="font-heading font-bold text-xs sm:text-sm text-gray-900">
                   {step.title}
                 </h3>
-                <p className="text-[11px] text-gray-500 leading-tight">
+                <p className="text-[10px] sm:text-[11px] text-gray-500 leading-tight">
                   {step.desc}
                 </p>
               </div>
@@ -440,16 +440,16 @@ export default function TrainingPage() {
         </section>
 
         {/* ── 5. Inside Our Technical Workshops (Real Photos Grid) ───────────────────────── */}
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1.5">
+        <section className="space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+            <div className="space-y-1 sm:space-y-1.5">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#7BB042]" />
                 <span className="text-xs font-bold uppercase tracking-wider text-[#3F6B1A]">
                   Field Verification
                 </span>
               </div>
-              <h2 className="font-heading font-bold text-2xl sm:text-3xl text-gray-950 tracking-tight">
+              <h2 className="font-heading font-bold text-xl sm:text-3xl text-gray-950 tracking-tight">
                 Inside Our Technical Workshops
               </h2>
             </div>
@@ -458,11 +458,11 @@ export default function TrainingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {WORKSHOP_PHOTOS.map((photo, idx) => (
               <div
                 key={idx}
-                className="relative rounded-[24px] overflow-hidden border border-[#D9D9D9] h-60 group bg-gray-900 shadow-xs"
+                className="relative rounded-[16px] sm:rounded-[24px] overflow-hidden border border-[#D9D9D9] h-36 sm:h-60 group bg-gray-900 shadow-xs"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -471,7 +471,7 @@ export default function TrainingPage() {
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
-                <span className="absolute bottom-4 left-4 right-4 text-xs font-semibold text-white">
+                <span className="absolute bottom-2.5 sm:bottom-4 left-2.5 sm:left-4 right-2.5 sm:right-4 text-[11px] sm:text-xs font-semibold text-white line-clamp-2">
                   {photo.title}
                 </span>
               </div>
@@ -482,30 +482,30 @@ export default function TrainingPage() {
         {/* ── 6. Frequently Asked Questions (Yellow Container matching Figma 6139:3104) ───── */}
         <section>
           <ScrollScale from={0.94} rise={36}>
-            <div className="bg-[#F5B82E] text-black rounded-[32px] p-6 sm:p-10 lg:p-14 space-y-8">
+            <div className="bg-[#F5B82E] text-black rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-14 space-y-6 sm:space-y-8">
               <ScrollReveal className="max-w-2xl space-y-2">
-                <div className="flex items-center gap-3">
-                  <span className="w-3.5 h-3.5 rounded-full bg-black shrink-0" aria-hidden="true" />
-                  <h2 className="font-heading font-bold text-3xl sm:text-4xl text-black tracking-tight">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-black shrink-0" aria-hidden="true" />
+                  <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-4xl text-black tracking-tight">
                     Training Academy FAQs
                   </h2>
                 </div>
-                <p className="text-sm sm:text-base text-black/85 leading-relaxed font-normal">
+                <p className="text-xs sm:text-sm lg:text-base text-black/85 leading-relaxed font-normal">
                   Clear guidelines on prerequisites, course arrangements, and certifications.
                 </p>
               </ScrollReveal>
 
-              <div className="space-y-4 pt-2">
+              <div className="space-y-3 sm:space-y-4 pt-2">
                 {FAQS.map((faq, idx) => (
                   <details
                     key={idx}
-                    className="group bg-white rounded-[20px] p-5 sm:p-6 shadow-sm [&_summary::-webkit-details-marker]:none cursor-pointer"
+                    className="group bg-white rounded-[16px] sm:rounded-[20px] p-4 sm:p-6 shadow-sm [&_summary::-webkit-details-marker]:none cursor-pointer"
                   >
-                    <summary className="flex items-center justify-between font-heading font-bold text-base sm:text-lg text-gray-950">
+                    <summary className="flex items-center justify-between font-heading font-bold text-sm sm:text-lg text-gray-950">
                       <span>{faq.q}</span>
-                      <ChevronDown className="w-5 h-5 text-gray-500 transition-transform group-open:rotate-180 shrink-0 ml-3" />
+                      <ChevronDown className="w-4 h-4 sm:w-5 sm:h-5 text-gray-500 transition-transform group-open:rotate-180 shrink-0 ml-2 sm:ml-3" />
                     </summary>
-                    <p className="text-xs sm:text-sm text-gray-600 leading-relaxed pt-3 border-t border-gray-100 mt-3 font-sans">
+                    <p className="text-xs sm:text-sm text-gray-600 leading-relaxed pt-2.5 sm:pt-3 border-t border-gray-100 mt-2.5 sm:mt-3 font-sans">
                       {faq.a}
                     </p>
                   </details>
@@ -517,18 +517,18 @@ export default function TrainingPage() {
 
         {/* ── 7. Call to Action (Black Container matching Scene 9) ───────────────────────── */}
         <section>
-          <div className="bg-black text-white rounded-[32px] p-8 sm:p-12 lg:p-14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-xl">
+          <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-5 sm:p-12 lg:p-14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 sm:gap-6 shadow-xl">
             <div className="space-y-2 max-w-xl">
-              <h2 className="font-heading font-bold text-2xl sm:text-3xl text-white">
+              <h2 className="font-heading font-bold text-xl sm:text-3xl text-white">
                 Ready to Accelerate Your Solar Engineering Career?
               </h2>
-              <p className="text-sm text-gray-300 font-normal">
+              <p className="text-xs sm:text-sm text-gray-300 font-normal">
                 Contact our academy admissions desk to receive the upcoming cohort calendar, syllabus details, and enrolment requirements.
               </p>
             </div>
             <Link
               href="/contact?service=training"
-              className="bg-[#7BB042] text-white font-heading font-bold text-sm sm:text-base px-8 py-4 rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center gap-2 shrink-0"
+              className="w-full sm:w-auto justify-center bg-[#7BB042] text-white font-heading font-bold text-sm sm:text-base px-6 sm:px-8 py-3.5 sm:py-4 rounded-[14px] sm:rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center gap-2 shrink-0"
             >
               <span>Speak with Admissions</span>
               <ArrowRight className="w-4 h-4" />
