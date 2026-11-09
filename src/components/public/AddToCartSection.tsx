@@ -382,10 +382,10 @@ export function AddToCartSection({
               <button
                 type="button"
                 onClick={executeAddToCart}
-                className={`w-full sm:flex-1 h-[52px] min-h-[52px] shrink-0 px-5 rounded-[12px] flex items-center justify-center gap-2 shadow-xs transition font-heading font-bold text-[15px] sm:text-[16px] cursor-pointer active:scale-98 ${
+                className={`w-full sm:flex-1 h-[52px] min-h-[52px] shrink-0 px-5 rounded-[12px] flex items-center justify-center gap-2 shadow-xs transition-all duration-200 font-heading font-bold text-[15px] sm:text-[16px] cursor-pointer active:scale-98 group ${
                   justAdded
                     ? "bg-[#3F6B1A] text-white"
-                    : "bg-[#F5B82E] hover:bg-[#E5AA26] text-[#111827]"
+                    : "bg-[#F5B82E] hover:bg-black hover:text-white text-[#111827]"
                 }`}
               >
                 {justAdded ? (
@@ -395,8 +395,8 @@ export function AddToCartSection({
                   </>
                 ) : (
                   <>
-                    <ShoppingCart className="w-5 h-5 text-[#111827] shrink-0" />
-                    <span>Add to Cart</span>
+                    <ShoppingCart className="w-5 h-5 text-current group-hover:text-white transition-colors duration-200 shrink-0" />
+                    <span className="text-current group-hover:text-white transition-colors duration-200">Add to Cart</span>
                   </>
                 )}
               </button>

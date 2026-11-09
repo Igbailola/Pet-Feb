@@ -246,7 +246,7 @@ export default function SupportPage() {
             <ParallaxLayer travel={16} scaleFrom={1.04} className="absolute inset-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="https://framerusercontent.com/images/ouN3rsXAKyw7PjwEu9a9id2jDhk.png?width=1524&height=764"
+                src="https://framerusercontent.com/images/CWkdJA2gAFDbAqRSfKsMSs3EJU.png?width=3906&height=1656"
                 alt="Pet-Feb Solar Customer Support & Operations Desk"
                 className="w-full h-full object-cover"
               />

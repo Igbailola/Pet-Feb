@@ -411,7 +411,7 @@ h1, h2, h3, h4, h5, h6 {
   button[class*="rounded"]:not(:disabled):not(.product-card-btn-slide):not([role="switch"]):not(nav *):not([role="menuitem"]):not(:has(img)):not(:has(video)):not(:has(h1, h2, h3, h4)):not(.h-\[120px\]):not(.no-btn-slide),
   a[class*="rounded"][class*="bg-"]:not(.product-card-btn-slide):not(nav *):not([role="menuitem"]):not(:has(img)):not(:has(video)):not(:has(h1, h2, h3, h4)):not(.no-btn-slide),
   a[class*="rounded"][class*="border"]:not(.product-card-btn-slide):not(nav *):not([role="menuitem"]):not(:has(img)):not(:has(video)):not(:has(h1, h2, h3, h4)):not(.no-btn-slide)
-):is(:hover, :focus-visible) > :is(svg, span:not([class*="bg-"]):not([class*="rounded-full"])) {
+):is(:hover, :focus-visible) :is(svg, span:not([class*="bg-"]):not([class*="rounded-full"])) {
   color: inherit !important;
   stroke: currentColor;
 }
