@@ -30,6 +30,10 @@ export interface Product {
   updated_at: string;
   product_images?: ProductImage[];
   accessories?: Accessory[];
+  /** Admin-assigned Compatibility Bundle Accessory id (SHS products only). */
+  compatibility_bundle_accessory_id?: string | null;
+  /** Resolved Compatibility Bundle Accessory (informational, never purchasable). */
+  compatibility_bundle?: Accessory | null;
 }
 
 export interface BlogPost {

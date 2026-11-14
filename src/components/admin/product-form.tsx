@@ -19,7 +19,8 @@ import {
 import { PageHeader, SubmitButton, FormField, DeleteButton, useUnsavedChanges } from "./ui";
 import { useToast } from "./toast";
 import { Select } from "@/components/ui/select";
-import { Upload, Star, X, LinkIcon, Unlink, ArrowLeft, Plus, CheckCircle2, ImageIcon, Loader2 } from "lucide-react";
+import { DEFAULT_ACCESSORIES, isShsCategory } from "@/lib/products-store";
+import { Upload, Star, X, LinkIcon, Unlink, ArrowLeft, Plus, CheckCircle2, ImageIcon, Loader2, AlertTriangle, PackagePlus } from "lucide-react";
 
 type ProductImage = { id: string; url: string; alt_text: string; sort_order: number; is_main: boolean };
 type Accessory = {
@@ -39,6 +40,7 @@ type Product = {
   category: string;
   status: string;
   in_stock?: boolean;
+  compatibility_bundle_accessory_id?: string | null;
   specs: Record<string, unknown>;
   product_images: ProductImage[];
 };
@@ -63,8 +65,33 @@ export function ProductForm({
   const [state, formAction, pending] = useActionState<ActionResult, FormData>(action, {});
   const [imgState, imgAction, imgPending] = useActionState<ActionResult, FormData>(addProductImage, {});
   const [attached, setAttached] = useState<string[]>(attachedIds);
-  const [accessoriesList, setAccessoriesList] = useState<Accessory[]>(allAccessories);
+
+  // Merge DB accessories with DEFAULT_ACCESSORIES so admin always has full catalogue options
+  const mergedInitialAccessories: Accessory[] = (() => {
+    const map = new Map<string, Accessory>();
+    for (const acc of allAccessories) {
+      map.set(acc.id, acc);
+    }
+    for (const defAcc of DEFAULT_ACCESSORIES) {
+      if (!map.has(defAcc.id)) {
+        map.set(defAcc.id, defAcc);
+      }
+    }
+    return Array.from(map.values());
+  })();
+
+  const [accessoriesList, setAccessoriesList] = useState<Accessory[]>(mergedInitialAccessories);
   const [statusVal, setStatusVal] = useState<"draft" | "published">(product?.status === "published" ? "published" : "draft");
+  const [categoryVal, setCategoryVal] = useState<string>(product?.category ?? "Solar Home System (SHS)");
+  const isShs = isShsCategory(categoryVal);
+
+  const initialBundleId =
+    product?.compatibility_bundle_accessory_id ||
+    (typeof product?.specs?.compatibilityBundleAccessoryId === "string"
+      ? product.specs.compatibilityBundleAccessoryId
+      : "") ||
+    (attachedIds.length > 0 ? attachedIds[0] : "");
+  const [bundleAccessoryId, setBundleAccessoryId] = useState<string>(initialBundleId);
 
   // Accessory creation modal state
   const [showAddAccModal, setShowAddAccModal] = useState(false);
@@ -276,8 +303,35 @@ export function ProductForm({
               name="category"
               defaultValue={product?.category}
               required
-              placeholder="e.g. Solar kits"
-            />
+              placeholder="e.g. Solar Home System (SHS)"
+            >
+              <input
+                id="category"
+                name="category"
+                list="shop-category-options"
+                value={categoryVal}
+                onChange={(e) => {
+                  setCategoryVal(e.target.value);
+                  setIsDirty(true);
+                }}
+                required
+                placeholder="e.g. Solar Home System (SHS)"
+                className="w-full rounded-lg border border-[#8A8A8A] px-4 py-2.5 text-sm text-[#333] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent transition bg-white"
+              />
+              <datalist id="shop-category-options">
+                <option value="Solar Home System (SHS)" />
+                <option value="Inverters" />
+                <option value="Batteries" />
+                <option value="Solar Panels" />
+                <option value="Charge controllers" />
+                <option value="Flood lights" />
+                <option value="Solar Fridge" />
+                <option value="Solar Pump" />
+                <option value="Solar Water Heater" />
+                <option value="Solar Power Banks" />
+                <option value="Accessories" />
+              </datalist>
+            </FormField>
             <FormField label="Publish Status" name="status">
               <Select
                 id="status"
@@ -302,6 +356,78 @@ export function ProductForm({
                 <option value="false">Out of stock</option>
               </Select>
             </FormField>
+          </div>
+
+          {/* ── Compatibility Bundle Accessory Field (Admin Configuration) ── */}
+          <div className="rounded-xl border border-[#D9D9D9] bg-[#F8FAF6] p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="compatibility_bundle_accessory_id"
+                className="text-xs sm:text-sm font-bold text-[#1B1C1C] flex items-center gap-1.5"
+              >
+                <PackagePlus className="w-4 h-4 text-[#3F6B1A]" />
+                <span>Compatibility Bundle Accessory</span>
+              </label>
+              <span
+                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                  isShs
+                    ? "bg-[#E8F3DA] text-[#3F6B1A] border border-[#C3E49E]"
+                    : "bg-gray-100 text-gray-600 border border-gray-200"
+                }`}
+              >
+                {isShs ? "Solar Home System (SHS) — Eligible" : "Non-SHS Category — Displays as N/A"}
+              </span>
+            </div>
+
+            {isShs ? (
+              <div className="space-y-2">
+                <Select
+                  id="compatibility_bundle_accessory_id"
+                  name="compatibility_bundle_accessory_id"
+                  value={bundleAccessoryId}
+                  onChange={(e) => {
+                    setBundleAccessoryId(e.target.value);
+                    setIsDirty(true);
+                  }}
+                  className="w-full rounded-lg border border-[#8A8A8A] px-4 py-2.5 text-sm text-[#333] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent transition bg-white"
+                >
+                  <option value="">-- Select Assigned Compatibility Bundle Accessory --</option>
+                  {accessoriesList.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name}
+                    </option>
+                  ))}
+                </Select>
+                {!bundleAccessoryId ? (
+                  <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Admin Attention Required:</strong> No Compatibility Bundle Accessory is currently assigned to this SHS product. Please assign an accessory so it displays on the product detail page.
+                    </span>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-[#3F6B1A] font-medium">
+                    Included automatically with this Solar Home System (SHS) product (not sold as a separate cart item).
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <input type="hidden" name="compatibility_bundle_accessory_id" value="" />
+                <input
+                  id="compatibility_bundle_accessory_id"
+                  type="text"
+                  value="N/A"
+                  disabled
+                  readOnly
+                  className="w-full rounded-lg border border-[#D9D9D9] bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-500 cursor-not-allowed"
+                />
+                <p className="text-[11px] text-[#5C5C5C]">
+                  Non-SHS products ({categoryVal || "this category"}) automatically display{" "}
+                  <strong>N/A</strong> for the Compatibility Bundle Accessory on the product detail page.
+                </p>
+              </div>
+            )}
           </div>
 
           <FormField
@@ -568,8 +694,9 @@ export function ProductForm({
                       } else {
                         showToast("Compatible accessory created and attached", "success");
                         if (res.accessory) {
-                          setAccessoriesList((prev) => [res.accessory, ...prev]);
-                          setAttached((prev) => [...prev, res.accessory.id]);
+                          const newAcc = res.accessory as unknown as Accessory;
+                          setAccessoriesList((prev) => [newAcc, ...prev]);
+                          setAttached((prev) => [...prev, newAcc.id]);
                         }
                         setShowAddAccModal(false);
                         setAccName("");
@@ -578,8 +705,8 @@ export function ProductForm({
                         setAccImageFile(null);
                         setAccImagePreview(null);
                       }
-                    } catch (err: any) {
-                      showToast(err.message || "Failed to create accessory", "error");
+                    } catch (err: unknown) {
+                      showToast(err instanceof Error ? err.message : "Failed to create accessory", "error");
                     } finally {
                       setIsSavingAcc(false);
                     }

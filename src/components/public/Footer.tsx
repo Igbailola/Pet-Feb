@@ -111,8 +111,8 @@ export async function Footer() {
               </div>
               <ul className="space-y-2.5 font-sans text-[14px] text-[#D1D5DB]">
                 <li>
-                  <Link href="/shop" className="hover:text-[#7BB042] transition">
-                    Shop Solar Kits
+                  <Link href="/shop?category=Solar+Home+System+(SHS)" className="hover:text-[#7BB042] transition">
+                    Solar Home System (SHS)
                   </Link>
                 </li>
                 <li>
@@ -155,6 +155,11 @@ export async function Footer() {
                 <li>
                   <Link href="/support#faqs" className="hover:text-[#7BB042] transition">
                     FAQs
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/account" className="hover:text-[#7BB042] transition">
+                    Customer Account
                   </Link>
                 </li>
                 <li>

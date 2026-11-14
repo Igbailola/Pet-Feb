@@ -6,7 +6,7 @@ export const DEFAULT_ACCESSORIES: Accessory[] = [
     name: "Heavy-Duty Aluminium Mounting Rails (Set of 4)",
     description: "Anodized corrosion-resistant aluminum roof rails with stainless steel mid/end clamps.",
     price: 45000,
-    image_url: "https://framerusercontent.com/images/EXCRnZqS5vjWrfe5Td4tp0W0KM.jpg?width=3580&height=2014",
+    image_url: "/products/acc-mounting-rails.jpg",
     status: "published",
   },
   {
@@ -44,7 +44,7 @@ export const DEFAULT_ACCESSORIES: Accessory[] = [
 ];
 
 export const DEFAULT_PRODUCTS: Product[] = [
-  // ─── 1. SOLAR KITS ──────────────────────────────────────────
+  // ─── 1. SOLAR HOME SYSTEM (SHS) ─────────────────────────────
   {
     id: "prod-kit-1kva",
     slug: "petfeb-1kva-starter-kit",
@@ -52,9 +52,11 @@ export const DEFAULT_PRODUCTS: Product[] = [
     description:
       "Compact, reliable plug-and-play solar kit designed for lighting, fans, LED TV, decoding systems, and phone charging in apartments, student lodgings, and small households.",
     price: 450000,
-    category: "Solar kits",
+    category: "Solar Home System (SHS)",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: "acc-surge-04",
+    compatibility_bundle: DEFAULT_ACCESSORIES[3],
     specs: {
       inverter: "1kVA / 12V Pure Sine Wave Inverter",
       battery: "1 x 100Ah Deep Cycle Tubular Gel Battery",
@@ -62,6 +64,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       transferTime: "< 10ms Seamless Automatic Changeover",
       estimatedRuntime: "8–12 Hours on continuous standard load",
       warranty: "2 Years Equipment Warranty",
+      compatibilityBundleAccessoryId: "acc-surge-04",
     },
     created_at: "2026-01-15T08:00:00Z",
     updated_at: "2026-10-24T12:00:00Z",
@@ -69,16 +72,16 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-kit-1kva-main",
         product_id: "prod-kit-1kva",
-        url: "https://framerusercontent.com/images/xyrhLbRC9JyspLBq3TZdYJN7U.png?width=2444&height=2208",
-        alt_text: "1kVA Starter Solar Kit overview",
+        url: "/products/shs-1kva-starter-main.jpg",
+        alt_text: "1kVA Starter Solar Kit with hybrid inverter, breaker box, and 25.6V 100Ah ESS battery",
         sort_order: 0,
         is_main: true,
       },
       {
         id: "img-kit-1kva-sub1",
         product_id: "prod-kit-1kva",
-        url: "https://framerusercontent.com/images/efiej2HT5dZ6MwrkRwMLnlZWxmc.png?width=2444&height=2208",
-        alt_text: "1kVA Inverter and battery storage setup",
+        url: "/products/shs-1kva-starter-sub1.jpg",
+        alt_text: "1kVA Inverter and energy storage setup",
         sort_order: 1,
         is_main: false,
       },
@@ -92,16 +95,20 @@ export const DEFAULT_PRODUCTS: Product[] = [
     description:
       "Complete home backup system capable of running refrigeration, lighting, home entertainment, fans, and pumping systems with seamless zero-flicker power transfer.",
     price: 1850000,
-    category: "Solar kits",
+    category: "Solar Home System (SHS)",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: "acc-rails-01",
+    compatibility_bundle: DEFAULT_ACCESSORIES[0],
     specs: {
+      systemClassification: "Residence",
       inverter: "3kVA / 24V Smart Hybrid Pure Sine Wave Inverter",
       battery: "2 x 200Ah 12V Heavy-Duty Deep Cycle Batteries",
       panels: "6 x 400W Monocrystalline Solar Panels (2.4kWp)",
       transferTime: "< 8ms Zero-Flicker Automatic UPS Switching",
       estimatedRuntime: "14–18 Hours on residential load",
       warranty: "3 Years Comprehensive Warranty",
+      compatibilityBundleAccessoryId: "acc-rails-01",
     },
     created_at: "2026-01-20T08:00:00Z",
     updated_at: "2026-10-24T12:00:00Z",
@@ -109,16 +116,16 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-kit-3kva-main",
         product_id: "prod-kit-3kva",
-        url: "https://framerusercontent.com/images/deArVjqIqIE4OtCEUKDRX7zBOic.jpg?width=810&height=1080",
-        alt_text: "3kVA Home Solar Kit battery and inverter setup",
+        url: "/products/shs-3kva-home-main.jpg",
+        alt_text: "3kVA Home Solar Kit battery and hybrid inverter setup",
         sort_order: 0,
         is_main: true,
       },
       {
         id: "img-kit-3kva-sub1",
         product_id: "prod-kit-3kva",
-        url: "https://framerusercontent.com/images/BxR3rcFDKdHvorb8nsw4BrCQF0.png?width=1524&height=764",
-        alt_text: "3kVA High-efficiency solar array",
+        url: "/products/shs-3kva-home-sub1.jpg",
+        alt_text: "3kVA Home Solar Kit inverter, lithium battery, and solar modules",
         sort_order: 1,
         is_main: false,
       },
@@ -132,9 +139,11 @@ export const DEFAULT_PRODUCTS: Product[] = [
     description:
       "High-capacity residential and office solar system powering inverter air conditioners, refrigerators, water pumping machines, laptops, and continuous workstations.",
     price: 3450000,
-    category: "Solar kits",
+    category: "Solar Home System (SHS)",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: "acc-wifi-03",
+    compatibility_bundle: DEFAULT_ACCESSORIES[2],
     specs: {
       inverter: "5kVA / 48V Low-Frequency Smart Hybrid Inverter",
       battery: "5.12kWh 48V 100Ah LiFePO4 Lithium Battery Rack",
@@ -142,6 +151,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       transferTime: "< 5ms Sub-Cycle UPS Switching",
       estimatedRuntime: "24/7 continuous uninterrupted operation",
       warranty: "5 Years Battery & Inverter Warranty",
+      compatibilityBundleAccessoryId: "acc-wifi-03",
     },
     created_at: "2026-02-01T08:00:00Z",
     updated_at: "2026-10-24T12:00:00Z",
@@ -149,16 +159,16 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-kit-5kva-main",
         product_id: "prod-kit-5kva",
-        url: "https://framerusercontent.com/images/k3UxjsxWY7q0d2c3pDXZuFtjkZU.jpg?width=810&height=1080",
-        alt_text: "5kVA Premium Hybrid Solar Kit system",
+        url: "/products/shs-5kva-premium-main.jpg",
+        alt_text: "5kVA Premium Hybrid Solar Kit wall-mounted inverter and LiFePO4 battery system",
         sort_order: 0,
         is_main: true,
       },
       {
         id: "img-kit-5kva-sub1",
         product_id: "prod-kit-5kva",
-        url: "https://framerusercontent.com/images/JORmT3dRQeNsBXHZG9XJj2Yjg.jpg?width=810&height=1080",
-        alt_text: "5kVA Lithium rack battery storage",
+        url: "/products/shs-5kva-premium-sub1.jpg",
+        alt_text: "5kVA Lithium rack battery storage and hybrid inverter setup",
         sort_order: 1,
         is_main: false,
       },
@@ -172,16 +182,20 @@ export const DEFAULT_PRODUCTS: Product[] = [
     description:
       "Heavy-duty commercial energy system designed for medical clinics, supermarkets, multi-room corporate offices, and mini-estates with heavy daytime self-consumption.",
     price: 6800000,
-    category: "Solar kits",
+    category: "Solar Home System (SHS)",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: "acc-surge-04",
+    compatibility_bundle: DEFAULT_ACCESSORIES[3],
     specs: {
+      systemClassification: "Commercial",
       inverter: "10kVA / 48V Industrial Low-Frequency Inverter",
       battery: "15.36kWh High-Cycle LiFePO4 Storage Array (3 x 5.12kWh)",
       panels: "16 x 550W Half-Cell Monocrystalline Modules (8.8kWp)",
       transferTime: "Sub-8ms Continuous Power",
       surgeCapacity: "30kVA (300% Surge for Inductive Motors)",
       warranty: "5 Years Industrial Warranty",
+      compatibilityBundleAccessoryId: "acc-surge-04",
     },
     created_at: "2026-02-10T08:00:00Z",
     updated_at: "2026-10-24T12:00:00Z",
@@ -189,16 +203,16 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-kit-10kva-main",
         product_id: "prod-kit-10kva",
-        url: "https://framerusercontent.com/images/T17xko4xI33fpTlQYYKXJeZJwk.png?width=3906&height=1656",
-        alt_text: "10kVA Commercial Hybrid Solar Kit",
+        url: "/products/shs-10kva-commercial-main.jpg",
+        alt_text: "10kVA Commercial Hybrid Solar Kit 3-unit inverter and LiFePO4 battery array",
         sort_order: 0,
         is_main: true,
       },
       {
         id: "img-kit-10kva-sub1",
         product_id: "prod-kit-10kva",
-        url: "https://framerusercontent.com/images/EXCRnZqS5vjWrfe5Td4tp0W0KM.jpg?width=3580&height=2014",
-        alt_text: "10kVA Commercial solar array installation",
+        url: "/products/shs-10kva-commercial-sub1.jpg",
+        alt_text: "10kVA Commercial solar array rooftop installation",
         sort_order: 1,
         is_main: false,
       },
@@ -217,6 +231,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "Inverters",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       ratedPower: "5000VA / 5000W Output",
       batteryVoltage: "48VDC",
@@ -231,8 +247,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-inv-growatt-main",
         product_id: "prod-inv-growatt-5kva",
-        url: "https://framerusercontent.com/images/ocdKtoAy5td6vuIpwSctRNAePKU.jpg?width=765&height=1020",
-        alt_text: "Growatt 5kVA SPF Hybrid Inverter",
+        url: "/products/inv-hybrid-max-main.jpg",
+        alt_text: "Growatt 5kVA SPF Hybrid Inverter installed by Pet-Feb Solar",
         sort_order: 0,
         is_main: true,
       },
@@ -249,6 +265,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "Inverters",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       ratedPower: "10,000VA / 8,000W Continuous",
       peakSurge: "24,000W (300% for 20ms)",
@@ -263,8 +281,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-inv-felicity-main",
         product_id: "prod-inv-felicity-10kva",
-        url: "https://framerusercontent.com/images/Sp6K5CQBjMLpUy8FDCjH6bqF4k.png?width=3906&height=1656",
-        alt_text: "Felicity Solar 10kVA Low-Frequency Inverter",
+        url: "/products/inv-felicity-10kva-main.jpg",
+        alt_text: "Felicity Solar 10kVA Low-Frequency Pure Sine Wave Inverter",
         sort_order: 0,
         is_main: true,
       },
@@ -281,6 +299,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "Inverters",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       ratedPower: "3000VA / 2400W",
       batteryVoltage: "24VDC",
@@ -295,7 +315,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-inv-petfeb-main",
         product_id: "prod-inv-petfeb-3kva",
-        url: "https://framerusercontent.com/images/a6DOUEq20lFRdDXv9iWn451LSA.jpg?width=1020&height=459",
+        url: "/products/inv-evo-smart-main.jpg",
         alt_text: "Pet-Feb 3kVA Smart Pure Sine Wave Inverter",
         sort_order: 0,
         is_main: true,
@@ -315,6 +335,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "Batteries",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       nominalCapacity: "100Ah / 5.12kWh",
       nominalVoltage: "51.2VDC",
@@ -329,10 +351,18 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-bat-felicity-main",
         product_id: "prod-bat-felicity-5kwh",
-        url: "https://framerusercontent.com/images/9U0RV4PI8oglCnV4u5NLQd7ybU.png?width=4096&height=2304",
-        alt_text: "Felicity 5.12kWh LiFePO4 Lithium Battery",
+        url: "/products/bat-lifepo4-5kwh-sub1.jpg",
+        alt_text: "Felicity 5.12kWh LiFePO4 Low Voltage Energy Storage Lithium Battery",
         sort_order: 0,
         is_main: true,
+      },
+      {
+        id: "img-bat-felicity-sub1",
+        product_id: "prod-bat-felicity-5kwh",
+        url: "/products/bat-lifepo4-5kwh-main.jpg",
+        alt_text: "LiFePO4 5.12kWh Lithium Battery Cabinet installed by Pet-Feb Solar",
+        sort_order: 1,
+        is_main: false,
       },
     ],
     accessories: [DEFAULT_ACCESSORIES[4]],
@@ -347,6 +377,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "Batteries",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       energyCapacity: "10.24kWh / 200Ah",
       nominalVoltage: "51.2VDC",
@@ -361,7 +393,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-bat-powerwall-main",
         product_id: "prod-bat-powerwall-10kwh",
-        url: "https://framerusercontent.com/images/P4Zw0jXn2FrApnGeMrSatZeSEPc.png?width=4096&height=2304",
+        url: "/products/bat-powerwall-10kwh-main.jpg",
         alt_text: "Pet-Feb 10kWh Wall-Mounted LiFePO4 Powerwall",
         sort_order: 0,
         is_main: true,
@@ -379,6 +411,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "Batteries",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       capacity: "200Ah @ C10 Rating",
       nominalVoltage: "12V",
@@ -412,6 +446,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "Solar Panels",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       ratedPower: "550W Peak Power (Pmax)",
       cellType: "144 Half-Cut Monocrystalline PERC Cells",
@@ -426,10 +462,18 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-pan-550w-main",
         product_id: "prod-pan-mono-550w",
-        url: "https://framerusercontent.com/images/cZDf2guX31QP3GfZxLvShnzGxwk.jpg?width=3580&height=2014",
-        alt_text: "550W Tier-1 Monocrystalline Solar Panel",
+        url: "/products/panel-mono-550w-main.jpg",
+        alt_text: "550W Tier-1 Monocrystalline Half-Cell Solar Panel",
         sort_order: 0,
         is_main: true,
+      },
+      {
+        id: "img-pan-550w-sub1",
+        product_id: "prod-pan-mono-550w",
+        url: "/products/panel-mono-550w-sub1.jpg",
+        alt_text: "550W Monocrystalline Solar Panel Rooftop Array",
+        sort_order: 1,
+        is_main: false,
       },
     ],
     accessories: [DEFAULT_ACCESSORIES[0], DEFAULT_ACCESSORIES[1]],
@@ -444,6 +488,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "Solar Panels",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       ratedPower: "450W (+25% Bifacial Yield Gain)",
       glass: "2.0mm Front + 2.0mm Rear Heat-Strengthened Glass",
@@ -458,10 +504,18 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-pan-450w-main",
         product_id: "prod-pan-bifacial-450w",
-        url: "https://framerusercontent.com/images/g8xmMiR01Ay441WhMmGWX2D4jU.png?width=2444&height=2208",
+        url: "/products/panel-bifacial-450w-main.jpg",
         alt_text: "450W Bifacial Dual-Glass Monocrystalline Panel",
         sort_order: 0,
         is_main: true,
+      },
+      {
+        id: "img-pan-450w-sub1",
+        product_id: "prod-pan-bifacial-450w",
+        url: "/products/panel-bifacial-450w-sub1.jpg",
+        alt_text: "450W Bifacial Solar Panel Rooftop Installation",
+        sort_order: 1,
+        is_main: false,
       },
     ],
     accessories: [DEFAULT_ACCESSORIES[0], DEFAULT_ACCESSORIES[1]],
@@ -478,6 +532,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "Charge Controllers",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       maxChargeCurrent: "60A",
       batteryVoltage: "12V / 24V / 36V / 48V Auto Detect",
@@ -510,6 +566,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "Charge Controllers",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       maxChargeCurrent: "100A",
       pvOpenCircuitVoltage: "200VDC Max",
@@ -544,6 +602,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "FLOOD lights",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       lightOutput: "3,000 Lumens Pure Daylight (6500K)",
       battery: "3.2V 30,000mAh Lithium Iron Phosphate (LiFePO4)",
@@ -558,7 +618,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
       {
         id: "img-fl-300w-main",
         product_id: "prod-fl-solar-300w",
-        url: "https://framerusercontent.com/images/Pe6chdzlkxNa92G279oCEMkkpc.png?width=3906&height=1656",
+        url: "/products/flood-light-300w-main.jpg",
         alt_text: "300W Commercial Solar Street and Flood Light",
         sort_order: 0,
         is_main: true,
@@ -576,6 +636,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
     category: "FLOOD lights",
     status: "published",
     in_stock: true,
+    compatibility_bundle_accessory_id: null,
+    compatibility_bundle: null,
     specs: {
       lightOutput: "5,500 Lumens Ultra-Bright 6000K Daylight",
       battery: "3.2V 48,000mAh High-Cycle LiFePO4",
@@ -599,3 +661,186 @@ export const DEFAULT_PRODUCTS: Product[] = [
     accessories: [DEFAULT_ACCESSORIES[0]],
   },
 ];
+
+export const SHOP_CATEGORIES = [
+  "All Product",
+  "Solar Home System (SHS)",
+  "Inverters",
+  "Batteries",
+  "Solar Panels",
+  "Charge controllers",
+  "Flood lights",
+  "Solar Fridge",
+  "Solar Pump",
+  "Solar Water Heater",
+  "Solar Power Banks",
+  "Accessories",
+] as const;
+
+export type ShsSystemClassification = "Commercial" | "Residence";
+
+/**
+ * Checks whether a product belongs to the Solar Home System (SHS) category
+ * and explicitly excludes all non-SHS categories (Solar Fridge, Solar Pump,
+ * Solar Water Heater, Solar Power Banks, Accessories, Inverters, Batteries,
+ * Solar Panels, Charge controllers, Flood lights).
+ */
+export function isShsCategory(category: string | undefined | null): boolean {
+  const cat = (category || "").trim().toLowerCase();
+  if (!cat) return false;
+
+  // Explicitly exclude non-SHS categories
+  const excludedKeywords = [
+    "fridge",
+    "pump",
+    "water heater",
+    "heater",
+    "power bank",
+    "powerbank",
+    "accessor",
+    "inverter",
+    "batter",
+    "panel",
+    "charge",
+    "controller",
+    "flood",
+    "light",
+  ];
+  if (excludedKeywords.some((kw) => cat.includes(kw))) {
+    return false;
+  }
+
+  return (
+    cat === "solar home system (shs)" ||
+    cat.includes("solar home system") ||
+    cat === "shs" ||
+    cat.includes("(shs)") ||
+    cat === "solar kit" ||
+    cat === "solar kits"
+  );
+}
+
+/**
+ * Determines whether a Shop product matches a selected Shop category tab.
+ */
+export function matchesShopCategory(product: Product, selectedCategory: string): boolean {
+  if (!selectedCategory || selectedCategory === "All Product") return true;
+
+  const cat = (product.category || "").trim().toLowerCase();
+  const target = selectedCategory.trim().toLowerCase();
+
+  if (
+    target === "solar home system (shs)" ||
+    target === "solar home system" ||
+    target === "shs" ||
+    target === "solar kit" ||
+    target === "solar kits" ||
+    target === "kits"
+  ) {
+    return isShsCategory(product.category);
+  }
+  if (target === "inverters" || target === "inverter") {
+    return cat.includes("inverter");
+  }
+  if (target === "batteries" || target === "battery") {
+    return cat.includes("batter");
+  }
+  if (target === "solar panels" || target === "panels" || target === "panel") {
+    return cat.includes("panel");
+  }
+  if (target === "charge controllers" || target === "controllers") {
+    return cat.includes("charge") || cat.includes("controller");
+  }
+  if (target === "flood lights" || target === "lights") {
+    return cat.includes("flood") || cat.includes("light");
+  }
+  if (target === "solar fridge" || target === "fridge") {
+    return cat === "solar fridge" || cat.includes("solar fridge") || cat === "fridge";
+  }
+  if (target === "solar pump" || target === "pump") {
+    return cat === "solar pump" || cat.includes("solar pump") || cat === "pump";
+  }
+  if (target === "solar water heater" || target === "water heater") {
+    return cat === "solar water heater" || cat.includes("water heater");
+  }
+  if (target === "solar power banks" || target === "power banks") {
+    return cat === "solar power banks" || cat.includes("power bank");
+  }
+  if (target === "accessories" || target === "accessory") {
+    return cat === "accessories" || cat === "accessory" || cat.includes("accessor");
+  }
+
+  return cat === target;
+}
+
+/**
+ * Classifies an eligible SHS product into "Commercial" or "Residence"
+ * strictly using its approved classification or explicit product name.
+ * Returns null if the product lacks an approved Commercial/Residence classification.
+ */
+export function classifyShsProduct(product: Product): ShsSystemClassification | null {
+  const specs = product.specs || {};
+  const explicitSpec = (
+    specs.systemClassification ||
+    specs["System Classification"] ||
+    specs.systemType ||
+    specs.classification ||
+    ""
+  )
+    .toString()
+    .trim()
+    .toLowerCase();
+
+  if (explicitSpec === "commercial") return "Commercial";
+  if (explicitSpec === "residence" || explicitSpec === "residential") return "Residence";
+
+  const nameLower = (product.name || "").trim().toLowerCase();
+  if (nameLower.includes("commercial")) return "Commercial";
+  if (
+    nameLower.includes("home solar kit") ||
+    nameLower.includes("residence") ||
+    nameLower.includes("residential")
+  ) {
+    return "Residence";
+  }
+
+  return null;
+}
+
+/**
+ * Returns eligible SHS products from the Shop catalogue (source of truth),
+ * grouped by Commercial and Residence.
+ * Rules enforced:
+ * 1. Only products in Solar Home System (SHS) category.
+ * 2. Excludes Solar Fridge, Solar Pump, Solar Water Heater, Solar Power Banks, Accessories, etc.
+ * 3. Only products currently available in the Shop catalogue (status === "published" && in_stock !== false).
+ * 4. Assigned to Commercial or Residence according to approved classification.
+ */
+export function getEligibleShsProducts(products: Product[]): {
+  commercial: Product[];
+  residence: Product[];
+  unclassified: Product[];
+} {
+  const source = Array.isArray(products) ? products : DEFAULT_PRODUCTS;
+  const commercial: Product[] = [];
+  const residence: Product[] = [];
+  const unclassified: Product[] = [];
+
+  for (const product of source) {
+    if (product.status !== "published") continue;
+    if (product.in_stock === false) continue;
+    if (!isShsCategory(product.category)) continue;
+
+    const group = classifyShsProduct(product);
+    if (group === "Commercial") {
+      commercial.push(product);
+    } else if (group === "Residence") {
+      residence.push(product);
+    } else {
+      unclassified.push(product);
+    }
+  }
+
+  return { commercial, residence, unclassified };
+}
+

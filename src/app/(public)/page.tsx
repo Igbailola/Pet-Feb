@@ -113,7 +113,7 @@ export default async function HomePage() {
       <div className="pt-8 sm:pt-12">
         <section className="max-w-[1400px] mx-auto px-2 sm:px-4 lg:px-6">
           <ScrollScale from={0.93} rise={40}>
-            <HomeBuySmallBanner />
+            <HomeBuySmallBanner products={products} />
           </ScrollScale>
         </section>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -17,12 +17,12 @@ import {
   AlertCircle,
   Package,
   Wrench,
-  Info,
   ChevronDown,
 } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { formatNaira } from "@/lib/public-types";
 import { trackEvent } from "@/lib/analytics";
+import { getCustomerProfileAction, type CustomerProfile } from "@/app/actions/customer-auth";
 
 const NIGERIAN_STATES = [
   "Lagos State",
@@ -52,10 +52,29 @@ type PropertyType =
 export default function CheckoutPage() {
   const { items, subtotal, clearCart, isHydrated } = useCart();
 
-  // Contact State
+  // Contact State (pre-filled when signed in via Customer Account)
+  const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const profile = await getCustomerProfileAction();
+      if (!active) return;
+      if (profile) {
+        setCustomerProfile(profile);
+        setFullName((prev) => prev || profile.fullName || "");
+        setEmail((prev) => prev || profile.email || "");
+        setPhone((prev) => prev || profile.phone || "");
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Delivery & Site State (synced from Cart preferences if available)
   const [state, setState] = useState(() => {
@@ -502,6 +521,22 @@ export default function CheckoutPage() {
                     Your Details
                   </h2>
                 </div>
+                {customerProfile ? (
+                  <Link
+                    href="/account"
+                    className="inline-flex items-center gap-1.5 text-xs font-heading font-semibold text-[#3F6B1A] bg-[#E8F3DA] px-3 py-1 rounded-full hover:underline"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#7BB042]" />
+                    <span>Signed in as {customerProfile.fullName}</span>
+                  </Link>
+                ) : (
+                  <Link
+                    href="/account?next=/checkout"
+                    className="text-xs font-heading font-semibold text-[#3F6B1A] hover:underline"
+                  >
+                    Have an account? Sign in
+                  </Link>
+                )}
               </div>
 
               <div className="space-y-[16px]">

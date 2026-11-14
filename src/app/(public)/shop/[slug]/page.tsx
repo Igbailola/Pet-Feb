@@ -6,10 +6,8 @@ import {
   Check,
   Zap,
   ShieldCheck,
-  Wrench,
   Truck,
   HelpCircle,
-  FileText,
   AlertTriangle,
   ArrowRight,
   Package,
@@ -21,10 +19,12 @@ import {
   formatNaira,
   resolveMediaUrl,
 } from "@/lib/public-data";
+import { isShsCategory } from "@/lib/products-store";
 import type { Product } from "@/lib/public-types";
 import { AddToCartSection } from "@/components/public/AddToCartSection";
 import { ProductMediaGallery } from "@/components/public/ProductMediaGallery";
 import { ProductFaqSection, type ProductFaq } from "@/components/public/ProductFaqSection";
+import { TechnicalSpecsAccordion } from "@/components/public/TechnicalSpecsAccordion";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -33,11 +33,11 @@ type PageProps = {
 const FALLBACK_RECOMMENDED_PRODUCTS: Product[] = [
   {
     id: "sample-micro-inverter",
-    name: "Micro Inverter",
-    slug: "micro-inverter",
+    name: "Growatt 5kVA SPF 5000ES Hybrid Inverter",
+    slug: "growatt-5kva-spf-hybrid-inverter",
     category: "Inverters",
-    description: "Tier-1 micro inverter for rooftop solar configurations.",
-    price: 567900,
+    description: "Integrated 100A MPPT solar charge controller with pure sine wave output.",
+    price: 1250000,
     status: "published",
     in_stock: true,
     specs: { "Min, Order": "1unit" },
@@ -46,21 +46,21 @@ const FALLBACK_RECOMMENDED_PRODUCTS: Product[] = [
     product_images: [
       {
         id: "1",
-        url: "https://framerusercontent.com/images/ocdKtoAy5td6vuIpwSctRNAePKU.jpg?width=765&height=1020",
+        url: "/products/inv-hybrid-max-main.jpg",
         is_main: true,
         product_id: "sample-1",
         sort_order: 1,
-        alt_text: "Micro Inverter",
+        alt_text: "Growatt 5kVA SPF Hybrid Inverter",
       },
     ],
   },
   {
     id: "sample-lithium-battery",
-    name: "Lithium Battery",
-    slug: "lithium-battery",
+    name: "Felicity 5.12kWh 48V 100Ah LiFePO4 Lithium Battery",
+    slug: "felicity-5kwh-lithium-battery",
     category: "Batteries",
     description: "High-density LiFePO4 rack battery with smart BMS.",
-    price: 567900,
+    price: 1450000,
     status: "published",
     in_stock: true,
     specs: { "Min, Order": "1unit" },
@@ -69,21 +69,21 @@ const FALLBACK_RECOMMENDED_PRODUCTS: Product[] = [
     product_images: [
       {
         id: "2",
-        url: "https://framerusercontent.com/images/9U0RV4PI8oglCnV4u5NLQd7ybU.png?width=4096&height=2304",
+        url: "/products/bat-lifepo4-5kwh-sub1.jpg",
         is_main: true,
         product_id: "sample-2",
         sort_order: 1,
-        alt_text: "Lithium Battery",
+        alt_text: "Felicity 5.12kWh LiFePO4 Lithium Battery",
       },
     ],
   },
   {
-    id: "sample-g12v-battery",
-    name: "G12V 200AH Battery",
-    slug: "g12v-200ah-battery",
-    category: "Batteries",
-    description: "Long-cycle deep discharge gel battery storage.",
-    price: 567900,
+    id: "sample-mono-panel",
+    name: "550W Tier-1 Monocrystalline Half-Cell Solar Panel",
+    slug: "tier1-550w-mono-solar-panel",
+    category: "Solar Panels",
+    description: "High-efficiency multi-busbar PERC solar module.",
+    price: 125000,
     status: "published",
     in_stock: true,
     specs: { "Min, Order": "1unit" },
@@ -92,11 +92,11 @@ const FALLBACK_RECOMMENDED_PRODUCTS: Product[] = [
     product_images: [
       {
         id: "3",
-        url: "https://framerusercontent.com/images/cZDf2guX31QP3GfZxLvShnzGxwk.jpg?width=3580&height=2014",
+        url: "/products/panel-mono-550w-main.jpg",
         is_main: true,
         product_id: "sample-3",
         sort_order: 1,
-        alt_text: "G12V 200AH Battery",
+        alt_text: "550W Tier-1 Monocrystalline Half-Cell Solar Panel",
       },
     ],
   },
@@ -274,10 +274,11 @@ export default async function ProductDetailPage({ params }: PageProps) {
   const fallbackImg =
     product.category.toLowerCase().includes("panel") ||
     product.name.toLowerCase().includes("panel")
-      ? "https://framerusercontent.com/images/cZDf2guX31QP3GfZxLvShnzGxwk.jpg?width=3580&height=2014"
-      : "https://framerusercontent.com/images/9U0RV4PI8oglCnV4u5NLQd7ybU.png?width=4096&height=2304";
+      ? "/products/panel-mono-550w-main.jpg"
+      : "/products/bat-lifepo4-5kwh-sub1.jpg";
   const displayMainImg = mainImgUrl || fallbackImg;
 
+  const isShs = isShsCategory(product.category);
   const powerMatrix = getSystemPowerMatrix(product);
   const faqs = getProductFaqs(product);
 
@@ -316,51 +317,58 @@ export default async function ProductDetailPage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
       />
-      {/* ── Page Header Band matching Figma Frame 6147:6743 ────────────────────────────── */}
+      {/* ── Unified Page Header & Breadcrumb Band ────────────────────────────────────── */}
       <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-6 sm:pt-10">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 sm:pb-6">
-          {/* Left: Yellow dot + Heading with green period matching node 6147:6747 */}
-          <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 sm:pb-5 border-b border-[#D9D9D9] mb-6 sm:mb-8">
+          {/* Left: Yellow dot + Heading */}
+          <div className="flex items-center gap-3">
             <span
               className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#F5B82E] shrink-0"
               aria-hidden="true"
             />
-            <h1
-              className="font-heading font-bold text-[22px] sm:text-[32px] lg:text-[40px] text-[#333333] tracking-[0.5px] uppercase leading-tight"
-            >
+            <span className="font-heading font-bold text-[20px] sm:text-[28px] lg:text-[34px] text-[#333333] tracking-[0.5px] uppercase leading-tight">
               Pet-Feb Solar Shop
               <span className="text-[#7BB042]">.</span>
-            </h1>
+            </span>
           </div>
-        </div>
 
-        {/* Horizontal Divider Line */}
-        <div className="w-full border-t border-[#D9D9D9] mb-6 sm:mb-8" />
-      </section>
+          {/* Right: Breadcrumb & Back to Shop Button */}
+          <div className="flex items-center justify-between sm:justify-end gap-3 text-xs sm:text-sm">
+            <nav aria-label="Breadcrumb" className="hidden md:flex items-center gap-2 text-gray-500 font-sans">
+              <Link href="/shop" className="hover:text-[#3F6B1A] transition">
+                Shop
+              </Link>
+              <span>/</span>
+              <Link
+                href={`/shop?category=${encodeURIComponent(product.category)}`}
+                className="hover:text-[#3F6B1A] transition font-medium text-gray-700"
+              >
+                {product.category}
+              </Link>
+              <span>/</span>
+              <span className="text-gray-900 font-semibold truncate max-w-[220px]">
+                {product.name}
+              </span>
+            </nav>
 
-      {/* ── Main Product Presentation Section (Black Card) matching Figma node 6147:6784 ─ */}
-      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] pt-6 sm:pt-[40px] px-3.5 sm:px-[35px] lg:px-8 xl:px-10 pb-8 sm:pb-[60px]">
-          {/* Header Row inside black card: "Back to Shop" + Description matching node 6147:6785 */}
-          <div className="flex flex-col gap-3 max-w-[742px] mb-6 sm:mb-10">
             <Link
               href="/shop"
-              className="inline-flex items-center gap-2 min-h-[40px] font-heading font-semibold text-[15px] sm:text-[18px] text-[#F5B82E] hover:underline transition w-fit"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black hover:bg-[#3F6B1A] text-white font-heading font-semibold text-xs sm:text-sm transition shrink-0"
             >
-              <ChevronLeft className="w-5 h-5 text-[#F5B82E]" />
+              <ChevronLeft className="w-4 h-4 text-[#F5B82E]" />
               <span>Back to Shop</span>
             </Link>
-
-            <p className="font-sans font-normal text-[14px] sm:text-[16px] lg:text-[18px] text-[#EBEBEB] leading-relaxed">
-              Every solar kit and component is tested for performance, durability, and efficiency across Nigerian climate conditions.
-            </p>
           </div>
+        </div>
+      </section>
 
-          {/* White Inner Product Card matching Figma node 6147:7134 */}
-          <div className="bg-white text-black rounded-[20px] sm:rounded-[28px] pt-5 sm:pt-[40px] lg:pt-[50px] px-4 sm:px-[28px] lg:px-[36px] pb-6 sm:pb-[40px] shadow-2xl">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-[36px] items-start">
-              {/* Left Column: Product Gallery */}
-              <div className="lg:col-span-6 w-full max-w-[572px] mx-auto">
+      {/* ── Main Product Showcase Section (Black Outer Frame + White Inner Card) ────── */}
+      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-10 sm:mb-12">
+        <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-3.5 sm:p-6 lg:p-8 shadow-2xl">
+          <div className="bg-white text-black rounded-[20px] sm:rounded-[26px] p-4 sm:p-6 lg:p-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-start">
+              {/* Left Column: Sticky Product Gallery (6 cols) */}
+              <div className="lg:col-span-6 w-full lg:sticky lg:top-28">
                 <ProductMediaGallery
                   productName={product.name}
                   defaultMainUrl={displayMainImg}
@@ -368,19 +376,21 @@ export default async function ProductDetailPage({ params }: PageProps) {
                 />
               </div>
 
-              {/* Right Column: Details, Specifications, Add to Cart & Buy Now */}
-              <div className="lg:col-span-6 w-full max-w-[613px] mx-auto">
+              {/* Right Column: Product Info, Bundle, Actions & Buy Small (6 cols) */}
+              <div className="lg:col-span-6 w-full">
                 <AddToCartSection
                   product={{
                     id: product.id,
                     name: product.name,
                     slug: product.slug,
+                    description: product.description,
                     price: product.price,
                     in_stock: product.in_stock,
                     category: product.category,
                     imageUrl: displayMainImg,
                     specs: product.specs,
                   }}
+                  compatibilityBundle={product.compatibility_bundle ?? null}
                   accessories={product.accessories ?? []}
                 />
               </div>
@@ -389,213 +399,200 @@ export default async function ProductDetailPage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* ── PHASE 3 C: "What Can This System Power?" Section ───────────────────────────── */}
-      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="bg-[#F8F9FA] border border-gray-200 rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-12 space-y-6 sm:space-y-8">
-          <div className="space-y-3 max-w-3xl">
-            <div className="flex items-center gap-2.5">
-              <div className="w-5 h-5 rounded-full bg-[#7BB042] flex items-center justify-center shrink-0">
-                <Zap className="w-3 h-3 text-white fill-white" />
-              </div>
-              <h2 className="font-heading font-bold text-[22px] sm:text-[28px] text-gray-950 tracking-tight">
-                {powerMatrix.title}
-              </h2>
-            </div>
-            <p className="text-sm sm:text-base text-gray-600 leading-relaxed font-sans">
-              {powerMatrix.summary}
-            </p>
-          </div>
-
-          {/* Appliances Table Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {powerMatrix.appliances.map((app, i) => (
-              <div
-                key={i}
-                className="bg-white rounded-[16px] border border-gray-200/90 p-4 sm:p-5 flex flex-col justify-between space-y-3 shadow-2xs"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="font-heading font-bold text-[15px] sm:text-[16px] text-gray-950">
-                    {app.name}
-                  </div>
-                  <span className="font-heading font-semibold text-[11px] px-2 py-0.5 rounded-full bg-[#E8F3DA] text-[#3F6B1A] shrink-0">
-                    Supported
-                  </span>
-                </div>
-                <div className="space-y-1 text-xs sm:text-[13px]">
-                  <div className="text-gray-500 font-medium">Quantity / Load:</div>
-                  <div className="text-gray-900 font-semibold">{app.spec}</div>
-                </div>
-                <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs">
-                  <span className="text-gray-500">Typical Runtime:</span>
-                  <span className="font-heading font-bold text-[#3F6B1A]">{app.runtime}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Technical Load Disclaimer Banner */}
-          <div className="p-4 sm:p-5 rounded-[16px] bg-amber-50/90 border border-amber-200 text-amber-950 text-xs sm:text-sm flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <span className="font-heading font-bold block">
-                Engineering Load Note:
-              </span>
-              <p className="text-amber-900/90 leading-relaxed font-sans">
-                {powerMatrix.caution} Appliance runtimes are estimates based on standard battery depths of discharge and daylight solar irradiation. Actual runtime varies based on continuous concurrent usage.
-              </p>
-            </div>
-          </div>
-        </div>
+      {/* ── Technical Specifications Accordion (Full-Width, Collapsed by Default on All Products) ── */}
+      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-10 sm:mb-12">
+        <TechnicalSpecsAccordion
+          productName={product.name}
+          category={product.category}
+          specs={product.specs}
+        />
       </section>
 
-      {/* ── PHASE 3 D, E, F: Technical Specs, What's Included, Installation & Delivery ─── */}
-      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Structured Technical Specifications (7 cols) */}
-          <div className="lg:col-span-7 bg-white rounded-[24px] border border-gray-200 p-4 sm:p-8 space-y-6 shadow-sm">
-            <div className="flex items-center gap-2.5">
-              <FileText className="w-5 h-5 text-[#7BB042]" />
-              <h2 className="font-heading font-bold text-[20px] sm:text-[24px] text-gray-950">
-                Technical Specifications
-              </h2>
-            </div>
-
-            <div className="overflow-hidden rounded-[14px] border border-gray-200">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <tbody className="divide-y divide-gray-200 font-sans">
-                  <tr className="bg-gray-50/70">
-                    <th scope="row" className="p-3.5 sm:p-4 font-semibold text-gray-700 w-1/3">
-                      Equipment Model
-                    </th>
-                    <td className="p-3.5 sm:p-4 text-gray-950 font-medium">
-                      {product.name}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row" className="p-3.5 sm:p-4 font-semibold text-gray-700">
-                      Product Category
-                    </th>
-                    <td className="p-3.5 sm:p-4 text-gray-950 font-medium">
-                      {product.category}
-                    </td>
-                  </tr>
-                  {product.specs &&
-                    Object.entries(product.specs).map(([key, val]) => (
-                      <tr key={key}>
-                        <th scope="row" className="p-3.5 sm:p-4 font-semibold text-gray-700 capitalize">
-                          {key}
-                        </th>
-                        <td className="p-3.5 sm:p-4 text-gray-950 font-medium">
-                          {val}
-                        </td>
-                      </tr>
-                    ))}
-                  <tr className="bg-gray-50/70">
-                    <th scope="row" className="p-3.5 sm:p-4 font-semibold text-gray-700">
-                      Standard Warranty
-                    </th>
-                    <td className="p-3.5 sm:p-4 text-[#3F6B1A] font-semibold">
-                      Verified Equipment Warranty (Manufacturer Covered)
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <p className="text-xs text-gray-500 font-sans">
-              * Note: For custom site requirements or hybrid grid-tie configurations, schedule a technical consultation with our engineering division.
-            </p>
-          </div>
-
-          {/* Right Column: "What's Included?" & Delivery Scope (5 cols) */}
-          <div className="lg:col-span-5 space-y-6">
-            {/* What's Included Card */}
-            <div className="bg-[#F2F7EC] rounded-[24px] border border-[#D6E7C4] p-4 sm:p-8 space-y-5">
+      {/* ── Operating Scope ("What Can This System Power?") — SHS Products Only ───────── */}
+      {isShs && (
+        <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-10 sm:mb-12">
+          <div className="bg-[#F8F9FA] border border-gray-200 rounded-[24px] sm:rounded-[28px] p-5 sm:p-8 lg:p-10 space-y-6">
+            <div className="space-y-2.5 max-w-3xl">
               <div className="flex items-center gap-2.5">
-                <Package className="w-5 h-5 text-[#3F6B1A]" />
-                <h3 className="font-heading font-bold text-[18px] sm:text-[20px] text-gray-950">
-                  What&apos;s Included in the Box?
-                </h3>
+                <div className="w-6 h-6 rounded-full bg-[#7BB042] flex items-center justify-center shrink-0">
+                  <Zap className="w-3.5 h-3.5 text-white fill-white" />
+                </div>
+                <h2 className="font-heading font-bold text-[20px] sm:text-[26px] text-gray-950 tracking-tight">
+                  {powerMatrix.title}
+                </h2>
               </div>
+              <p className="text-xs sm:text-sm lg:text-base text-gray-600 leading-relaxed font-sans">
+                {powerMatrix.summary}
+              </p>
+            </div>
 
-              <div className="space-y-3 font-sans text-xs sm:text-sm">
-                <div className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[#7BB042] shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-gray-900 block font-heading">Primary Hardware Unit</strong>
-                    <span className="text-gray-600">Factory-certified equipment in sealed packaging.</span>
+            {/* Appliances Table Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {powerMatrix.appliances.map((app, i) => (
+                <div
+                  key={i}
+                  className="bg-white rounded-[16px] border border-gray-200/90 p-4 sm:p-5 flex flex-col justify-between space-y-3 shadow-2xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-heading font-bold text-[15px] sm:text-[16px] text-gray-950">
+                      {app.name}
+                    </div>
+                    <span className="font-heading font-semibold text-[11px] px-2 py-0.5 rounded-full bg-[#E8F3DA] text-[#3F6B1A] shrink-0">
+                      Supported
+                    </span>
+                  </div>
+                  <div className="space-y-1 text-xs sm:text-[13px]">
+                    <div className="text-gray-500 font-medium">Quantity / Load:</div>
+                    <div className="text-gray-900 font-semibold">{app.spec}</div>
+                  </div>
+                  <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs">
+                    <span className="text-gray-500">Typical Runtime:</span>
+                    <span className="font-heading font-bold text-[#3F6B1A]">{app.runtime}</span>
                   </div>
                 </div>
+              ))}
+            </div>
 
-                <div className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[#7BB042] shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-gray-900 block font-heading">Mounting Brackets &amp; Interconnects</strong>
-                    <span className="text-gray-600">Standard wall-mounting plates, hardware lugs, and terminals.</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[#7BB042] shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-gray-900 block font-heading">Documentation &amp; Warranty Certificate</strong>
-                    <span className="text-gray-600">OEM operating manual, wiring schematic, and warranty certificate.</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-[#D6E7C4] text-xs text-gray-600 space-y-1 font-sans">
-                <p>
-                  <strong>Installation Service:</strong> Optional add-on. Baseline price covers certified hardware. You may select professional installation at checkout.
+            {/* Technical Load Disclaimer Banner */}
+            <div className="p-4 rounded-[16px] bg-amber-50/90 border border-amber-200 text-amber-950 text-xs sm:text-sm flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-heading font-bold block">
+                  Engineering Load Note:
+                </span>
+                <p className="text-amber-900/90 leading-relaxed font-sans">
+                  {powerMatrix.caution} Appliance runtimes are estimates based on standard battery depths of discharge and daylight solar irradiation. Actual runtime varies based on continuous concurrent usage.
                 </p>
               </div>
             </div>
+          </div>
+        </section>
+      )}
 
-            {/* Delivery & Logistics Scope */}
-            <div className="bg-white rounded-[24px] border border-gray-200 p-4 sm:p-6 space-y-4 shadow-sm">
+      {/* ── Balanced 2-Column Hardware Package & Nationwide Delivery Section ──────────── */}
+      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-10 sm:mb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          {/* Left Card: What's Included in the Box */}
+          <div className="bg-[#F2F7EC] rounded-[24px] border border-[#D6E7C4] p-5 sm:p-7 flex flex-col justify-between space-y-5">
+            <div className="space-y-4">
               <div className="flex items-center gap-2.5">
-                <Truck className="w-5 h-5 text-[#7BB042]" />
-                <h3 className="font-heading font-bold text-[16px] sm:text-[18px] text-gray-950">
-                  Logistics &amp; Delivery Terms
-                </h3>
+                <div className="w-9 h-9 rounded-xl bg-white border border-[#D6E7C4] flex items-center justify-center shrink-0">
+                  <Package className="w-5 h-5 text-[#3F6B1A]" />
+                </div>
+                <h2 className="font-heading font-bold text-[18px] sm:text-[20px] text-gray-950">
+                  What&apos;s Included in the Box?
+                </h2>
               </div>
-              <ul className="space-y-2 text-xs sm:text-sm text-gray-600 font-sans">
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#7BB042] shrink-0" />
-                  <span><strong>Port Harcourt, Lagos, Abuja:</strong> 24–48 hours transit.</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#7BB042] shrink-0" />
-                  <span><strong>All Other States:</strong> 3–5 business days via regional hubs.</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#7BB042] shrink-0" />
-                  <span>Full transit insurance and tracking number issued upon dispatch.</span>
-                </li>
-              </ul>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-sans text-xs sm:text-sm">
+                <div className="bg-white/90 rounded-xl p-3.5 border border-[#D6E7C4]/80 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[#3F6B1A] font-heading font-bold">
+                    <Check className="w-4 h-4 shrink-0" />
+                    <span>Primary Hardware</span>
+                  </div>
+                  <p className="text-xs text-gray-600 leading-relaxed">
+                    Factory-certified {product.name} in sealed protective packaging.
+                  </p>
+                </div>
+
+                <div className="bg-white/90 rounded-xl p-3.5 border border-[#D6E7C4]/80 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[#3F6B1A] font-heading font-bold">
+                    <Check className="w-4 h-4 shrink-0" />
+                    <span>Mounting &amp; Lugs</span>
+                  </div>
+                  <p className="text-xs text-gray-600 leading-relaxed">
+                    Standard mounting plates, hardware lugs, and connection terminals.
+                  </p>
+                </div>
+
+                <div className="bg-white/90 rounded-xl p-3.5 border border-[#D6E7C4]/80 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[#3F6B1A] font-heading font-bold">
+                    <Check className="w-4 h-4 shrink-0" />
+                    <span>Warranty &amp; Manual</span>
+                  </div>
+                  <p className="text-xs text-gray-600 leading-relaxed">
+                    OEM user manual, wiring schematic, and official warranty certificate.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <p className="pt-3 border-t border-[#D6E7C4] text-xs text-gray-700 font-sans">
+              <strong>Certified Installation:</strong> Baseline price covers hardware. Professional NEMSA-compliant Pet-Feb installation can be selected at checkout.
+            </p>
+          </div>
+
+          {/* Right Card: Logistics & Nationwide Delivery Terms */}
+          <div className="bg-white rounded-[24px] border border-gray-200 p-5 sm:p-7 flex flex-col justify-between space-y-5 shadow-xs">
+            <div className="space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#F2F7EC] border border-[#D6E7C4] flex items-center justify-center shrink-0">
+                  <Truck className="w-5 h-5 text-[#3F6B1A]" />
+                </div>
+                <h2 className="font-heading font-bold text-[18px] sm:text-[20px] text-gray-950">
+                  Logistics &amp; Nationwide Delivery
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-sans text-xs sm:text-sm">
+                <div className="bg-[#F8F9FA] rounded-xl p-3.5 border border-gray-200/80 space-y-1">
+                  <strong className="font-heading font-bold text-gray-900 block">
+                    Express Hubs
+                  </strong>
+                  <p className="text-xs text-gray-600 leading-relaxed">
+                    <strong>24–48 hours</strong> dispatch across Port Harcourt, Lagos, and Abuja.
+                  </p>
+                </div>
+
+                <div className="bg-[#F8F9FA] rounded-xl p-3.5 border border-gray-200/80 space-y-1">
+                  <strong className="font-heading font-bold text-gray-900 block">
+                    All 36 States
+                  </strong>
+                  <p className="text-xs text-gray-600 leading-relaxed">
+                    <strong>3–5 business days</strong> nationwide delivery via regional logistics hubs.
+                  </p>
+                </div>
+
+                <div className="bg-[#F8F9FA] rounded-xl p-3.5 border border-gray-200/80 space-y-1">
+                  <strong className="font-heading font-bold text-gray-900 block">
+                    Insured Transit
+                  </strong>
+                  <p className="text-xs text-gray-600 leading-relaxed">
+                    Full transit insurance and live dispatch tracking provided on every order.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 font-sans">
+              <span>Need a custom site energy audit before ordering?</span>
+              <Link
+                href="/contact"
+                className="font-heading font-bold text-[#3F6B1A] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Request Site Assessment</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── PHASE 3 H: Product FAQs Section ─────────────────────────────────────────────── */}
-      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="bg-[#F8F9FA] border border-gray-200 rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 space-y-6">
+      {/* ── Product FAQs & Verified Project Reviews Strip ─────────────────────────────── */}
+      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-10 sm:mb-12 space-y-5">
+        <div className="bg-[#F8F9FA] border border-gray-200 rounded-[24px] sm:rounded-[28px] p-5 sm:p-8 space-y-5">
           <div className="flex items-center gap-2.5">
             <HelpCircle className="w-5 h-5 text-[#7BB042]" />
-            <h2 className="font-heading font-bold text-[20px] sm:text-[24px] text-gray-950">
-              Frequently Asked Questions About This System
+            <h2 className="font-heading font-bold text-[19px] sm:text-[22px] text-gray-950">
+              Frequently Asked Questions
             </h2>
           </div>
           <ProductFaqSection productName={product.name} faqs={faqs} />
         </div>
-      </section>
 
-      {/* ── Customer Reviews Transparency Notice ────────────────────────────────────────── */}
-      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="bg-white border border-gray-200 rounded-[20px] p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="font-heading font-bold text-[15px] sm:text-[16px] text-gray-950 flex items-center gap-2">
+        <div className="bg-white border border-gray-200 rounded-[20px] p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <h3 className="font-heading font-bold text-sm sm:text-[15px] text-gray-950 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#7BB042]" />
               Verified Project Reviews Policy
             </h3>
@@ -613,32 +610,31 @@ export default async function ProductDetailPage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* ── Recommended Products Section (Yellow Card) matching Figma node 6147:6902 ─── */}
-      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-12 sm:mb-16">
-        <div className="bg-[#F5B82E] border border-[#D9D9D9] rounded-[24px] p-4 sm:p-10 lg:p-[45px] relative overflow-hidden">
-          {/* Header Row with Checkmark Icon */}
-          <div className="flex flex-col gap-2 max-w-[742px] mb-7 sm:mb-8 relative">
-            <div className="flex items-center gap-3">
+      {/* ── Recommended Products Section (Yellow Card) ────────────────────────────────── */}
+      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-10 sm:mb-12">
+        <div className="bg-[#F5B82E] border border-[#D9D9D9] rounded-[24px] sm:rounded-[28px] p-4 sm:p-8 lg:p-10 relative overflow-hidden">
+          <div className="flex flex-col gap-1.5 max-w-[742px] mb-6 sm:mb-7 relative">
+            <div className="flex items-center gap-2.5">
               <div className="w-[22px] h-[22px] rounded-full bg-black flex items-center justify-center shrink-0">
                 <Check className="w-3.5 h-3.5 text-[#F5B82E] stroke-[3]" />
               </div>
-              <h2 className="font-heading font-bold text-[22px] sm:text-[28px] text-black leading-tight">
+              <h2 className="font-heading font-bold text-[20px] sm:text-[26px] text-black leading-tight">
                 Recommended Solar Solutions
               </h2>
             </div>
-            <p className="font-sans font-normal text-[14px] sm:text-[16px] text-[#242424] leading-relaxed">
+            <p className="font-sans font-normal text-xs sm:text-sm lg:text-base text-[#242424] leading-relaxed">
               Explore complementary equipment and alternate capacity options to match your energy demand.
             </p>
           </div>
 
-          {/* 3 Product Cards with View Details CTA */}
+          {/* 3 Uniform Product Cards with Full-Size Uncropped Image Containers */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch relative">
             {relatedProducts.map((rel) => {
               const relImg =
                 rel.product_images?.[0]?.url ||
                 (rel.category.toLowerCase().includes("battery")
-                  ? "https://framerusercontent.com/images/9U0RV4PI8oglCnV4u5NLQd7ybU.png?width=4096&height=2304"
-                  : "https://framerusercontent.com/images/ocdKtoAy5td6vuIpwSctRNAePKU.jpg?width=765&height=1020");
+                  ? "/products/bat-lifepo4-5kwh-sub1.jpg"
+                  : "/products/inv-hybrid-max-main.jpg");
 
               const specSummary =
                 rel.specs?.["Min, Order"] ||
@@ -648,26 +644,28 @@ export default async function ProductDetailPage({ params }: PageProps) {
               return (
                 <div
                   key={rel.id}
-                  className="bg-white rounded-[20px] p-4 sm:p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition-all"
+                  className="bg-white rounded-[20px] p-4 sm:p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition-all group h-full"
                 >
-                  <div className="flex flex-col gap-3 w-full">
-                    {/* Image Area */}
+                  <div className="flex flex-col gap-3.5 w-full">
+                    {/* Tall Full-Image Stage (Uniform Card Height + Zero Cropping) */}
                     <Link
                       href={`/shop/${rel.slug}`}
-                      className="h-[220px] sm:h-[260px] rounded-[16px] bg-[#EBEBEB] overflow-hidden relative block"
+                      className="h-[300px] sm:h-[340px] rounded-[16px] bg-[#F4F6F3] overflow-hidden relative flex items-center justify-center p-2"
                       aria-label={`View ${rel.name}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={resolveMediaUrl(relImg) || relImg}
                         alt={rel.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-300"
                       />
                     </Link>
 
-                    {/* Title */}
                     <div className="space-y-1">
-                      <h3 className="font-heading font-bold text-[17px] sm:text-[19px] text-black line-clamp-1">
+                      <span className="text-[10px] font-heading font-bold uppercase tracking-wider text-[#3F6B1A] bg-[#E8F3DA] px-2.5 py-0.5 rounded-full inline-block">
+                        {rel.category}
+                      </span>
+                      <h3 className="font-heading font-bold text-[17px] sm:text-[19px] text-black line-clamp-1 pt-0.5">
                         <Link
                           href={`/shop/${rel.slug}`}
                           className="hover:text-[#3F6B1A] transition"
@@ -677,22 +675,20 @@ export default async function ProductDetailPage({ params }: PageProps) {
                       </h3>
                     </div>
 
-                    {/* Pricing */}
-                    <div className="flex flex-col gap-0.5">
+                    <div className="flex items-end justify-between gap-2 pt-1 border-t border-gray-100">
                       <span className="font-heading font-bold text-[19px] sm:text-[21px] text-[#111827]">
                         {formatNaira(rel.price)}
                       </span>
-                      <span className="font-sans text-[12px] text-[#5C5C5C]">
+                      <span className="font-sans text-xs text-[#5C5C5C]">
                         {specSummary}
                       </span>
                     </div>
                   </div>
 
-                  {/* Informational View Details CTA */}
                   <div className="pt-4 w-full">
                     <Link
                       href={`/shop/${rel.slug}`}
-                      className="bg-black text-[#F2F7EC] font-heading font-bold text-[14px] sm:text-[15px] rounded-[12px] min-h-[46px] px-4 py-2.5 flex items-center justify-center hover:bg-gray-900 transition text-center w-full"
+                      className="bg-black text-[#F2F7EC] font-heading font-bold text-sm sm:text-[15px] rounded-[12px] min-h-[46px] px-4 py-2.5 flex items-center justify-center hover:bg-[#3F6B1A] transition text-center w-full"
                     >
                       View Details
                     </Link>

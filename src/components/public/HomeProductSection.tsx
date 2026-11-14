@@ -117,14 +117,14 @@ export function HomeProductSection({ products }: HomeProductSectionProps) {
                 {/* Image Container with light green-tinted well */}
                 <Link
                   href={`/shop/${product.slug}`}
-                  className="h-44 sm:h-64 rounded-[14px] sm:rounded-[16px] bg-[#F2F7EC] overflow-hidden relative block"
+                  className="h-[280px] sm:h-[320px] rounded-[14px] sm:rounded-[16px] bg-[#F4F6F3] overflow-hidden relative flex items-center justify-center p-2"
                   aria-label={`View ${product.name}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={imgUrl}
                     alt={product.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
                   />
                 </Link>
 

@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ShoppingCart, Check, ArrowRight, Zap } from "lucide-react";
+import { ShoppingCart, Check, ArrowRight } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useRouter } from "next/navigation";
+import { getCustomerProfileAction } from "@/app/actions/customer-auth";
 
 interface AccessoryAddToCartButtonProps {
   accessory: {
@@ -40,7 +41,7 @@ export function AccessoryAddToCartButton({ accessory }: AccessoryAddToCartButton
     setTimeout(() => setJustAdded(false), 3500);
   };
 
-  const handleBuyNow = () => {
+  const handleBuyNow = async () => {
     addItem(
       {
         id: `acc-${accessory.id}`,
@@ -55,7 +56,17 @@ export function AccessoryAddToCartButton({ accessory }: AccessoryAddToCartButton
       },
       1
     );
-    router.push("/checkout");
+    try {
+      const profile = await getCustomerProfileAction();
+      if (profile) {
+        try {
+          localStorage.setItem("petfeb_customer_profile", JSON.stringify(profile));
+        } catch {}
+        router.push("/checkout");
+        return;
+      }
+    } catch {}
+    router.push(`/account?next=${encodeURIComponent("/checkout")}&buyNow=1`);
   };
 
   return (

@@ -3,7 +3,7 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ShoppingCart, ArrowRight } from "lucide-react";
+import { Menu, X, ShoppingCart, ArrowRight, User } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 
 interface NavItem {
@@ -121,8 +121,18 @@ export function Header() {
             })}
           </nav>
 
-          {/* ── Right Action Area: Cart Icon + Get a Quote Primary CTA ── */}
-          <div className="hidden lg:flex items-center gap-3 shrink-0">
+          {/* ── Right Action Area: Account + Cart Icon + Get a Quote Primary CTA ── */}
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            {/* Customer Account Access */}
+            <Link
+              href="/account"
+              className="w-11 h-11 xl:w-12 xl:h-12 rounded-full bg-[#F2F7EC] border border-[#D6E7C4] hover:border-[#7BB042] hover:bg-[#E8F3DA] transition-all duration-200 flex items-center justify-center text-[#3F6B1A] shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BB042] shrink-0 cursor-pointer"
+              aria-label="Customer Account"
+              title="Customer Account & Sign In"
+            >
+              <User className="w-5 h-5" />
+            </Link>
+
             {/* Standalone Accessible Circular Cart Control */}
             <Link
               href="/cart"
@@ -154,6 +164,16 @@ export function Header() {
 
           {/* ── Mobile and Tablet Controls (<1024px) ── */}
           <div className="flex lg:hidden items-center gap-2">
+            {/* Mobile Customer Account Shortcut */}
+            <Link
+              href="/account"
+              className="w-10 h-10 rounded-full bg-[#F2F7EC] border border-[#D6E7C4] hover:border-[#7BB042] transition-all duration-200 flex items-center justify-center text-[#3F6B1A] shadow-2xs focus:outline-none shrink-0 cursor-pointer"
+              aria-label="Customer Account"
+              title="Customer Account & Sign In"
+            >
+              <User className="w-4 h-4" />
+            </Link>
+
             {/* Mobile Standalone Circular Cart Shortcut */}
             <Link
               href="/cart"
@@ -216,8 +236,16 @@ export function Header() {
               })}
             </nav>
 
-            {/* Prominent Mobile CTA: Get a Quote */}
-            <div className="pt-2 border-t border-gray-100">
+            {/* Prominent Mobile CTA: Customer Account + Get a Quote */}
+            <div className="pt-2 border-t border-gray-100 space-y-2">
+              <Link
+                href="/account"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full inline-flex items-center justify-center gap-2 min-h-[46px] rounded-[12px] bg-[#F2F7EC] border border-[#D6E7C4] text-[#3F6B1A] font-heading font-bold text-sm sm:text-base hover:bg-[#E8F3DA] transition text-center"
+              >
+                <User className="w-4 h-4" />
+                <span>Customer Account / Sign In</span>
+              </Link>
               <Link
                 href="/installation"
                 onClick={() => setMobileMenuOpen(false)}

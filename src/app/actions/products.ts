@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { productSchema, accessorySchema, productImageSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
+import { isShsCategory } from "@/lib/products-store";
 
 async function guardSection(section: "products" | "blog" | "testimonials" | "cms") {
   const user = await requireStaff();
@@ -15,6 +16,28 @@ async function guardSection(section: "products" | "blog" | "testimonials" | "cms
 }
 
 export type ActionResult = { success?: boolean; error?: string; id?: string };
+
+const BUNDLE_COLUMN = "compatibility_bundle_accessory_id";
+const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+/**
+ * Resolves the Compatibility Bundle Accessory id from the form.
+ * The product category is the source of truth: only Solar Home System (SHS)
+ * products may carry a bundle; every other category is forced to null (N/A).
+ */
+function resolveBundleAccessoryId(formData: FormData, category: string): string | null {
+  if (!isShsCategory(category)) return null;
+  const raw = (formData.get(BUNDLE_COLUMN) as string | null)?.trim();
+  return raw ? raw : null;
+}
+
+function isMissingBundleColumnOrTypeError(message?: string): boolean {
+  if (!message) return false;
+  return (
+    message.includes(BUNDLE_COLUMN) ||
+    message.toLowerCase().includes("invalid input syntax for type uuid")
+  );
+}
 
 function revalidateProductPages(productId?: string, slug?: string) {
   revalidatePath("/", "layout");
@@ -57,21 +80,35 @@ export async function createProduct(_prev: ActionResult, formData: FormData): Pr
     }
   }
 
+  const categoryVal = formData.get("category") as string;
+  const resolvedBundleId = resolveBundleAccessoryId(formData, categoryVal);
+  if (resolvedBundleId) {
+    parsedSpecs.compatibilityBundleAccessoryId = resolvedBundleId;
+  } else {
+    delete parsedSpecs.compatibilityBundleAccessoryId;
+  }
+
   const raw = {
     name: formData.get("name") as string,
     slug: formData.get("slug") as string,
     description: formData.get("description") as string,
     price: Number(formData.get("price")),
-    category: formData.get("category") as string,
+    category: categoryVal,
     status: formData.get("status") as string,
     in_stock: inStockVal === "false" ? false : true,
     specs: parsedSpecs,
+    [BUNDLE_COLUMN]: resolvedBundleId && UUID_REGEX.test(resolvedBundleId) ? resolvedBundleId : null,
   };
   const parsed = productSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.from("products").insert(parsed.data).select("id").single();
+  let { data, error } = await supabase.from("products").insert(parsed.data).select("id").single();
+  if (error && isMissingBundleColumnOrTypeError(error.message)) {
+    const { [BUNDLE_COLUMN]: _omit, ...withoutBundle } = parsed.data;
+    void _omit;
+    ({ data, error } = await supabase.from("products").insert(withoutBundle).select("id").single());
+  }
   if (error) return { error: error.message };
 
   await logActivity({
@@ -112,15 +149,24 @@ export async function updateProduct(_prev: ActionResult, formData: FormData): Pr
     }
   }
 
+  const categoryVal = formData.get("category") as string;
+  const resolvedBundleId = resolveBundleAccessoryId(formData, categoryVal);
+  if (resolvedBundleId) {
+    parsedSpecs.compatibilityBundleAccessoryId = resolvedBundleId;
+  } else {
+    delete parsedSpecs.compatibilityBundleAccessoryId;
+  }
+
   const raw = {
     name: formData.get("name") as string,
     slug: formData.get("slug") as string,
     description: formData.get("description") as string,
     price: Number(formData.get("price")),
-    category: formData.get("category") as string,
+    category: categoryVal,
     status: formData.get("status") as string,
     in_stock: inStockVal === "false" ? false : true,
     specs: parsedSpecs,
+    [BUNDLE_COLUMN]: resolvedBundleId && UUID_REGEX.test(resolvedBundleId) ? resolvedBundleId : null,
   };
   const parsed = productSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
@@ -128,7 +174,12 @@ export async function updateProduct(_prev: ActionResult, formData: FormData): Pr
   const supabase = await createClient();
   const { data: existing } = await supabase.from("products").select("status, in_stock, name").eq("id", id).single();
 
-  const { error } = await supabase.from("products").update(parsed.data).eq("id", id);
+  let { error } = await supabase.from("products").update(parsed.data).eq("id", id);
+  if (error && isMissingBundleColumnOrTypeError(error.message)) {
+    const { [BUNDLE_COLUMN]: _omit, ...withoutBundle } = parsed.data;
+    void _omit;
+    ({ error } = await supabase.from("products").update(withoutBundle).eq("id", id));
+  }
   if (error) return { error: error.message };
 
   let action = "updated";
@@ -224,7 +275,7 @@ export async function addProductImage(_prev: ActionResult, formData: FormData): 
   const { data: prod } = await supabase.from("products").select("name, slug").eq("id", productId).single();
 
   const isMain = formData.get("is_main") === "true";
-  let baseSortOrder = Number(formData.get("sort_order") || "0");
+  const baseSortOrder = Number(formData.get("sort_order") || "0");
   let uploadedCount = 0;
 
   for (let i = 0; i < validFiles.length; i++) {
@@ -324,7 +375,7 @@ export async function setMainImage(imageId: string, productId: string): Promise<
 
 // ─── Accessories ────────────────────────────────────────────
 
-export async function createAccessory(_prev: ActionResult, formData: FormData): Promise<ActionResult & { accessory?: any }> {
+export async function createAccessory(_prev: ActionResult, formData: FormData): Promise<ActionResult & { accessory?: Record<string, unknown> }> {
   const user = await guardSection("products");
   const supabase = await createClient();
 
@@ -375,7 +426,7 @@ export async function createAccessory(_prev: ActionResult, formData: FormData): 
   return { success: true, accessory: data };
 }
 
-export async function updateAccessory(_prev: ActionResult, formData: FormData): Promise<ActionResult & { accessory?: any }> {
+export async function updateAccessory(_prev: ActionResult, formData: FormData): Promise<ActionResult & { accessory?: Record<string, unknown> }> {
   const user = await guardSection("products");
   const id = formData.get("id") as string;
   const supabase = await createClient();

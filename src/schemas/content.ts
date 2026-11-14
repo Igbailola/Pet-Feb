@@ -14,6 +14,7 @@ export const productSchema = z.object({
   status: publishStatus.default("draft"),
   in_stock: z.boolean().default(true),
   specs: z.record(z.string(), z.unknown()).default({}),
+  compatibility_bundle_accessory_id: z.string().min(1).nullable().optional(),
 });
 
 export const productImageSchema = z.object({

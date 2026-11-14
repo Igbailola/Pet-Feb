@@ -58,7 +58,7 @@ export async function getSiteContent(key: string, fallback: string): Promise<str
   }
 }
 
-import { DEFAULT_PRODUCTS } from "./products-store";
+import { DEFAULT_PRODUCTS, DEFAULT_ACCESSORIES, isShsCategory } from "./products-store";
 
 /**
  * Retrieves all published products with their images.
@@ -75,12 +75,25 @@ export async function getPublishedProducts(): Promise<Product[]> {
         .order("created_at", { ascending: false });
 
       if (!error && products && products.length > 0) {
-        return products.map((p) => ({
-          ...p,
-          product_images: (p.product_images || []).sort(
-            (a: ProductImage, b: ProductImage) => a.sort_order - b.sort_order
-          ),
-        })) as Product[];
+        return products.map((p) => {
+          const isShs = isShsCategory(p.category);
+          const bundleId = isShs
+            ? p.compatibility_bundle_accessory_id ||
+              p.specs?.compatibilityBundleAccessoryId ||
+              null
+            : null;
+          const defaultAcc = bundleId
+            ? DEFAULT_ACCESSORIES.find((a) => a.id === bundleId) || null
+            : null;
+          return {
+            ...p,
+            compatibility_bundle_accessory_id: bundleId,
+            compatibility_bundle: isShs ? defaultAcc : null,
+            product_images: (p.product_images || []).sort(
+              (a: ProductImage, b: ProductImage) => a.sort_order - b.sort_order
+            ),
+          };
+        }) as Product[];
       }
     } catch {
       // Supabase unavailable or DNS failed, fall through to default products
@@ -106,6 +119,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
         .maybeSingle();
 
       if (!error && product) {
+        const isShs = isShsCategory(product.category);
         // Fetch attached published accessories
         const { data: links } = await supabase
           .from("product_accessories")
@@ -130,12 +144,45 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
           }
         }
 
+        let compatibilityBundle: Accessory | null = null;
+        const explicitBundleId: string | null = isShs
+          ? product.compatibility_bundle_accessory_id ||
+            product.specs?.compatibilityBundleAccessoryId ||
+            null
+          : null;
+
+        if (isShs) {
+          if (explicitBundleId) {
+            compatibilityBundle =
+              accessories.find((a) => a.id === explicitBundleId) ||
+              DEFAULT_ACCESSORIES.find((a) => a.id === explicitBundleId) ||
+              null;
+
+            if (!compatibilityBundle) {
+              const { data: singleAcc } = await supabase
+                .from("accessories")
+                .select("*")
+                .eq("id", explicitBundleId)
+                .maybeSingle();
+              if (singleAcc) {
+                compatibilityBundle = singleAcc as Accessory;
+              }
+            }
+          } else if (accessories.length > 0) {
+            compatibilityBundle = accessories[0];
+          }
+        }
+
         return {
           ...product,
+          compatibility_bundle_accessory_id: isShs
+            ? explicitBundleId ?? compatibilityBundle?.id ?? null
+            : null,
+          compatibility_bundle: isShs ? compatibilityBundle : null,
           product_images: (product.product_images || []).sort(
             (a: ProductImage, b: ProductImage) => a.sort_order - b.sort_order
           ),
-          accessories,
+          accessories: isShs ? accessories : [],
         } as Product;
       }
     } catch {
@@ -144,7 +191,15 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   }
 
   const defaultMatch = DEFAULT_PRODUCTS.find((p) => p.slug === slug);
-  return defaultMatch || null;
+  if (!defaultMatch) return null;
+  const isShs = isShsCategory(defaultMatch.category);
+  return {
+    ...defaultMatch,
+    compatibility_bundle_accessory_id: isShs
+      ? defaultMatch.compatibility_bundle_accessory_id ?? null
+      : null,
+    compatibility_bundle: isShs ? defaultMatch.compatibility_bundle ?? null : null,
+  };
 }
 
 export const DEFAULT_BLOG_POSTS: BlogPost[] = [
