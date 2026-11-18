@@ -2,16 +2,12 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireStaff } from "@/lib/session";
+import { requireSectionAction } from "@/lib/require-section";
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity-log";
 
 async function guardOtherUpdates() {
-  const user = await requireStaff();
-  if (!user.sections.includes("other_updates")) {
-    throw new Error("Forbidden: missing section other_updates");
-  }
-  return user;
+  return requireSectionAction("other_updates");
 }
 
 export type OtherUpdateActionResult = {

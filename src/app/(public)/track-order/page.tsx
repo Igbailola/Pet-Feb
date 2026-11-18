@@ -120,26 +120,35 @@ const DEFAULT_ORDER_DATA: TrackedOrderData = {
   },
 };
 
-function resolveStoredOrder(rawRef: string): {
+function resolveStoredOrder(
+  rawRef: string,
+  rawContact: string
+): {
   order: TrackedOrderData;
-  contact?: string;
   found: boolean;
 } {
   const cleaned = rawRef.replace(/^#\s*/, "").trim();
-  if (
-    !cleaned ||
-    cleaned.toUpperCase() === "PFB-ORD-2026-8921" ||
-    cleaned.toUpperCase() === "PFB-BNPL-2026-8921"
-  ) {
-    return { order: DEFAULT_ORDER_DATA, found: true };
+  const cleanedContact = rawContact.trim().toLowerCase();
+  if (!cleaned || !cleanedContact) {
+    return { order: DEFAULT_ORDER_DATA, found: false };
   }
 
   if (typeof window !== "undefined") {
     try {
       const stored = JSON.parse(localStorage.getItem("petfeb_orders") || "[]");
       const matched = stored.find(
-        (o: { orderId?: string }) =>
-          o.orderId && o.orderId.toUpperCase() === cleaned.toUpperCase()
+        (o: { orderId?: string; email?: string; phone?: string }) => {
+          if (!o.orderId || o.orderId.toUpperCase() !== cleaned.toUpperCase()) {
+            return false;
+          }
+          const orderEmail = (o.email || "").trim().toLowerCase();
+          const orderPhone = (o.phone || "").replace(/\s+/g, "");
+          const inputPhone = cleanedContact.replace(/\s+/g, "");
+          return (
+            (orderEmail && orderEmail === cleanedContact) ||
+            (orderPhone && inputPhone.length >= 7 && orderPhone.includes(inputPhone))
+          );
+        }
       );
       if (matched) {
         const mappedItems: TrackedLineItem[] = Array.isArray(matched.items)
@@ -192,7 +201,6 @@ function resolveStoredOrder(rawRef: string): {
               siteTitle: `${matched.city || matched.state || "Lagos"} Installation Site`,
             },
           },
-          contact: matched.email || matched.phone,
           found: true,
         };
       }
@@ -208,48 +216,40 @@ function TrackOrderContent() {
 
   const [activeTab, setActiveTab] = useState<"order" | "buysmall">("order");
   const [orderRef, setOrderRef] = useState(refFromQuery);
-  const [contactInput, setContactInput] = useState(() => {
-    if (refFromQuery) {
-      const res = resolveStoredOrder(refFromQuery);
-      if (res.contact) return res.contact;
-    }
-    return "";
-  });
-  const [activeOrder, setActiveOrder] = useState<TrackedOrderData>(() => {
-    if (refFromQuery) {
-      return resolveStoredOrder(refFromQuery).order;
-    }
-    return DEFAULT_ORDER_DATA;
-  });
+  const [contactInput, setContactInput] = useState("");
+  const [activeOrder, setActiveOrder] = useState<TrackedOrderData | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
-  const [notFoundRef, setNotFoundRef] = useState<string | null>(() => {
-    if (refFromQuery) {
-      const res = resolveStoredOrder(refFromQuery);
-      return res.found ? null : refFromQuery.replace(/^#\s*/, "").trim();
-    }
-    return null;
-  });
+  const [notFoundRef, setNotFoundRef] = useState<string | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
 
-  const lookupOrderByRef = (rawRef: string) => {
+  const lookupOrderByRef = (rawRef: string, rawContact: string) => {
     const cleaned = rawRef.replace(/^#\s*/, "").trim();
+    const cleanedContact = rawContact.trim();
     if (!cleaned) {
-      setLookupError("Please enter a valid Order Reference Number or Buy Small Plan ID.");
+      setLookupError("Please enter a valid Order Reference Number.");
+      return;
+    }
+    if (!cleanedContact) {
+      setLookupError(
+        "Please enter the email address or phone number used when placing the order."
+      );
       return;
     }
 
     setLookupError(null);
-    const res = resolveStoredOrder(cleaned);
-    setActiveOrder(res.order);
-    if (res.contact) {
-      setContactInput(res.contact);
+    const res = resolveStoredOrder(cleaned, cleanedContact);
+    if (res.found) {
+      setActiveOrder(res.order);
+      setNotFoundRef(null);
+    } else {
+      setActiveOrder(null);
+      setNotFoundRef(cleaned);
     }
-    setNotFoundRef(res.found ? null : cleaned);
   };
 
   const handleTrackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    lookupOrderByRef(orderRef);
+    lookupOrderByRef(orderRef, contactInput);
   };
 
   const steps = [
@@ -505,6 +505,18 @@ function TrackOrderContent() {
         )}
 
         {/* ── Section 5: Result Header Bar & 5-Stage Progress Stepper (Node 6195:2494) ── */}
+        {!activeOrder ? (
+          <div className="bg-white border border-[#D9D9D9] rounded-[16px] p-8 sm:p-10 text-center space-y-3 shadow-2xs">
+            <ShieldCheck className="w-10 h-10 text-[#3F6B1A] mx-auto" />
+            <h2 className="font-heading font-bold text-lg sm:text-xl text-[#1B1C1C]">
+              Enter Your Order Reference &amp; Registered Email or Phone
+            </h2>
+            <p className="font-sans text-xs sm:text-sm text-[#5C5C5C] max-w-xl mx-auto leading-relaxed">
+              To protect customer privacy, dispatch manifests and delivery addresses are displayed only when both your Order Reference Number and the matching email address or phone number used at checkout are verified.
+            </p>
+          </div>
+        ) : (
+        <>
         <div className="bg-black border border-[#D9D9D9] rounded-[16px] p-5 sm:p-[25px] space-y-[24px] shadow-[0px_2px_8px_-2px_rgba(31,58,11,0.06),0px_1px_3px_-1px_rgba(31,58,11,0.04)]">
           {/* Top Bordered Row (Node 6195:2496) */}
           <div className="border-b border-[#D9D9D9] pb-[25px] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -920,6 +932,8 @@ function TrackOrderContent() {
             </div>
           </div>
         </div>
+        </>
+        )}
 
         {/* ── Section 7: Direct Support & Resolution Rail (Node 6195:2836) ── */}
         <div className="bg-white border border-[#D9D9D9] rounded-[16px] p-6 sm:p-[33px] flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-[0px_2px_8px_-2px_rgba(31,58,11,0.06),0px_1px_3px_-1px_rgba(31,58,11,0.04)]">

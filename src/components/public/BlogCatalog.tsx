@@ -191,7 +191,7 @@ export function BlogCatalog({ posts, initialCategory }: BlogCatalogProps) {
 
                     <Link
                       href={`/blog/${featuredPost.slug}`}
-                      className="inline-flex items-center gap-2 px-6 py-3 min-h-[46px] rounded-xl text-xs sm:text-sm font-bold bg-[#7BB042] text-white hover:bg-[#6A9E36] transition shadow-xs w-fit"
+                      className="inline-flex items-center gap-2 px-6 py-3 min-h-[46px] rounded-xl text-xs sm:text-sm font-bold bg-[#7BB042] text-black hover:bg-[#6A9E36] transition shadow-xs w-fit"
                     >
                       Read Full Engineering Article
                       <ArrowRight className="w-3.5 h-3.5" />

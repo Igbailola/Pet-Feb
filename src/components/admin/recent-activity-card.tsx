@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { ActivityLogEntry } from "@/lib/activity-log";
 import type { AdminSection } from "@/lib/rbac";
 import { SECTION_LABELS } from "@/lib/rbac";
@@ -13,11 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  Search,
-  Trash2,
 } from "lucide-react";
-import { deleteActivityLog } from "@/app/actions/activity";
-import { useToast } from "./toast";
 import { Select } from "@/components/ui/select";
 
 interface RecentActivityCardProps {
@@ -25,38 +20,27 @@ interface RecentActivityCardProps {
   userSections: AdminSection[];
 }
 
+function formatTimestamp(ts: string) {
+  try {
+    return new Date(ts).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return ts;
+  }
+}
+
 export function RecentActivityCard({ logs, userSections }: RecentActivityCardProps) {
-  const router = useRouter();
-  const { showToast } = useToast();
-  const [itemLogs, setItemLogs] = useState<ActivityLogEntry[]>(logs);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    setItemLogs(logs);
-  }, [logs]);
-
   const [sectionFilter, setSectionFilter] = useState<string>("all");
   const [actionFilter, setActionFilter] = useState<string>("all");
-  const [search, setSearch] = useState("");
+  const [search] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 5;
 
-  const handleDelete = async (id: string, name: string) => {
-    if (confirm(`Delete activity log entry for "${name}"?`)) {
-      setDeletingId(id);
-      const res = await deleteActivityLog(id);
-      setDeletingId(null);
-      if (res.success) {
-        setItemLogs((prev) => prev.filter((l) => l.id !== id));
-        showToast("Activity log entry deleted", "success");
-        router.refresh();
-      } else {
-        showToast(res.error || "Failed to delete log entry", "error");
-      }
-    }
-  };
-
-  const filtered = itemLogs.filter((log) => {
+  const filtered = logs.filter((log) => {
     if (sectionFilter !== "all" && log.section !== sectionFilter) return false;
     if (actionFilter !== "all" && !log.action.toLowerCase().includes(actionFilter.toLowerCase())) return false;
     if (search.trim()) {
@@ -72,22 +56,6 @@ export function RecentActivityCard({ logs, userSections }: RecentActivityCardPro
   const totalPages = Math.ceil(filtered.length / pageSize) || 1;
   const currentPage = Math.min(page, totalPages);
   const paginated = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-  const formatRelativeTime = (ts: string) => {
-    try {
-      const now = Date.now();
-      const past = new Date(ts).getTime();
-      const diffMs = now - past;
-      const diffMin = Math.floor(diffMs / 60000);
-      if (diffMin < 1) return "Just now";
-      if (diffMin < 60) return `${diffMin}m ago`;
-      const diffHours = Math.floor(diffMin / 60);
-      if (diffHours < 24) return `${diffHours}h ago`;
-      return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    } catch {
-      return ts;
-    }
-  };
 
   const getActionColor = (action: string) => {
     const act = action.toLowerCase();
@@ -186,7 +154,6 @@ export function RecentActivityCard({ logs, userSections }: RecentActivityCardPro
                   <th className="px-6 py-3.5">Section</th>
                   <th className="px-6 py-3.5">Action</th>
                   <th className="px-6 py-3.5">Item</th>
-                  <th className="px-6 py-3.5 text-right">Delete</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F3F4F6]">
@@ -199,7 +166,7 @@ export function RecentActivityCard({ logs, userSections }: RecentActivityCardPro
                       <td className="px-6 py-4 whitespace-nowrap text-[#6B7280]">
                         <div className="flex items-center gap-1.5">
                           <Clock size={13} className="text-[#9CA3AF]" />
-                          <span>{formatRelativeTime(log.created_at)}</span>
+                          <span>{formatTimestamp(log.created_at)}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -229,18 +196,6 @@ export function RecentActivityCard({ logs, userSections }: RecentActivityCardPro
                       <td className="px-6 py-4 font-semibold text-black max-w-xs truncate">
                         &ldquo;{log.entity_name}&rdquo;
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(log.id, log.entity_name)}
-                          disabled={deletingId === log.id}
-                          title="Delete activity log entry"
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B3261E] hover:bg-[#FCE8E6] px-2.5 py-1 rounded-lg transition disabled:opacity-50 cursor-pointer"
-                        >
-                          <Trash2 size={13} />
-                          <span>{deletingId === log.id ? "…" : "Delete"}</span>
-                        </button>
-                      </td>
                     </tr>
                   );
                 })}
@@ -266,15 +221,6 @@ export function RecentActivityCard({ logs, userSections }: RecentActivityCardPro
                       >
                         {log.action}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(log.id, log.entity_name)}
-                        disabled={deletingId === log.id}
-                        title="Delete log"
-                        className="text-[#B3261E] hover:bg-[#FCE8E6] p-1 rounded-md transition cursor-pointer"
-                      >
-                        <Trash2 size={13} />
-                      </button>
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-[#6B7280]">
@@ -284,7 +230,7 @@ export function RecentActivityCard({ logs, userSections }: RecentActivityCardPro
                       <span className="text-[#D1D5DB]">·</span>
                       <span className="uppercase text-[10px] font-bold">{log.section}</span>
                     </div>
-                    <span>{formatRelativeTime(log.created_at)}</span>
+                    <span>{formatTimestamp(log.created_at)}</span>
                   </div>
                 </div>
               );

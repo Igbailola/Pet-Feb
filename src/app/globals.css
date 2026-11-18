@@ -150,7 +150,7 @@ h1, h2, h3, h4, h5, h6 {
   justify-content: center;
   gap: 0.5rem;
   width: 100%;
-  color: #ffffff;
+  color: #000000;
   transition: color 0.4s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
@@ -215,7 +215,7 @@ h1, h2, h3, h4, h5, h6 {
   [class*="bg-white/8"],
   [class*="bg-white/9"],
   [class*="bg-[#FBF9F8]"],
-  [class*="bg-[#F2F7EC]"],
+  [class*="bg-[#F4F9EC]"],
   [class*="bg-[#F8F9FA]"],
   [class*="bg-[#F0EDED]"],
   [class*="bg-[#F5F5F5]"],
@@ -233,7 +233,7 @@ h1, h2, h3, h4, h5, h6 {
 ) {
   --btn-slide-base-bg: transparent;
   --btn-slide-hover-bg: #7bb042;
-  --btn-slide-hover-text: #ffffff;
+  --btn-slide-hover-text: #000000;
   --btn-slide-hover-border: #7bb042;
 }
 
@@ -245,8 +245,6 @@ h1, h2, h3, h4, h5, h6 {
 ):is(
   [class*="bg-[#7BB042]"],
   [class*="bg-[#7bb042]"],
-  [class*="bg-[#70A03C]"],
-  [class*="bg-[#70a03c]"],
   [class*="bg-[#6AA035]"],
   [class*="bg-[#6aa035]"],
   [class*="bg-[#6EA138]"],
@@ -273,7 +271,7 @@ h1, h2, h3, h4, h5, h6 {
 ) {
   --btn-slide-base-bg: #1f3a0b;
   --btn-slide-hover-bg: #7bb042;
-  --btn-slide-hover-text: #ffffff;
+  --btn-slide-hover-text: #000000;
   --btn-slide-hover-border: #7bb042;
 }
 
@@ -293,7 +291,7 @@ h1, h2, h3, h4, h5, h6 {
 ) {
   --btn-slide-base-bg: #000000;
   --btn-slide-hover-bg: #7bb042;
-  --btn-slide-hover-text: #ffffff;
+  --btn-slide-hover-text: #000000;
   --btn-slide-hover-border: #7bb042;
 }
 

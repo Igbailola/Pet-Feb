@@ -126,6 +126,18 @@ async function VerificationDetailPage({ params }: { params: Promise<{ id: string
   const refCode = `PET-BSV-2026-${row.id.slice(0, 6).toUpperCase()}`;
   const docInfo = row.id_document_path.split("/").pop() || row.id_document_path;
 
+  let signedDocumentUrl: string | null = null;
+  if (row.id_document_path && !row.id_document_path.startsWith("verification/")) {
+    try {
+      const { data: signed } = await supabase.storage
+        .from("kyc-documents")
+        .createSignedUrl(row.id_document_path, 60);
+      signedDocumentUrl = signed?.signedUrl ?? null;
+    } catch {
+      signedDocumentUrl = null;
+    }
+  }
+
   const submittedDate = new Date(row.submitted_at).toLocaleDateString("en-NG", {
     day: "numeric",
     month: "short",
@@ -223,6 +235,18 @@ async function VerificationDetailPage({ params }: { params: Promise<{ id: string
           {detailField("ID Document Type", row.id_type)}
           {detailField("ID / NIN Number", row.id_number)}
           {detailField("Document Reference", <code className="text-[11px] px-2 py-0.5 rounded bg-[#F8F9FA] border border-[#E5E7EB] whitespace-normal break-all">{docInfo}</code>)}
+          {signedDocumentUrl &&
+            detailField(
+              "Private Document",
+              <a
+                href={signedDocumentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-semibold text-[#3F6B1A] underline hover:text-[#1F3A0B]"
+              >
+                Open Signed Document (60s expiry)
+              </a>
+            )}
         </div>
       </div>
 

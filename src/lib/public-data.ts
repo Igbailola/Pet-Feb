@@ -29,6 +29,17 @@ export function isSupabaseConfigured(): boolean {
   return true;
 }
 
+/**
+ * Hardcoded demo fallbacks are allowed only in non-production environments
+ * (local development) or when explicitly enabled via ALLOW_DEMO_FALLBACK=true.
+ * Production must never silently serve stale hardcoded content when the CMS
+ * is unavailable or returns an error.
+ */
+export function allowDemoFallback(): boolean {
+  if (process.env.ALLOW_DEMO_FALLBACK === "true") return true;
+  return process.env.NODE_ENV !== "production";
+}
+
 
 /**
  * Fetches a single published site content value by key, falling back to a default value.
@@ -74,7 +85,7 @@ export async function getPublishedProducts(): Promise<Product[]> {
         .eq("status", "published")
         .order("created_at", { ascending: false });
 
-      if (!error && products && products.length > 0) {
+      if (!error && Array.isArray(products)) {
         return products.map((p) => {
           const isShs = isShsCategory(p.category);
           const bundleId = isShs
@@ -96,11 +107,11 @@ export async function getPublishedProducts(): Promise<Product[]> {
         }) as Product[];
       }
     } catch {
-      // Supabase unavailable or DNS failed, fall through to default products
+      // Supabase unavailable or DNS failed
     }
   }
 
-  return DEFAULT_PRODUCTS;
+  return allowDemoFallback() ? DEFAULT_PRODUCTS : [];
 }
 
 /**
@@ -118,7 +129,8 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
         .eq("status", "published")
         .maybeSingle();
 
-      if (!error && product) {
+      if (!error) {
+        if (!product) return null;
         const isShs = isShsCategory(product.category);
         // Fetch attached published accessories
         const { data: links } = await supabase
@@ -186,9 +198,11 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
         } as Product;
       }
     } catch {
-      // Supabase unavailable or DNS failed, fall through to default products
+      // Supabase unavailable or DNS failed
     }
   }
+
+  if (!allowDemoFallback()) return null;
 
   const defaultMatch = DEFAULT_PRODUCTS.find((p) => p.slug === slug);
   if (!defaultMatch) return null;
@@ -305,7 +319,8 @@ const BLOG_SLUG_ALIASES: Record<string, string> = {
 
 /**
  * Retrieves all published blog posts, sorted newest first.
- * Ensures the 3 official Pet-Feb blog posts always use the complete word-for-word body.
+ * Supabase is authoritative when configured and reachable; DEFAULT_BLOG_POSTS
+ * is used only when Supabase is unconfigured or unavailable.
  */
 export async function getPublishedBlogPosts(): Promise<BlogPost[]> {
   if (isSupabaseConfigured()) {
@@ -317,56 +332,47 @@ export async function getPublishedBlogPosts(): Promise<BlogPost[]> {
         .eq("status", "published")
         .order("published_at", { ascending: false, nullsFirst: false });
 
-      if (!error && posts && posts.length > 0) {
-        const defaultBySlug = new Map(DEFAULT_BLOG_POSTS.map((p) => [p.slug, p]));
-        const merged = (posts as BlogPost[]).map((p) => {
-          const canonicalSlug = BLOG_SLUG_ALIASES[p.slug] || p.slug;
-          const official = defaultBySlug.get(canonicalSlug);
-          if (official) {
-            defaultBySlug.delete(canonicalSlug);
-            return official;
-          }
-          return p;
-        });
-        return [...Array.from(defaultBySlug.values()), ...merged];
+      if (!error && Array.isArray(posts)) {
+        return posts as BlogPost[];
       }
     } catch {
-      // Supabase unavailable, fall through
+      // Supabase unavailable
     }
   }
 
-  return DEFAULT_BLOG_POSTS;
+  return allowDemoFallback() ? DEFAULT_BLOG_POSTS : [];
 }
 
 /**
  * Retrieves a single published blog post by slug.
+ * Supabase is authoritative when configured and reachable so draft/archived
+ * posts are never exposed and admin edits take effect immediately.
  */
 export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
   const canonicalSlug = BLOG_SLUG_ALIASES[slug] || slug;
-  const defaultMatch = DEFAULT_BLOG_POSTS.find((p) => p.slug === canonicalSlug);
-  if (defaultMatch) {
-    return defaultMatch;
-  }
+  const candidateSlugs = canonicalSlug === slug ? [slug] : [slug, canonicalSlug];
 
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      const { data: post, error } = await supabase
+      const { data: posts, error } = await supabase
         .from("blog_posts")
         .select("*")
-        .eq("slug", slug)
+        .in("slug", candidateSlugs)
         .eq("status", "published")
-        .maybeSingle();
+        .limit(1);
 
-      if (!error && post) {
-        return post as BlogPost;
+      if (!error) {
+        return (posts?.[0] as BlogPost) ?? null;
       }
     } catch {
-      // Supabase unavailable, fall through
+      // Supabase unavailable
     }
   }
 
-  return null;
+  if (!allowDemoFallback()) return null;
+
+  return DEFAULT_BLOG_POSTS.find((p) => p.slug === canonicalSlug) ?? null;
 }
 
 /**
@@ -437,9 +443,9 @@ export async function getHeroModalProduct(): Promise<Product | null> {
         } as Product;
       }
     } catch {
-      // Supabase unavailable, fall through
+      // Supabase unavailable
     }
   }
 
-  return DEFAULT_PRODUCTS[0] || null;
+  return allowDemoFallback() ? DEFAULT_PRODUCTS[0] || null : null;
 }

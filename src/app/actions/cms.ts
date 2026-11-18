@@ -1,14 +1,12 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireStaff } from "@/lib/session";
+import { requireSectionAction } from "@/lib/require-section";
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity-log";
 
 async function guardCms() {
-  const user = await requireStaff();
-  if (!user.sections.includes("cms")) throw new Error("Forbidden: missing section cms");
-  return user;
+  return requireSectionAction("cms");
 }
 
 export type ActionResult = { success?: boolean; error?: string };

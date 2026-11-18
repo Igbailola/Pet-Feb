@@ -1,11 +1,15 @@
 import type { MetadataRoute } from "next";
-import { DEFAULT_PRODUCTS } from "@/lib/products-store";
-import { DEFAULT_BLOG_POSTS } from "@/lib/public-data";
+import { getPublishedProducts, getPublishedBlogPosts } from "@/lib/public-data";
 import { getAllProjects } from "@/lib/projects-data";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://petfeb.com";
   const now = new Date();
+
+  const [products, blogPosts] = await Promise.all([
+    getPublishedProducts(),
+    getPublishedBlogPosts(),
+  ]);
 
   // 1. Static Core Routes
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -89,8 +93,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  // 2. Product Detail Routes
-  const productRoutes: MetadataRoute.Sitemap = DEFAULT_PRODUCTS.map((prod) => ({
+  // 2. Product Detail Routes (live published catalogue)
+  const productRoutes: MetadataRoute.Sitemap = products.map((prod) => ({
     url: `${baseUrl}/shop/${prod.slug}`,
     lastModified: prod.updated_at ? new Date(prod.updated_at) : now,
     changeFrequency: "weekly",
@@ -105,19 +109,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  // 4. Blog Post Routes
-  const blogRoutes: MetadataRoute.Sitemap = DEFAULT_BLOG_POSTS.map((post) => ({
+  // 4. Blog Post Routes (live published articles)
+  const blogRoutes: MetadataRoute.Sitemap = blogPosts.map((post) => ({
     url: `${baseUrl}/blog/${post.slug}`,
     lastModified: post.updated_at ? new Date(post.updated_at) : now,
     changeFrequency: "monthly",
     priority: 0.6,
   }));
 
-  return [
+  const allEntries = [
     ...staticRoutes,
     ...productRoutes,
     ...projectRoutes,
     ...blogRoutes,
   ];
+  const seen = new Set<string>();
+  return allEntries.filter((entry) => {
+    if (seen.has(entry.url)) return false;
+    seen.add(entry.url);
+    return true;
+  });
 }
 

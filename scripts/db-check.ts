@@ -48,7 +48,12 @@ async function main() {
   // Stub Supabase auth schema + roles
   await db.exec(`
     create schema auth;
-    create table auth.users (id uuid primary key, email text);
+    create table auth.users (
+      id uuid primary key,
+      email text,
+      email_confirmed_at timestamptz,
+      raw_user_meta_data jsonb default '{}'::jsonb
+    );
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     create role anon; create role authenticated;
@@ -83,6 +88,15 @@ async function main() {
   // Apply migration 3: Activity log and product availability
   await db.exec(
     readFileSync(join(root, "supabase/migrations/20261006000003_activity_log_and_product_availability.sql"), "utf8"),
+  );
+  await db.exec(
+    readFileSync(join(root, "supabase/migrations/20261008000001_verification_submission_details.sql"), "utf8"),
+  );
+  await db.exec(
+    readFileSync(join(root, "supabase/migrations/20261113000001_product_compatibility_bundle.sql"), "utf8"),
+  );
+  await db.exec(
+    readFileSync(join(root, "supabase/migrations/20261118000001_customer_verification_and_kyc_storage.sql"), "utf8"),
   );
 
   await db.exec(`
@@ -208,8 +222,55 @@ async function main() {
   await as(U.ada, `insert into public.verification_submissions(user_id,id_document_path) values('${U.ada}','verification/b1/id-2.jpg')`);
   check("new submission sets profile status to pending",
     (await db.query<{ s: string }>(`select verification_status s from public.profiles where id='${U.ada}'`)).rows[0].s === "pending");
+  check("customer cannot insert duplicate submission while pending",
+    (await fails(U.ada, `insert into public.verification_submissions(user_id,id_document_path) values('${U.ada}','verification/b1/id-dup.jpg')`)).failed);
   check("customer cannot insert submission for someone else",
     (await fails(U.ada, `insert into public.verification_submissions(user_id,id_document_path) values('${U.tunde}','x')`)).failed);
+  check("verified customer cannot insert another submission",
+    (await fails(U.tunde, `insert into public.verification_submissions(user_id,id_document_path) values('${U.tunde}','verification/b2/id-dup.jpg')`)).failed);
+
+  // Trigger + Private KYC storage bucket checks
+  const newCustId = "00000000-0000-0000-0000-0000000000c9";
+  await db.query(
+    `insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+     values ($1, $2, null, '{"full_name":"Chidi Okeke","phone":"+2348011112222"}'::jsonb)`,
+    [newCustId, "chidi@demo.petfeb.test"]
+  );
+  check("unverified auth.users insert does not create profile yet",
+    (await db.query(`select 1 from public.profiles where id='${newCustId}'`)).rows.length === 0);
+  await db.query(`update auth.users set email_confirmed_at = now() where id = $1`, [newCustId]);
+  const chidiRows = (await db.query<{ is_staff: boolean; verification_status: string; full_name: string }>(
+    `select is_staff, verification_status, full_name from public.profiles where id = $1`,
+    [newCustId]
+  )).rows;
+  check("email confirmation trigger creates non-staff not_started profile",
+    chidiRows.length === 1 && chidiRows[0].is_staff === false && chidiRows[0].verification_status === "not_started" && chidiRows[0].full_name === "Chidi Okeke");
+  // Trigger safety on existing staff account
+  await db.query(`update auth.users set email_confirmed_at = now() where id = $1`, [U.products]);
+  const staffAfterTrigger = (await db.query<{ is_staff: boolean }>(
+    `select is_staff from public.profiles where id = $1`,
+    [U.products]
+  )).rows[0];
+  check("email confirmation trigger preserves existing staff privileges",
+    staffAfterTrigger.is_staff === true);
+
+  // Private kyc-documents bucket checks
+  const putKyc = (uid: string, path: string) =>
+    fails(uid, `insert into storage.objects(bucket_id,name) values('kyc-documents','${path}')`);
+  check("not_started customer can upload own KYC document",
+    !(await putKyc(newCustId, `${newCustId}/nin.pdf`)).failed);
+  check("pending customer cannot upload new KYC document",
+    (await putKyc(U.ada, `${U.ada}/nin2.pdf`)).failed);
+  check("customer cannot upload into another customer's KYC folder",
+    (await putKyc(newCustId, `${U.ada}/spoof.pdf`)).failed);
+  check("customer can read own KYC document",
+    (await as(newCustId, `select * from storage.objects where bucket_id='kyc-documents' and name='${newCustId}/nin.pdf'`)).length === 1);
+  check("other customer cannot read someone else's KYC document",
+    (await as(U.ada, `select * from storage.objects where bucket_id='kyc-documents' and name='${newCustId}/nin.pdf'`)).length === 0);
+  check("verifications staff can read customer KYC document",
+    (await as(U.all, `select * from storage.objects where bucket_id='kyc-documents' and name='${newCustId}/nin.pdf'`)).length === 1);
+  check("products-only staff cannot read customer KYC document",
+    (await as(U.products, `select * from storage.objects where bucket_id='kyc-documents' and name='${newCustId}/nin.pdf'`)).length === 0);
 
   // Constraints
   check("only one main image per product",

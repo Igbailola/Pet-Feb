@@ -177,13 +177,13 @@ export default async function BlogPostPage({ params }: PageProps) {
                     {/* Story Text */}
                     <div className="flex-1 flex flex-col gap-2 sm:gap-[16px]">
                       <div className="flex flex-col gap-0">
-                        <span className="text-[#577D2F] font-sans font-medium text-xs sm:text-[14px] py-1 sm:py-[10px]">
+                        <span className="text-[#3F6B1A] font-sans font-medium text-xs sm:text-[14px] py-1 sm:py-[10px]">
                           {story.category || "Renewable Energy"}
                         </span>
                         <h4 className="font-heading font-medium text-base sm:text-[20px] text-black leading-snug sm:leading-[1.3] tracking-[-0.1px]">
                           <Link
                             href={`/blog/${story.slug}`}
-                            className="hover:text-[#7BB042] transition"
+                            className="hover:text-[#3F6B1A] transition"
                           >
                             {story.title}
                           </Link>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, use } from "react";
+import { useState, useEffect, use } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -24,6 +24,10 @@ import {
 } from "lucide-react";
 import { formatNaira } from "@/lib/public-types";
 import { submitBuySmallVerificationAction } from "@/app/actions/verifications";
+import {
+  getCustomerProfileAction,
+  type CustomerProfile,
+} from "@/app/actions/customer-auth";
 import { ScrollReveal, ScrollScale } from "@/components/motion";
 import { trackEvent } from "@/lib/analytics";
 
@@ -99,6 +103,8 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
 
   // Application modal state
   const [showApplyModal, setShowApplyModal] = useState(false);
+  const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -109,6 +115,24 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const profile = await getCustomerProfileAction();
+      if (!active) return;
+      if (profile) {
+        setCustomerProfile(profile);
+        setFullName(profile.fullName || "");
+        setEmail(profile.email || "");
+        setPhone(profile.phone || "");
+      }
+      setCheckingAuth(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectedPkg = PACKAGES.find((p) => p.id === selectedPkgId) || PACKAGES[0];
   const installationFee = includeInstallation ? 120000 : 0;
@@ -1032,7 +1056,58 @@ export default function BuySmallPage({ searchParams }: BuySmallPageProps) {
               </button>
             </div>
 
-            {submittedRef ? (
+            {!checkingAuth && customerProfile?.verificationStatus !== "verified" ? (
+              <div className="p-6 sm:p-8 md:p-10 text-center space-y-6 overflow-y-auto min-h-0 flex-1">
+                <div className="w-16 h-16 rounded-full bg-[#FEF8E7] border border-[#FBE29A] text-[#8A5A00] mx-auto flex items-center justify-center shadow-xs">
+                  <Lock className="w-8 h-8" />
+                </div>
+
+                <div className="space-y-2">
+                  <span className="inline-block px-3 py-1 rounded-full bg-[#FDF0CC] text-[#8A5A00] text-xs font-heading font-bold uppercase tracking-wider">
+                    Buy Small Locked — Identity Verification Required
+                  </span>
+                  <h4 className="font-heading font-bold text-2xl sm:text-3xl text-gray-950">
+                    {!customerProfile
+                      ? "Sign In & Complete Identity Verification"
+                      : customerProfile.verificationStatus === "pending"
+                      ? "Your Identity Verification Is Under Review"
+                      : customerProfile.verificationStatus === "rejected"
+                      ? "Identity Verification Requires Resubmission"
+                      : "Complete Identity Verification (KYC) to Unlock Buy Small"}
+                  </h4>
+                  <p className="text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
+                    {!customerProfile
+                      ? "To apply for Buy Small installment financing, first create a customer account, verify your email address, and complete identity verification (KYC)."
+                      : customerProfile.verificationStatus === "pending"
+                      ? "Your KYC submission is currently being reviewed by authorized Pet-Feb staff. Buy Small purchasing will unlock automatically once your verification is approved."
+                      : customerProfile.verificationStatus === "rejected"
+                      ? "Your previous KYC submission was not approved. Please visit your Customer Account dashboard to review the feedback and resubmit."
+                      : "Your email is verified, but Buy Small financing remains locked until you submit your identity verification (KYC) in your Customer Account and receive approval."}
+                  </p>
+                </div>
+
+                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <Link
+                    href="/account?next=%2Fbuy-small"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 min-h-[48px] rounded-xl bg-[#7BB042] hover:bg-[#6A9E36] text-black text-sm font-bold font-heading transition"
+                  >
+                    <span>
+                      {!customerProfile
+                        ? "Go to Customer Account"
+                        : "Open KYC Dashboard"}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setShowApplyModal(false)}
+                    className="w-full sm:w-auto px-6 py-3.5 min-h-[48px] rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-semibold font-heading transition cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            ) : submittedRef ? (
               <div className="p-6 sm:p-8 md:p-10 text-center space-y-6 overflow-y-auto min-h-0 flex-1">
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#E8F3DA] text-[#7BB042] mx-auto flex items-center justify-center shadow-xs">
                   <CheckCircle2 className="w-9 h-9 sm:w-11 sm:h-11" />

@@ -19,7 +19,6 @@ import { useCart } from "@/lib/cart-context";
 import { formatNaira } from "@/lib/public-types";
 import { isShsCategory } from "@/lib/products-store";
 import { trackEvent } from "@/lib/analytics";
-import { getCustomerProfileAction } from "@/app/actions/customer-auth";
 
 interface CompatibleAccessoryItem {
   id: string;
@@ -112,27 +111,11 @@ export function AddToCartSection({
     }, 4000);
   };
 
-  const handleBuyNow = async () => {
+  const handleBuyNow = () => {
     if (!product.in_stock || isBuyingNow) return;
     setIsBuyingNow(true);
     executeAddToCart();
-
-    try {
-      const profile = await getCustomerProfileAction();
-      if (profile) {
-        try {
-          localStorage.setItem("petfeb_customer_profile", JSON.stringify(profile));
-        } catch {}
-        router.push("/checkout");
-        return;
-      }
-    } catch {}
-
-    router.push(
-      `/account?next=${encodeURIComponent("/checkout")}&buyNow=1&product=${encodeURIComponent(
-        product.slug
-      )}`
-    );
+    router.push("/checkout");
   };
 
   // Buy Small dynamic calculations

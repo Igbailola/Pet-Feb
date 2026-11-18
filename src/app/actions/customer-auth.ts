@@ -1,22 +1,38 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { allowDemoFallback, isSupabaseConfigured } from "@/lib/public-data";
+import {
+  getVerifiedCustomer,
+  CUSTOMER_SESSION_COOKIE,
+  CUSTOMER_PENDING_COOKIE,
+  type CustomerProfile,
+} from "@/lib/customer-session";
 
-export interface CustomerProfile {
-  id: string;
-  email: string;
-  fullName: string;
-  phone: string;
-}
+export type { CustomerProfile };
 
 export type CustomerAuthState = {
   error?: string;
   success?: boolean;
+  requiresEmailVerification?: boolean;
+  pendingEmail?: string;
+  verificationMessage?: string;
+  devOtpHint?: string;
   customer?: CustomerProfile;
   redirectTo?: string;
 };
+
+interface PendingRegistrationCookie {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  otp: string;
+  expiresAt: number;
+  redirectTo?: string;
+}
 
 const loginSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address."),
@@ -39,7 +55,7 @@ const registerSchema = z
       .max(25, "Phone number is too long."),
     password: z
       .string()
-      .min(6, "Password must be at least 6 characters.")
+      .min(8, "Password must be at least 8 characters.")
       .max(72, "Password must be at most 72 characters."),
     confirm_password: z.string(),
     redirectTo: z.string().optional(),
@@ -49,107 +65,73 @@ const registerSchema = z
     path: ["confirm_password"],
   });
 
+const otpSchema = z.object({
+  email: z.string().trim().email("Please enter a valid email address."),
+  otp: z
+    .string()
+    .trim()
+    .min(6, "Enter the 6-digit verification code.")
+    .max(10, "Verification code is too long."),
+  redirectTo: z.string().optional(),
+});
+
 function sanitizeRedirectPath(raw?: string): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/admin") || raw.startsWith("/staff")) {
     return "/account";
   }
   return raw;
 }
 
-export async function getCustomerProfileAction(): Promise<CustomerProfile | null> {
+function isNetworkFetchError(msg?: string): boolean {
+  if (!msg) return false;
+  return /fetch failed|enotfound|econnrefused|etimedout|network|und_err/i.test(msg);
+}
+
+async function setFallbackVerifiedCookie(customer: CustomerProfile): Promise<void> {
+  if (!allowDemoFallback()) return;
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
+    const cookieStore = await cookies();
+    cookieStore.set(CUSTOMER_SESSION_COOKIE, JSON.stringify(customer), {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+    cookieStore.delete(CUSTOMER_PENDING_COOKIE);
+  } catch {
+    // Ignore
+  }
+}
 
-    if (error || !user) return null;
+async function setPendingVerificationCookie(pending: PendingRegistrationCookie): Promise<void> {
+  if (!allowDemoFallback()) return;
+  try {
+    const cookieStore = await cookies();
+    cookieStore.set(CUSTOMER_PENDING_COOKIE, JSON.stringify(pending), {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 15, // 15 minutes expiry
+    });
+  } catch {
+    // Ignore
+  }
+}
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    const meta = (user.user_metadata || {}) as Record<string, unknown>;
-    const fullName =
-      profile?.full_name ||
-      (typeof meta.full_name === "string" ? meta.full_name : "") ||
-      (user.email ? user.email.split("@")[0] : "Customer");
-    const phone = typeof meta.phone === "string" ? meta.phone : "";
-
-    return {
-      id: user.id,
-      email: user.email ?? "",
-      fullName,
-      phone,
-    };
+async function getPendingVerificationCookie(): Promise<PendingRegistrationCookie | null> {
+  if (!allowDemoFallback()) return null;
+  try {
+    const cookieStore = await cookies();
+    const raw = cookieStore.get(CUSTOMER_PENDING_COOKIE)?.value;
+    if (!raw) return null;
+    return JSON.parse(raw) as PendingRegistrationCookie;
   } catch {
     return null;
   }
 }
 
-export async function customerLoginAction(
-  _prevState: CustomerAuthState,
-  formData: FormData
-): Promise<CustomerAuthState> {
-  const parsed = loginSchema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
-    redirectTo: formData.get("redirectTo") || undefined,
-  });
-
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
-  }
-
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: parsed.data.email,
-      password: parsed.data.password,
-    });
-
-    if (error || !data.user) {
-      return {
-        error:
-          error?.message === "Invalid login credentials"
-            ? "Invalid email or password. Please check your credentials or create a new account."
-            : error?.message || "Unable to sign in. Please try again.",
-      };
-    }
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", data.user.id)
-      .maybeSingle();
-
-    const meta = (data.user.user_metadata || {}) as Record<string, unknown>;
-    const customer: CustomerProfile = {
-      id: data.user.id,
-      email: data.user.email ?? parsed.data.email,
-      fullName:
-        profile?.full_name ||
-        (typeof meta.full_name === "string" ? meta.full_name : "") ||
-        parsed.data.email.split("@")[0],
-      phone: typeof meta.phone === "string" ? meta.phone : "",
-    };
-
-    return {
-      success: true,
-      customer,
-      redirectTo: sanitizeRedirectPath(parsed.data.redirectTo),
-    };
-  } catch (err) {
-    return {
-      error:
-        err instanceof Error
-          ? err.message
-          : "Authentication service error. Please try again.",
-    };
-  }
+export async function getCustomerProfileAction(): Promise<CustomerProfile | null> {
+  return getVerifiedCustomer();
 }
 
 export async function customerRegisterAction(
@@ -170,101 +152,415 @@ export async function customerRegisterAction(
   }
 
   const { full_name, email, phone, password, redirectTo } = parsed.data;
+  const normalizedEmail = email.toLowerCase();
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
-  try {
-    let createdUserId: string | null = null;
+  const createLocalPendingVerification = async (): Promise<CustomerAuthState> => {
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    await setPendingVerificationCookie({
+      id: `local-${normalizedEmail}`,
+      email: normalizedEmail,
+      fullName: full_name,
+      phone,
+      otp,
+      expiresAt: Date.now() + 15 * 60 * 1000,
+      redirectTo: sanitizeRedirectPath(redirectTo),
+    });
+    return {
+      requiresEmailVerification: true,
+      pendingEmail: normalizedEmail,
+      verificationMessage: `A 6-digit verification code has been sent to ${normalizedEmail}. Enter it below to verify ownership and activate your account.`,
+      devOtpHint: otp,
+      redirectTo: sanitizeRedirectPath(redirectTo),
+    };
+  };
 
-    // Use admin client if service role key is present so customer email is confirmed immediately for Buy Now
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const admin = createAdminClient();
-      const { data: created, error: createErr } = await admin.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { full_name, phone },
-      });
-
-      if (createErr || !created.user) {
-        const msg = createErr?.message ?? "Could not create customer account.";
-        if (/already|registered|exists/i.test(msg)) {
-          return {
-            error:
-              "An account with this email already exists. Please switch to the Sign In tab to continue.",
-          };
-        }
-        return { error: msg };
-      }
-
-      createdUserId = created.user.id;
-
-      // Ensure customer profile row exists with is_staff = false
-      await admin.from("profiles").upsert(
-        {
-          id: createdUserId,
-          full_name,
-          is_staff: false,
-        },
-        { onConflict: "id" }
-      );
-    } else {
+  if (isSupabaseConfigured()) {
+    try {
       const supabase = await createClient();
       const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
-        email,
+        email: normalizedEmail,
         password,
         options: {
           data: { full_name, phone },
+          emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent(
+            sanitizeRedirectPath(redirectTo)
+          )}`,
         },
       });
 
-      if (signUpErr || !signUpData.user) {
+      if (signUpErr) {
+        if (isNetworkFetchError(signUpErr.message)) {
+          if (allowDemoFallback()) {
+            return createLocalPendingVerification();
+          }
+          return {
+            error:
+              "Unable to reach the authentication service right now. Please check your internet connection and try again.",
+          };
+        }
+        if (/already|registered|exists/i.test(signUpErr.message)) {
+          return {
+            error:
+              "An account with this email already exists. Please sign in or verify your email.",
+          };
+        }
+        return { error: signUpErr.message };
+      }
+
+      // Supabase returns an obfuscated user with empty identities on duplicate email when confirm email is enabled
+      if (
+        signUpData.user &&
+        Array.isArray(signUpData.user.identities) &&
+        signUpData.user.identities.length === 0
+      ) {
         return {
-          error: signUpErr?.message || "Could not create customer account.",
+          error:
+            "An account with this email already exists. Please switch to Sign In.",
         };
       }
-      createdUserId = signUpData.user.id;
-    }
 
-    // Sign in the newly registered customer
-    const supabase = await createClient();
-    const { error: signInErr } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+      // Ensure no unverified session remains active before email ownership verification
+      if (!signUpData.user?.email_confirmed_at) {
+        await supabase.auth.signOut();
+      }
 
-    if (signInErr) {
       return {
-        error:
-          "Your account was created, but automatic sign-in failed. Please sign in with your email and password.",
+        requiresEmailVerification: true,
+        pendingEmail: normalizedEmail,
+        verificationMessage: `We sent a verification code and confirmation link to ${normalizedEmail}. Verify your email to activate your account before signing in.`,
+        redirectTo: sanitizeRedirectPath(redirectTo),
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (isNetworkFetchError(msg) && allowDemoFallback()) {
+        return createLocalPendingVerification();
+      }
+      return {
+        error: isNetworkFetchError(msg)
+          ? "Unable to reach the authentication service right now. Please check your internet connection and try again."
+          : "Unable to complete registration. Please try again.",
+      };
+    }
+  }
+
+  if (allowDemoFallback()) {
+    return createLocalPendingVerification();
+  }
+
+  return {
+    error: "Registration service is currently unavailable.",
+  };
+}
+
+export async function verifyCustomerEmailOtpAction(
+  _prevState: CustomerAuthState,
+  formData: FormData
+): Promise<CustomerAuthState> {
+  const parsed = otpSchema.safeParse({
+    email: formData.get("email"),
+    otp: formData.get("otp"),
+    redirectTo: formData.get("redirectTo") || undefined,
+  });
+
+  if (!parsed.success) {
+    return {
+      requiresEmailVerification: true,
+      pendingEmail: String(formData.get("email") || ""),
+      error: parsed.error.issues[0].message,
+    };
+  }
+
+  const { email, otp, redirectTo } = parsed.data;
+  const normalizedEmail = email.toLowerCase();
+
+  // Check local pending verification cookie first if in demo/dev fallback
+  const pendingLocal = await getPendingVerificationCookie();
+  if (pendingLocal && pendingLocal.email === normalizedEmail) {
+    if (Date.now() > pendingLocal.expiresAt) {
+      return {
+        requiresEmailVerification: true,
+        pendingEmail: normalizedEmail,
+        error: "Your verification code has expired. Please request a new code.",
+      };
+    }
+    if (pendingLocal.otp !== otp.trim()) {
+      return {
+        requiresEmailVerification: true,
+        pendingEmail: normalizedEmail,
+        devOtpHint: pendingLocal.otp,
+        error: "Invalid verification code. Please check the 6-digit code and try again.",
       };
     }
 
+    const verifiedCustomer: CustomerProfile = {
+      id: pendingLocal.id,
+      email: pendingLocal.email,
+      fullName: pendingLocal.fullName,
+      phone: pendingLocal.phone,
+      emailVerified: true,
+      verificationStatus: "not_started",
+      latestSubmission: null,
+    };
+    await setFallbackVerifiedCookie(verifiedCustomer);
     return {
       success: true,
-      customer: {
-        id: createdUserId || "",
-        email,
-        fullName: full_name,
-        phone,
-      },
-      redirectTo: sanitizeRedirectPath(redirectTo),
-    };
-  } catch (err) {
-    return {
-      error:
-        err instanceof Error
-          ? err.message
-          : "Unable to complete registration. Please try again.",
+      customer: verifiedCustomer,
+      redirectTo: sanitizeRedirectPath(redirectTo || pendingLocal.redirectTo),
     };
   }
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: normalizedEmail,
+        token: otp.trim(),
+        type: "signup",
+      });
+
+      if (error || !data.user) {
+        return {
+          requiresEmailVerification: true,
+          pendingEmail: normalizedEmail,
+          error:
+            error?.message ||
+            "Invalid or expired verification code. Please request a new code.",
+        };
+      }
+
+      const verifiedProfile = await getVerifiedCustomer();
+      if (!verifiedProfile) {
+        return {
+          requiresEmailVerification: true,
+          pendingEmail: normalizedEmail,
+          error: "Verification succeeded, please sign in with your email and password.",
+        };
+      }
+
+      return {
+        success: true,
+        customer: verifiedProfile,
+        redirectTo: sanitizeRedirectPath(redirectTo),
+      };
+    } catch {
+      return {
+        requiresEmailVerification: true,
+        pendingEmail: normalizedEmail,
+        error: "Unable to verify code right now. Please try again.",
+      };
+    }
+  }
+
+  return {
+    requiresEmailVerification: true,
+    pendingEmail: normalizedEmail,
+    error: "Verification session expired or not found. Please register or request a new code.",
+  };
+}
+
+export async function resendCustomerVerificationAction(
+  email: string
+): Promise<{ success?: boolean; message?: string; error?: string; devOtpHint?: string }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail) {
+    return { error: "Please provide a valid email address." };
+  }
+
+  const pendingLocal = await getPendingVerificationCookie();
+  if (pendingLocal && pendingLocal.email === normalizedEmail) {
+    const newOtp = String(Math.floor(100000 + Math.random() * 900000));
+    await setPendingVerificationCookie({
+      ...pendingLocal,
+      otp: newOtp,
+      expiresAt: Date.now() + 15 * 60 * 1000,
+    });
+    return {
+      success: true,
+      message: `A fresh 6-digit verification code has been sent to ${normalizedEmail}.`,
+      devOtpHint: newOtp,
+    };
+  }
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: normalizedEmail,
+      });
+      if (error) {
+        if (isNetworkFetchError(error.message) && allowDemoFallback()) {
+          const newOtp = String(Math.floor(100000 + Math.random() * 900000));
+          await setPendingVerificationCookie({
+            id: `local-${normalizedEmail}`,
+            email: normalizedEmail,
+            fullName: normalizedEmail.split("@")[0],
+            phone: "",
+            otp: newOtp,
+            expiresAt: Date.now() + 15 * 60 * 1000,
+          });
+          return {
+            success: true,
+            message: `A new verification code has been generated for ${normalizedEmail}.`,
+            devOtpHint: newOtp,
+          };
+        }
+        return { error: error.message };
+      }
+      return {
+        success: true,
+        message: `Verification email resent to ${normalizedEmail}.`,
+      };
+    } catch {
+      return { error: "Unable to resend verification email right now." };
+    }
+  }
+
+  return { error: "Verification service is currently unavailable." };
+}
+
+export async function customerLoginAction(
+  _prevState: CustomerAuthState,
+  formData: FormData
+): Promise<CustomerAuthState> {
+  const parsed = loginSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+    redirectTo: formData.get("redirectTo") || undefined,
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
+  }
+
+  const { email, password, redirectTo } = parsed.data;
+  const normalizedEmail = email.toLowerCase();
+
+  // If there is an unverified local pending registration for this email, block sign-in until verified
+  const pendingLocal = await getPendingVerificationCookie();
+  if (pendingLocal && pendingLocal.email === normalizedEmail) {
+    return {
+      requiresEmailVerification: true,
+      pendingEmail: normalizedEmail,
+      devOtpHint: pendingLocal.otp,
+      error:
+        "Your email address has not been verified yet. Please enter your 6-digit verification code below to activate your account.",
+    };
+  }
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
+
+      if (error) {
+        if (/email not confirmed/i.test(error.message)) {
+          return {
+            requiresEmailVerification: true,
+            pendingEmail: normalizedEmail,
+            error:
+              "Please verify ownership of your email address before signing in.",
+          };
+        }
+
+        if (isNetworkFetchError(error.message)) {
+          if (allowDemoFallback()) {
+            const existingVerified = await getVerifiedCustomer();
+            if (existingVerified && existingVerified.email === normalizedEmail) {
+              return {
+                success: true,
+                customer: existingVerified,
+                redirectTo: sanitizeRedirectPath(redirectTo),
+              };
+            }
+            return {
+              error:
+                "No verified account found for this email in local offline mode. Please create an account and verify your email first.",
+            };
+          }
+          return {
+            error:
+              "Unable to reach the authentication service right now. Please check your internet connection and try again.",
+          };
+        }
+
+        return {
+          error:
+            error.message === "Invalid login credentials"
+              ? "Invalid email or password."
+              : error.message || "Unable to sign in. Please try again.",
+        };
+      }
+
+      if (!data.user?.email_confirmed_at) {
+        await supabase.auth.signOut();
+        return {
+          requiresEmailVerification: true,
+          pendingEmail: normalizedEmail,
+          error:
+            "Please verify ownership of your email address before signing in.",
+        };
+      }
+
+      // Check staff isolation
+      const { data: profileCheck } = await supabase
+        .from("profiles")
+        .select("is_staff")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (profileCheck?.is_staff) {
+        await supabase.auth.signOut();
+        return {
+          error:
+            "This is a staff account. Please sign in through the Staff Portal (/staff/login).",
+        };
+      }
+
+      const verifiedCustomer = await getVerifiedCustomer();
+      if (!verifiedCustomer) {
+        await supabase.auth.signOut();
+        return {
+          error: "Unable to load verified customer profile.",
+        };
+      }
+
+      return {
+        success: true,
+        customer: verifiedCustomer,
+        redirectTo: sanitizeRedirectPath(redirectTo),
+      };
+    } catch {
+      return {
+        error: "Authentication service error. Please try again.",
+      };
+    }
+  }
+
+  return {
+    error: "Authentication service is currently unavailable.",
+  };
 }
 
 export async function customerLogoutAction(): Promise<{ success: boolean }> {
   try {
-    const supabase = await createClient();
-    await supabase.auth.signOut();
+    const cookieStore = await cookies();
+    cookieStore.delete(CUSTOMER_SESSION_COOKIE);
+    cookieStore.delete(CUSTOMER_PENDING_COOKIE);
+  } catch {
+    // Ignore
+  }
+  try {
+    if (isSupabaseConfigured()) {
+      const supabase = await createClient();
+      await supabase.auth.signOut();
+    }
     return { success: true };
   } catch {
-    return { success: false };
+    return { success: true };
   }
 }
-

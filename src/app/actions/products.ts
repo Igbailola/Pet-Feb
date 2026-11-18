@@ -1,18 +1,14 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireStaff } from "@/lib/session";
+import { requireSectionAction } from "@/lib/require-section";
 import { revalidatePath } from "next/cache";
 import { productSchema, accessorySchema, productImageSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
 import { isShsCategory } from "@/lib/products-store";
 
 async function guardSection(section: "products" | "blog" | "testimonials" | "cms") {
-  const user = await requireStaff();
-  if (!user.sections.includes(section)) {
-    throw new Error(`Forbidden: missing section "${section}"`);
-  }
-  return user;
+  return requireSectionAction(section);
 }
 
 export type ActionResult = { success?: boolean; error?: string; id?: string };

@@ -1,15 +1,13 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireStaff } from "@/lib/session";
+import { requireSectionAction } from "@/lib/require-section";
 import { revalidatePath } from "next/cache";
 import { blogPostSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
 
 async function guardBlog() {
-  const user = await requireStaff();
-  if (!user.sections.includes("blog")) throw new Error("Forbidden: missing section blog");
-  return user;
+  return requireSectionAction("blog");
 }
 
 export type ActionResult = { success?: boolean; error?: string };

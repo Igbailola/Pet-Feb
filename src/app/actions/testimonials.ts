@@ -1,15 +1,13 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireStaff } from "@/lib/session";
+import { requireSectionAction } from "@/lib/require-section";
 import { revalidatePath } from "next/cache";
 import { testimonialSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
 
 async function guardTestimonials() {
-  const user = await requireStaff();
-  if (!user.sections.includes("testimonials")) throw new Error("Forbidden: missing section testimonials");
-  return user;
+  return requireSectionAction("testimonials");
 }
 
 export type ActionResult = { success?: boolean; error?: string };
