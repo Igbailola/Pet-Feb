@@ -293,20 +293,20 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
                       onClick={() => handleSelectCategory(cat)}
                       className={`px-3.5 py-2.5 min-h-[44px] rounded-[10px] text-xs sm:text-sm font-heading transition flex items-center justify-between gap-2 text-left cursor-pointer border ${
                         isSelected
-                          ? "bg-[#7BB042] text-black font-bold border-[#7BB042] shadow-xs"
+                          ? "bg-[#47701E] text-white font-bold border-[#47701E] shadow-xs"
                           : "bg-[#FBF9F8] hover:bg-[#F4F9EC] text-[#333333] hover:text-black font-medium border-[#EBEBEB]"
                       }`}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         {isSelected && (
-                          <Check className="w-4 h-4 text-black shrink-0 stroke-[2.5]" />
+                          <Check className="w-4 h-4 text-white shrink-0 stroke-[2.5]" />
                         )}
                         <span className="truncate">{cat}</span>
                       </span>
                       <span
                         className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
                           isSelected
-                            ? "bg-black/15 text-black"
+                            ? "bg-white/20 text-white"
                             : "bg-[#E8F3DA] text-[#3F6B1A]"
                         }`}
                       >
@@ -386,7 +386,7 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[10px] bg-[#7BB042] text-black text-sm font-heading font-bold hover:bg-[#6A9E36] transition cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[10px] bg-[#47701E] text-white text-sm font-heading font-bold hover:bg-[#3B5E18] transition cursor-pointer"
             >
               Show All Products
             </button>

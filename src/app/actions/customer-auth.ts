@@ -1,9 +1,20 @@
 "use server";
 
+import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { allowDemoFallback, isSupabaseConfigured } from "@/lib/public-data";
+import {
+  DEV_EMAIL_BYPASS_COOKIE,
+  DEV_EMAIL_BYPASS_MAX_USER_AGE_MS,
+  DEV_EMAIL_BYPASS_TTL_MS,
+  isDevEmailVerificationBypassEnabled,
+  signDevBypassToken,
+  verifyDevBypassToken,
+  type DevEmailBypassPayload,
+} from "@/lib/dev-email-bypass";
 import {
   getVerifiedCustomer,
   CUSTOMER_SESSION_COOKIE,
@@ -20,6 +31,8 @@ export type CustomerAuthState = {
   pendingEmail?: string;
   verificationMessage?: string;
   devOtpHint?: string;
+  devBypassEligible?: boolean;
+  bypassVerified?: boolean;
   customer?: CustomerProfile;
   redirectTo?: string;
 };
@@ -85,6 +98,45 @@ function sanitizeRedirectPath(raw?: string): string {
 function isNetworkFetchError(msg?: string): boolean {
   if (!msg) return false;
   return /fetch failed|enotfound|econnrefused|etimedout|network|und_err/i.test(msg);
+}
+
+async function setDevBypassContextCookie(payload: DevEmailBypassPayload): Promise<boolean> {
+  if (!isDevEmailVerificationBypassEnabled()) return false;
+  const token = signDevBypassToken(payload);
+  if (!token) return false;
+  try {
+    const cookieStore = await cookies();
+    cookieStore.set(DEV_EMAIL_BYPASS_COOKIE, token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: false,
+      path: "/",
+      maxAge: Math.floor(DEV_EMAIL_BYPASS_TTL_MS / 1000),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function readDevBypassContextCookie(): Promise<DevEmailBypassPayload | null> {
+  if (!isDevEmailVerificationBypassEnabled()) return null;
+  try {
+    const cookieStore = await cookies();
+    const raw = cookieStore.get(DEV_EMAIL_BYPASS_COOKIE)?.value;
+    return verifyDevBypassToken(raw);
+  } catch {
+    return null;
+  }
+}
+
+async function clearDevBypassContextCookie(): Promise<void> {
+  try {
+    const cookieStore = await cookies();
+    cookieStore.delete(DEV_EMAIL_BYPASS_COOKIE);
+  } catch {
+    // Ignore
+  }
 }
 
 async function setFallbackVerifiedCookie(customer: CustomerProfile): Promise<void> {
@@ -153,6 +205,7 @@ export async function customerRegisterAction(
 
   const { full_name, email, phone, password, redirectTo } = parsed.data;
   const normalizedEmail = email.toLowerCase();
+  const safeRedirect = sanitizeRedirectPath(redirectTo);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
   const createLocalPendingVerification = async (): Promise<CustomerAuthState> => {
@@ -164,14 +217,14 @@ export async function customerRegisterAction(
       phone,
       otp,
       expiresAt: Date.now() + 15 * 60 * 1000,
-      redirectTo: sanitizeRedirectPath(redirectTo),
+      redirectTo: safeRedirect,
     });
     return {
       requiresEmailVerification: true,
       pendingEmail: normalizedEmail,
       verificationMessage: `A 6-digit verification code has been sent to ${normalizedEmail}. Enter it below to verify ownership and activate your account.`,
       devOtpHint: otp,
-      redirectTo: sanitizeRedirectPath(redirectTo),
+      redirectTo: safeRedirect,
     };
   };
 
@@ -183,9 +236,7 @@ export async function customerRegisterAction(
         password,
         options: {
           data: { full_name, phone },
-          emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent(
-            sanitizeRedirectPath(redirectTo)
-          )}`,
+          emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent(safeRedirect)}`,
         },
       });
 
@@ -225,11 +276,31 @@ export async function customerRegisterAction(
         await supabase.auth.signOut();
       }
 
+      let devBypassEligible = false;
+      if (
+        isDevEmailVerificationBypassEnabled() &&
+        signUpData.user?.id &&
+        !signUpData.user.email_confirmed_at
+      ) {
+        const now = Date.now();
+        devBypassEligible = await setDevBypassContextCookie({
+          uid: signUpData.user.id,
+          email: normalizedEmail,
+          iat: now,
+          exp: now + DEV_EMAIL_BYPASS_TTL_MS,
+          nonce: crypto.randomBytes(16).toString("hex"),
+          redirectTo: safeRedirect,
+        });
+      } else {
+        await clearDevBypassContextCookie();
+      }
+
       return {
         requiresEmailVerification: true,
         pendingEmail: normalizedEmail,
         verificationMessage: `We sent a verification code and confirmation link to ${normalizedEmail}. Verify your email to activate your account before signing in.`,
-        redirectTo: sanitizeRedirectPath(redirectTo),
+        devBypassEligible,
+        redirectTo: safeRedirect,
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
@@ -251,6 +322,156 @@ export async function customerRegisterAction(
   return {
     error: "Registration service is currently unavailable.",
   };
+}
+
+/**
+ * Local development-only email verification bypass.
+ * Confirms ONLY the newly registered customer account bound in the signed httpOnly context cookie.
+ * Unconditionally disabled in production (NODE_ENV === "production") or when flag !== "true".
+ * Leaves Buy Small KYC status untouched ('not_started').
+ */
+export async function devBypassCustomerEmailVerificationAction(
+  _prevState: CustomerAuthState,
+  formData: FormData
+): Promise<CustomerAuthState> {
+  if (!isDevEmailVerificationBypassEnabled()) {
+    await clearDevBypassContextCookie();
+    return {
+      error: "Development email verification bypass is disabled.",
+    };
+  }
+
+  const ctx = await readDevBypassContextCookie();
+  if (!ctx) {
+    await clearDevBypassContextCookie();
+    return {
+      requiresEmailVerification: true,
+      error:
+        "No eligible newly registered test account was found in this session. Please register a new account first.",
+    };
+  }
+
+  // Reject any attempt to supply a different userId or email outside the bound session cookie
+  const suppliedUserId = String(
+    formData.get("userId") || formData.get("uid") || ""
+  ).trim();
+  if (suppliedUserId && suppliedUserId !== ctx.uid) {
+    return {
+      requiresEmailVerification: true,
+      pendingEmail: ctx.email,
+      devBypassEligible: true,
+      error:
+        "Development verification can only confirm the newly registered account from your current session.",
+    };
+  }
+
+  const submittedEmail = String(formData.get("email") || "")
+    .trim()
+    .toLowerCase();
+  if (submittedEmail && submittedEmail !== ctx.email) {
+    return {
+      requiresEmailVerification: true,
+      pendingEmail: ctx.email,
+      devBypassEligible: true,
+      error:
+        "Development verification can only confirm the newly registered account from your current session.",
+    };
+  }
+
+  const requestedRedirect = sanitizeRedirectPath(
+    String(formData.get("redirectTo") || "") || ctx.redirectTo
+  );
+
+  try {
+    const adminClient = createAdminClient();
+    const { data: userRes, error: getUserErr } =
+      await adminClient.auth.admin.getUserById(ctx.uid);
+
+    if (getUserErr || !userRes?.user) {
+      await clearDevBypassContextCookie();
+      return {
+        requiresEmailVerification: true,
+        error: "Unable to locate the pending test registration. Please register again.",
+      };
+    }
+
+    const authUser = userRes.user;
+    if ((authUser.email || "").trim().toLowerCase() !== ctx.email) {
+      await clearDevBypassContextCookie();
+      return {
+        requiresEmailVerification: true,
+        error: "Registration context mismatch. Please register again.",
+      };
+    }
+
+    if (authUser.email_confirmed_at) {
+      await clearDevBypassContextCookie();
+      return {
+        requiresEmailVerification: true,
+        error: "This account email is already confirmed. Please sign in directly.",
+      };
+    }
+
+    const createdAtMs = Date.parse(authUser.created_at);
+    if (
+      !Number.isFinite(createdAtMs) ||
+      Date.now() - createdAtMs > DEV_EMAIL_BYPASS_MAX_USER_AGE_MS
+    ) {
+      await clearDevBypassContextCookie();
+      return {
+        requiresEmailVerification: true,
+        error:
+          "This test registration window has expired. Please create a fresh test account.",
+      };
+    }
+
+    // Ensure bypass can never touch staff profiles
+    const { data: profileCheck } = await adminClient
+      .from("profiles")
+      .select("is_staff")
+      .eq("id", ctx.uid)
+      .maybeSingle();
+
+    if (profileCheck?.is_staff) {
+      await clearDevBypassContextCookie();
+      return {
+        error: "Staff accounts cannot use the customer email verification bypass.",
+      };
+    }
+
+    const { error: confirmErr } = await adminClient.auth.admin.updateUserById(
+      ctx.uid,
+      { email_confirm: true }
+    );
+
+    if (confirmErr) {
+      return {
+        requiresEmailVerification: true,
+        pendingEmail: ctx.email,
+        devBypassEligible: true,
+        error: "Unable to confirm test account email right now.",
+      };
+    }
+
+    // Single-use token cleanup
+    await clearDevBypassContextCookie();
+
+    return {
+      success: true,
+      bypassVerified: true,
+      pendingEmail: ctx.email,
+      verificationMessage:
+        "Test account email verified for local development. Sign in below with your password to continue.",
+      redirectTo: requestedRedirect,
+    };
+  } catch {
+    return {
+      requiresEmailVerification: true,
+      pendingEmail: ctx.email,
+      devBypassEligible: true,
+      error: "Unable to confirm test account email right now.",
+    };
+  }
 }
 
 export async function verifyCustomerEmailOtpAction(
@@ -303,6 +524,7 @@ export async function verifyCustomerEmailOtpAction(
       latestSubmission: null,
     };
     await setFallbackVerifiedCookie(verifiedCustomer);
+    await clearDevBypassContextCookie();
     return {
       success: true,
       customer: verifiedCustomer,
@@ -328,6 +550,8 @@ export async function verifyCustomerEmailOtpAction(
             "Invalid or expired verification code. Please request a new code.",
         };
       }
+
+      await clearDevBypassContextCookie();
 
       const verifiedProfile = await getVerifiedCustomer();
       if (!verifiedProfile) {
@@ -551,6 +775,7 @@ export async function customerLogoutAction(): Promise<{ success: boolean }> {
     const cookieStore = await cookies();
     cookieStore.delete(CUSTOMER_SESSION_COOKIE);
     cookieStore.delete(CUSTOMER_PENDING_COOKIE);
+    cookieStore.delete(DEV_EMAIL_BYPASS_COOKIE);
   } catch {
     // Ignore
   }

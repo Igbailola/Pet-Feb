@@ -33,7 +33,7 @@ export function BlogPostInteraction({
       {/* ── Author & Share Row ─────────────────────────────────────────── */}
       <div className="flex items-center justify-between gap-3 flex-wrap pt-4 border-t border-gray-200">
         <div className="flex items-center gap-[12px]">
-          <div className="w-[32px] h-[32px] rounded-full bg-[#7BB042] flex items-center justify-center text-black font-heading font-bold text-xs shrink-0 overflow-hidden shadow-xs">
+          <div className="w-[32px] h-[32px] rounded-full bg-[#47701E] flex items-center justify-center text-white font-heading font-bold text-xs shrink-0 overflow-hidden shadow-xs">
             PF
           </div>
           <span className="font-heading font-medium text-[16px] text-black">

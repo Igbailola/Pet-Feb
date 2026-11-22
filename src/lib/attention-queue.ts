@@ -30,22 +30,23 @@ export async function getAttentionQueue(user: SessionUser): Promise<AttentionTas
     try {
       const { data: verifs } = await supabase
         .from("verification_submissions")
-        .select("id, submitted_at, profiles(full_name, email)")
+        .select("id, submitted_at, profiles:user_id(full_name)")
         .eq("decision", "pending")
         .order("submitted_at", { ascending: true })
         .limit(10);
 
       for (const v of verifs ?? []) {
         const prof = Array.isArray(v.profiles) ? v.profiles[0] : v.profiles;
-        const clientName = prof?.full_name || prof?.email || "Client";
+        const refCode = `PET-BSV-2026-${v.id.slice(0, 6).toUpperCase()}`;
+        const clientName = prof?.full_name?.trim() || `Applicant ${refCode}`;
         tasks.push({
           id: `verif-pending-${v.id}`,
           type: "verification_pending",
           title: `Verification: ${clientName}`,
           tag: "Pending Review",
           tagColor: "amber",
-          description: `Identity verification submission for ${clientName} awaiting review for Buy Small eligibility.`,
-          href: "/admin/verifications",
+          description: `Identity verification ${refCode} awaiting review for Buy Small eligibility.`,
+          href: `/admin/verifications/${v.id}`,
           actionLabel: "Review",
         });
       }

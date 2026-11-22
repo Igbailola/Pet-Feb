@@ -23,9 +23,8 @@ export default async function OtherUpdatesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Other Updates: Projects & Training Details"
-        description="Publish solar installations, engineering showcase projects, and technical training cohort details directly to the website."
-        breadcrumbs={[{ label: "Other updates" }]}
+        title="Projects & Training"
+        description="Publish solar installations, showcase projects, and technical training cohort details."
       />
       <OtherUpdatesEditor existingItems={existingItems} />
     </div>

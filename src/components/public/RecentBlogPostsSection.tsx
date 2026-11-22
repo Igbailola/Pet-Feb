@@ -138,7 +138,7 @@ export function RecentBlogPostsSection({
                   </p>
                   <Link
                     href={`/blog/${post.slug}`}
-                    className="bg-[#7BB042] text-[#F2F7EC] font-heading font-bold text-sm sm:text-[18px] rounded-[12px] py-2.5 sm:p-[16px] px-4 text-center w-full sm:w-auto self-start hover:bg-[#6a9938] transition"
+                    className="bg-[#47701E] text-white font-heading font-bold text-sm sm:text-[18px] rounded-[12px] py-2.5 sm:p-[16px] px-4 text-center w-full sm:w-auto self-start hover:bg-[#3B5E18] transition"
                   >
                     Read More
                   </Link>

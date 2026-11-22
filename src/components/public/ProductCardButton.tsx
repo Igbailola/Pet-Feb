@@ -16,7 +16,7 @@ export interface ProductCardButtonProps {
 /**
  * Reusable Product Card Action Button with green-to-white sliding background hover animation.
  *
- * - Default: Solid Pet-Feb green background (#7BB042) with white label/icons.
+ * - Default: Solid Pet-Feb green background (#47701E) with white label/icons.
  * - Hover: Green panel slides out to the right while white panel slides in from the left (same direction wipe).
  * - Label & icons remain 100% stationary and smoothly transition to deep forest green (#1F3A0B).
  * - Bi-directional smooth reverse on pointer exit.
@@ -31,7 +31,7 @@ export function ProductCardButton({
   disabled = false,
   type = "button",
 }: ProductCardButtonProps) {
-  const combinedClasses = `product-card-btn-slide inline-flex items-center justify-center cursor-pointer select-none ${className}`;
+  const combinedClasses = `product-card-btn-slide text-white inline-flex items-center justify-center cursor-pointer select-none ${className}`;
 
   if (href && !disabled) {
     return (

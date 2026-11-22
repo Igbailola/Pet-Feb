@@ -82,7 +82,7 @@ export default async function HomePage() {
               <div className="absolute left-1/2 -translate-x-1/2 bottom-6 sm:bottom-14 lg:bottom-20 flex gap-3 sm:gap-4 z-10 w-full justify-center px-4">
                 <Link
                   href="/shop"
-                  className="group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 sm:py-[18px] rounded-[14px] sm:rounded-[16px] text-[15px] sm:text-lg font-bold font-heading bg-[#7BB042] text-[#F2F7EC] hover:bg-[#6AA035] transition-all shadow-md shrink-0"
+                  className="group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 sm:py-[18px] rounded-[14px] sm:rounded-[16px] text-[15px] sm:text-lg font-bold font-heading bg-[#47701E] text-white hover:bg-[#3B5E18] transition-all shadow-md shrink-0"
                 >
                   <span>View Shop</span>
                   <ShoppingBag className="w-4 h-4 sm:w-[17px] sm:h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />

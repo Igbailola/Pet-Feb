@@ -233,7 +233,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                   <div className="pt-3 border-t border-gray-100 flex items-center justify-end">
                     <Link
                       href={`/projects/${item.slug}`}
-                      className="px-4 py-2 rounded-lg text-xs font-bold bg-[#7BB042] text-white hover:bg-[#6AA035] transition inline-flex items-center gap-1.5 shrink-0"
+                      className="px-4 py-2 rounded-lg text-xs font-bold bg-[#47701E] text-white hover:bg-[#3B5E18] active:bg-[#2F4B13] transition inline-flex items-center gap-1.5 shrink-0"
                     >
                       <span>View Project</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -259,7 +259,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
           <Link
             href="/installation"
-            className="w-full sm:w-auto px-7 py-3.5 rounded-[12px] text-sm sm:text-base font-heading font-bold bg-[#7BB042] text-white hover:bg-[#6aa035] transition shadow-sm inline-flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-7 py-3.5 rounded-[12px] text-sm sm:text-base font-heading font-bold bg-[#47701E] text-white hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-sm inline-flex items-center justify-center gap-2"
           >
             <span>Request Installation</span>
             <ArrowRight className="w-4 h-4" />

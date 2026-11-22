@@ -1,6 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import type { AdminSection } from "@/lib/rbac";
+import {
+  ADMIN_SECTIONS,
+  BUY_SMALL_PERMISSIONS,
+  type AdminSection,
+  type StaffPermission,
+} from "@/lib/rbac";
 
 export type SessionUser = {
   id: string;
@@ -8,11 +13,12 @@ export type SessionUser = {
   fullName: string | null;
   isStaff: boolean;
   sections: AdminSection[];
+  permissions: StaffPermission[];
 };
 
 /**
- * Server-side: get the signed-in staff user and their admin sections.
- * Returns null if not authenticated.
+ * Server-side: get the signed-in staff user, admin sections, and granular permissions.
+ * Returns null if not authenticated or not staff.
  */
 export async function getSessionUser(): Promise<SessionUser | null> {
   const supabase = await createClient();
@@ -29,8 +35,24 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
   if (!profile?.is_staff) return null;
 
-  const { data: sectionRows } = await supabase.rpc("my_sections");
+  const [{ data: sectionRows }, { data: permissionRows, error: permErr }] =
+    await Promise.all([
+      supabase.rpc("my_sections"),
+      supabase.rpc("my_permissions"),
+    ]);
+
   const sections = (sectionRows as AdminSection[]) ?? [];
+  const isSuperAdmin = sections.length === ADMIN_SECTIONS.length;
+
+  let permissions: StaffPermission[] = [];
+  if (!permErr && Array.isArray(permissionRows)) {
+    permissions = permissionRows.filter((p): p is StaffPermission =>
+      (BUY_SMALL_PERMISSIONS as readonly string[]).includes(String(p))
+    );
+  } else if (isSuperAdmin) {
+    // Graceful pre-migration fallback ONLY for full 6-section Super Admin
+    permissions = [...BUY_SMALL_PERMISSIONS];
+  }
 
   return {
     id: user.id,
@@ -38,6 +60,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     fullName: profile.full_name,
     isStaff: true,
     sections,
+    permissions,
   };
 }
 

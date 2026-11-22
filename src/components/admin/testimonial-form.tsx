@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useRef, useState, useEffect } from "react";
+import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createTestimonial, updateTestimonial, uploadTestimonialPhoto, type ActionResult } from "@/app/actions/testimonials";
-import { PageHeader, SubmitButton, FormField, useUnsavedChanges } from "./ui";
+import { PageHeader, FormField, useUnsavedChanges } from "./ui";
 import { useToast } from "./toast";
 import { Select } from "@/components/ui/select";
 import { Upload, ArrowLeft, CheckCircle2 } from "lucide-react";
@@ -27,15 +27,9 @@ export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) 
   useUnsavedChanges(isDirty);
 
   const action = isEdit ? updateTestimonial : createTestimonial;
-  const [state, formAction, pending] = useActionState<ActionResult, FormData>(action, {});
-  const [statusVal, setStatusVal] = useState<"published" | "hidden">(testimonial?.status === "published" ? "published" : "hidden");
-  const [photoUrl, setPhotoUrl] = useState(testimonial?.photo_url ?? "");
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (state.success) {
+  const [, formAction, pending] = useActionState<ActionResult, FormData>(async (prev, fd) => {
+    const result = await action(prev, fd);
+    if (result.success) {
       showToast(isEdit ? "Testimonial updated successfully" : "Testimonial created successfully", "success");
       setIsDirty(false);
       if (!isEdit) {
@@ -43,10 +37,16 @@ export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) 
       } else {
         router.refresh();
       }
-    } else if (state.error) {
-      showToast(state.error, "error");
+    } else if (result.error) {
+      showToast(result.error, "error");
     }
-  }, [state, isEdit, router, showToast]);
+    return result;
+  }, {});
+  const [statusVal, setStatusVal] = useState<"published" | "hidden">(testimonial?.status === "published" ? "published" : "hidden");
+  const [photoUrl, setPhotoUrl] = useState(testimonial?.photo_url ?? "");
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<string | null>(null);
 
   const handlePhotoUpload = async () => {
     const file = fileRef.current?.files?.[0];
@@ -89,7 +89,7 @@ export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) 
         }
       />
 
-      <div className="bg-white rounded-xl border border-[#D9D9D9] p-5 sm:p-7 mb-6 shadow-sm">
+      <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6 mb-6">
         <form
           action={formAction}
           onChange={() => setIsDirty(true)}
@@ -141,7 +141,7 @@ export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) 
               type="submit"
               onClick={() => setStatusVal("published")}
               disabled={pending}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#7BB042] text-white hover:bg-[#6A9E36] transition shadow-xs cursor-pointer disabled:opacity-50"
+              className="no-btn-slide inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition cursor-pointer disabled:opacity-50"
             >
               <CheckCircle2 size={16} />
               <span>{isEdit ? "Publish Changes" : "Publish Testimonial"}</span>
@@ -165,7 +165,7 @@ export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) 
       </div>
 
       {/* Photo upload */}
-      <div className="bg-white rounded-xl border border-[#D9D9D9] p-5 sm:p-7 shadow-sm">
+      <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6">
         <h2 className="text-lg font-bold text-black mb-1" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
           Author Photo (Optional)
         </h2>

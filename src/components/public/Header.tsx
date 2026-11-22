@@ -3,7 +3,7 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ShoppingCart, ArrowRight, User } from "lucide-react";
+import { Menu, X, ShoppingCart, ArrowRight, User, LayoutDashboard } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 
 interface NavItem {
@@ -23,7 +23,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function Header() {
+export function Header({ isStaff = false }: { isStaff?: boolean }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const { itemCount, isHydrated } = useCart();
@@ -121,8 +121,20 @@ export function Header() {
             })}
           </nav>
 
-          {/* ── Right Action Area: Account + Cart Icon + Get a Quote Primary CTA ── */}
+          {/* ── Right Action Area: Admin (Staff Only) + Account + Cart Icon + Get a Quote Primary CTA ── */}
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            {isStaff && (
+              <Link
+                href="/admin"
+                className="no-btn-slide w-11 h-11 xl:w-auto xl:h-11 xl:px-3.5 rounded-full xl:rounded-[12px] bg-[#E8F3DA] hover:bg-[#D5EAC0] border border-[#C3E49E] text-[#1F3A0B] font-heading font-bold text-xs flex items-center justify-center xl:gap-1.5 transition shadow-2xs shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BB042]"
+                aria-label="Admin Dashboard"
+                title="Open Admin Dashboard"
+              >
+                <LayoutDashboard className="w-4 h-4 shrink-0" />
+                <span className="hidden xl:inline">Admin</span>
+              </Link>
+            )}
+
             {/* Customer Account Access */}
             <Link
               href="/account"
@@ -156,7 +168,7 @@ export function Header() {
             {/* Primary Navigation CTA: Get a Quote */}
             <Link
               href="/installation"
-              className="min-w-[136px] xl:min-w-[148px] h-[46px] xl:h-[48px] px-4 inline-flex items-center justify-center rounded-[12px] bg-[#7BB042] text-white font-heading font-bold text-xs xl:text-sm hover:bg-[#6EA138] transition-colors shadow-xs shrink-0 focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:ring-offset-2"
+              className="min-w-[136px] xl:min-w-[148px] h-[46px] xl:h-[48px] px-4 inline-flex items-center justify-center rounded-[12px] bg-[#47701E] text-white font-heading font-bold text-xs xl:text-sm hover:bg-[#3B5E18] active:bg-[#2F4B13] transition-colors shadow-xs shrink-0 focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:ring-offset-2"
             >
               Get a Quote
             </Link>
@@ -164,6 +176,17 @@ export function Header() {
 
           {/* ── Mobile and Tablet Controls (<1024px) ── */}
           <div className="flex lg:hidden items-center gap-2">
+            {isStaff && (
+              <Link
+                href="/admin"
+                className="no-btn-slide w-10 h-10 rounded-full bg-[#E8F3DA] border border-[#C3E49E] hover:border-[#7BB042] transition-all duration-200 flex items-center justify-center text-[#1F3A0B] shadow-2xs focus:outline-none shrink-0 cursor-pointer"
+                aria-label="Admin Dashboard"
+                title="Open Admin Dashboard"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+              </Link>
+            )}
+
             {/* Mobile Customer Account Shortcut */}
             <Link
               href="/account"
@@ -236,8 +259,18 @@ export function Header() {
               })}
             </nav>
 
-            {/* Prominent Mobile CTA: Customer Account + Get a Quote */}
+            {/* Prominent Mobile CTA: Admin Dashboard (Staff Only) + Customer Account + Get a Quote */}
             <div className="pt-2 border-t border-gray-100 space-y-2">
+              {isStaff && (
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="no-btn-slide w-full inline-flex items-center justify-center gap-2 min-h-[46px] rounded-[12px] bg-[#E8F3DA] border border-[#C3E49E] text-[#1F3A0B] font-heading font-bold text-sm sm:text-base hover:bg-[#D5EAC0] transition text-center"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  <span>Admin Dashboard</span>
+                </Link>
+              )}
               <Link
                 href="/account"
                 onClick={() => setMobileMenuOpen(false)}
@@ -249,7 +282,7 @@ export function Header() {
               <Link
                 href="/installation"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full inline-flex items-center justify-center gap-2 min-h-[50px] rounded-[12px] bg-[#7BB042] text-white font-heading font-bold text-sm sm:text-base hover:bg-[#6EA138] transition shadow-xs text-center"
+                className="w-full inline-flex items-center justify-center gap-2 min-h-[50px] rounded-[12px] bg-[#47701E] text-white font-heading font-bold text-sm sm:text-base hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-xs text-center"
               >
                 <span>Get a Quote</span>
                 <ArrowRight className="w-4 h-4" />

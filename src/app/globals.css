@@ -116,10 +116,16 @@ h1, h2, h3, h4, h5, h6 {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background-color: #7bb042;
-  border: 1.5px solid #7bb042;
+  background-color: #47701e;
+  color: #ffffff;
+  border: 1.5px solid #47701e;
   transition: box-shadow 0.4s cubic-bezier(0.25, 1, 0.5, 1),
               border-color 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.product-card-btn-slide:hover,
+.product-card-btn-slide:focus-visible {
+  color: #1f3a0b;
 }
 
 .product-card-btn-slide::before {
@@ -129,7 +135,7 @@ h1, h2, h3, h4, h5, h6 {
   left: 0;
   width: 200%;
   height: 100%;
-  background: linear-gradient(to right, #ffffff 50%, #7bb042 50%);
+  background: linear-gradient(to right, #ffffff 50%, #47701e 50%);
   transform: translateX(-50%);
   transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
   z-index: 1;
@@ -150,7 +156,7 @@ h1, h2, h3, h4, h5, h6 {
   justify-content: center;
   gap: 0.5rem;
   width: 100%;
-  color: #000000;
+  color: #ffffff;
   transition: color 0.4s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
@@ -232,9 +238,9 @@ h1, h2, h3, h4, h5, h6 {
   .bg-transparent
 ) {
   --btn-slide-base-bg: transparent;
-  --btn-slide-hover-bg: #7bb042;
-  --btn-slide-hover-text: #000000;
-  --btn-slide-hover-border: #7bb042;
+  --btn-slide-hover-bg: #47701e;
+  --btn-slide-hover-text: #ffffff;
+  --btn-slide-hover-border: #47701e;
 }
 
 /* 2. Petfeb Brand Green Buttons -> Slide to White (#ffffff) with Deep Forest Green (#1f3a0b) Text (matches .product-card-btn-slide) */
@@ -243,6 +249,8 @@ h1, h2, h3, h4, h5, h6 {
   button[class*="rounded"]:not(:disabled):not(.product-card-btn-slide):not([role="switch"]):not(nav *):not([role="menuitem"]):not(:has(img)):not(:has(video)):not(:has(h1, h2, h3, h4)):not(.h-\[120px\]):not(.no-btn-slide),
   a[class*="rounded"][class*="bg-"]:not(.product-card-btn-slide):not(nav *):not([role="menuitem"]):not(:has(img)):not(:has(video)):not(:has(h1, h2, h3, h4)):not(.no-btn-slide)
 ):is(
+  [class*="bg-[#47701E]"],
+  [class*="bg-[#47701e]"],
   [class*="bg-[#7BB042]"],
   [class*="bg-[#7bb042]"],
   [class*="bg-[#6AA035]"],
@@ -250,13 +258,13 @@ h1, h2, h3, h4, h5, h6 {
   [class*="bg-[#6EA138]"],
   [class*="bg-[#6ea138]"]
 ) {
-  --btn-slide-base-bg: #7bb042;
+  --btn-slide-base-bg: #47701e;
   --btn-slide-hover-bg: #ffffff;
   --btn-slide-hover-text: #1f3a0b;
-  --btn-slide-hover-border: #7bb042;
+  --btn-slide-hover-border: #47701e;
 }
 
-/* 3. Deep Forest Green Buttons -> Slide to Petfeb Green (#7bb042) with White Text */
+/* 3. Deep Forest Green Buttons -> Slide to Petfeb Green (#47701e) with White Text */
 :is(
   .btn-slide,
   button[class*="rounded"]:not(:disabled):not(.product-card-btn-slide):not([role="switch"]):not(nav *):not([role="menuitem"]):not(:has(img)):not(:has(video)):not(:has(h1, h2, h3, h4)):not(.h-\[120px\]):not(.no-btn-slide),
@@ -270,12 +278,12 @@ h1, h2, h3, h4, h5, h6 {
   .bg-emerald-800
 ) {
   --btn-slide-base-bg: #1f3a0b;
-  --btn-slide-hover-bg: #7bb042;
-  --btn-slide-hover-text: #000000;
-  --btn-slide-hover-border: #7bb042;
+  --btn-slide-hover-bg: #47701e;
+  --btn-slide-hover-text: #ffffff;
+  --btn-slide-hover-border: #47701e;
 }
 
-/* 4. Black & Dark Charcoal Buttons -> Slide to Petfeb Green (#7bb042) with White Text */
+/* 4. Black & Dark Charcoal Buttons -> Slide to Petfeb Green (#47701e) with White Text */
 :is(
   .btn-slide,
   button[class*="rounded"]:not(:disabled):not(.product-card-btn-slide):not([role="switch"]):not(nav *):not([role="menuitem"]):not(:has(img)):not(:has(video)):not(:has(h1, h2, h3, h4)):not(.h-\[120px\]):not(.no-btn-slide),
@@ -290,9 +298,9 @@ h1, h2, h3, h4, h5, h6 {
   .bg-gray-950
 ) {
   --btn-slide-base-bg: #000000;
-  --btn-slide-hover-bg: #7bb042;
-  --btn-slide-hover-text: #000000;
-  --btn-slide-hover-border: #7bb042;
+  --btn-slide-hover-bg: #47701e;
+  --btn-slide-hover-text: #ffffff;
+  --btn-slide-hover-border: #47701e;
 }
 
 /* 5. Translucent Glass / Dark-Hero Outline Buttons -> Slide to White (#ffffff) with Deep Forest Green (#1f3a0b) Text */

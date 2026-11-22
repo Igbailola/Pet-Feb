@@ -367,7 +367,7 @@ function TrackOrderContent() {
                 onClick={() => setActiveTab("order")}
                 className={`flex-1 sm:flex-initial px-6 sm:px-[43px] py-[12px] rounded-[8px] inline-flex items-center justify-center gap-[8px] font-heading text-[14px] leading-[20px] transition cursor-pointer ${
                   activeTab === "order"
-                    ? "bg-[#7BB042] text-white font-semibold shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
+                    ? "bg-[#47701E] text-white font-semibold shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
                     : "text-[#344A1C] font-medium hover:bg-white/40"
                 }`}
               >
@@ -380,7 +380,7 @@ function TrackOrderContent() {
                 onClick={() => setActiveTab("buysmall")}
                 className={`flex-1 sm:flex-initial px-6 sm:px-[44px] py-[12px] rounded-[8px] inline-flex items-center justify-center gap-[8px] font-heading text-[14px] leading-[20px] transition cursor-pointer ${
                   activeTab === "buysmall"
-                    ? "bg-[#7BB042] text-white font-semibold shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
+                    ? "bg-[#47701E] text-white font-semibold shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
                     : "text-[#344A1C] font-medium hover:bg-white/40"
                 }`}
               >

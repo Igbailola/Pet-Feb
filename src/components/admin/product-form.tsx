@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useRef, useEffect } from "react";
+import { useActionState, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -12,11 +12,9 @@ import {
   attachAccessory,
   detachAccessory,
   createAccessory,
-  updateAccessory,
-  deleteAccessory,
   type ActionResult,
 } from "@/app/actions/products";
-import { PageHeader, SubmitButton, FormField, DeleteButton, useUnsavedChanges } from "./ui";
+import { PageHeader, FormField, useUnsavedChanges } from "./ui";
 import { useToast } from "./toast";
 import { Select } from "@/components/ui/select";
 import { DEFAULT_ACCESSORIES, isShsCategory } from "@/lib/products-store";
@@ -61,9 +59,57 @@ export function ProductForm({
   const [isDirty, setIsDirty] = useState(false);
   useUnsavedChanges(isDirty);
 
+  // Image upload previews & staged files (declared before useActionState callbacks)
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [stagedFiles, setStagedFiles] = useState<File[]>([]);
+  const makeMainRef = useRef<HTMLInputElement>(null);
+
   const action = isEdit ? updateProduct : createProduct;
-  const [state, formAction, pending] = useActionState<ActionResult, FormData>(action, {});
-  const [imgState, imgAction, imgPending] = useActionState<ActionResult, FormData>(addProductImage, {});
+  const [, formAction, pending] = useActionState<ActionResult, FormData>(async (prev, fd) => {
+    const result = await action(prev, fd);
+    if (result.success) {
+      showToast(isEdit ? "Product updated successfully" : "Product created successfully", "success");
+      setIsDirty(false);
+      if (!isEdit) {
+        if (result.id && stagedFiles.length > 0) {
+          const imgFd = new FormData();
+          stagedFiles.forEach((f) => imgFd.append("files", f));
+          imgFd.append("product_id", result.id);
+          imgFd.append("alt_text", "");
+          imgFd.append("sort_order", "0");
+          if (makeMainRef.current?.checked) imgFd.append("is_main", "true");
+          const res = await addProductImage({}, imgFd);
+          if (res.error) {
+            showToast(`Product created, but image upload failed: ${res.error}`, "error");
+          } else {
+            showToast(
+              `${stagedFiles.length} product image${stagedFiles.length > 1 ? "s" : ""} uploaded`,
+              "success"
+            );
+          }
+        }
+        router.push("/admin/products");
+      } else {
+        router.refresh();
+      }
+    } else if (result.error) {
+      showToast(result.error, "error");
+    }
+    return result;
+  }, {});
+  const [, imgAction, imgPending] = useActionState<ActionResult, FormData>(async (prev, fd) => {
+    const result = await addProductImage(prev, fd);
+    if (result.success) {
+      showToast("Product image(s) uploaded successfully", "success");
+      setPreviews([]);
+      if (fileRef.current) fileRef.current.value = "";
+      router.refresh();
+    } else if (result.error) {
+      showToast(result.error, "error");
+    }
+    return result;
+  }, {});
   const [attached, setAttached] = useState<string[]>(attachedIds);
 
   // Merge DB accessories with DEFAULT_ACCESSORIES so admin always has full catalogue options
@@ -103,58 +149,6 @@ export function ProductForm({
   const [accImagePreview, setAccImagePreview] = useState<string | null>(null);
   const [isSavingAcc, setIsSavingAcc] = useState(false);
   const accFileRef = useRef<HTMLInputElement>(null);
-
-  // Image upload previews
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [previews, setPreviews] = useState<string[]>([]);
-  // Files staged before the product exists (create mode); uploaded right after creation
-  const [stagedFiles, setStagedFiles] = useState<File[]>([]);
-  const makeMainRef = useRef<HTMLInputElement>(null);
-
-  // Trigger toasts on action state change
-  useEffect(() => {
-    if (state.success) {
-      showToast(isEdit ? "Product updated successfully" : "Product created successfully", "success");
-      setIsDirty(false);
-      if (!isEdit) {
-        (async () => {
-          if (state.id && stagedFiles.length > 0) {
-            const fd = new FormData();
-            stagedFiles.forEach((f) => fd.append("files", f));
-            fd.append("product_id", state.id);
-            fd.append("alt_text", "");
-            fd.append("sort_order", "0");
-            if (makeMainRef.current?.checked) fd.append("is_main", "true");
-            const res = await addProductImage({}, fd);
-            if (res.error) {
-              showToast(`Product created, but image upload failed: ${res.error}`, "error");
-            } else {
-              showToast(
-                `${stagedFiles.length} product image${stagedFiles.length > 1 ? "s" : ""} uploaded`,
-                "success"
-              );
-            }
-          }
-          router.push("/admin/products");
-        })();
-      } else {
-        router.refresh();
-      }
-    } else if (state.error) {
-      showToast(state.error, "error");
-    }
-  }, [state, isEdit, router, showToast, stagedFiles]);
-
-  useEffect(() => {
-    if (imgState.success) {
-      showToast("Product image(s) uploaded successfully", "success");
-      setPreviews([]);
-      if (fileRef.current) fileRef.current.value = "";
-      router.refresh();
-    } else if (imgState.error) {
-      showToast(imgState.error, "error");
-    }
-  }, [imgState, router, showToast]);
 
   const handleFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith("image/"));
@@ -255,7 +249,7 @@ export function ProductForm({
       />
 
       {/* Main product form */}
-      <div className="bg-white rounded-xl border border-[#D9D9D9] p-5 sm:p-7 mb-6 shadow-sm">
+      <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6 mb-6">
         <form
           id="product-form"
           action={formAction}
@@ -443,7 +437,7 @@ export function ProductForm({
               type="submit"
               onClick={() => setStatusVal("published")}
               disabled={pending}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#7BB042] text-white hover:bg-[#6A9E36] transition shadow-xs cursor-pointer disabled:opacity-50"
+              className="no-btn-slide inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition cursor-pointer disabled:opacity-50"
             >
               <CheckCircle2 size={16} />
               <span>{isEdit ? "Publish Product Changes" : "Publish Product"}</span>
@@ -468,7 +462,7 @@ export function ProductForm({
 
       {/* Images section (edit mode only) */}
       {/* Images section */}
-      <div className="bg-white rounded-xl border border-[#D9D9D9] p-5 sm:p-7 mb-6 shadow-sm">
+      <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-lg font-bold text-black" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
@@ -555,7 +549,7 @@ export function ProductForm({
 
       {/* Accessories section (edit mode only) */}
       {isEdit && (
-        <div className="bg-white rounded-xl border border-[#D9D9D9] p-5 sm:p-7 shadow-sm">
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-[#F2F2F2]">
             <div>
               <h2 className="text-lg font-bold text-black" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
@@ -570,7 +564,7 @@ export function ProductForm({
               <button
                 type="button"
                 onClick={() => setShowAddAccModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#7BB042] text-white hover:bg-[#6A9E36] transition shadow-2xs cursor-pointer"
+                className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition cursor-pointer"
               >
                 <Plus size={14} /> Add Accessory
               </button>
@@ -711,7 +705,7 @@ export function ProductForm({
                       setIsSavingAcc(false);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-bold bg-[#7BB042] text-white hover:bg-[#6A9E36] transition disabled:opacity-50"
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition disabled:opacity-50"
                 >
                   {isSavingAcc ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
                   <span>Save & Attach Accessory</span>

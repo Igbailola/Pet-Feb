@@ -273,7 +273,7 @@ export default function SupportPage() {
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-4">
                 <a
                   href="#faqs"
-                  className="bg-[#7BB042] text-white font-heading font-bold text-[14px] sm:text-[18px] px-5 sm:px-7 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center justify-center gap-2"
+                  className="bg-[#47701E] text-white font-heading font-bold text-[14px] sm:text-[18px] px-5 sm:px-7 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-md inline-flex items-center justify-center gap-2"
                 >
                   <span>Browse FAQs</span>
                   <ArrowRight className="w-4 h-4" />
@@ -480,7 +480,7 @@ export default function SupportPage() {
             </div>
             <Link
               href="/contact"
-              className="w-full sm:w-auto justify-center bg-[#7BB042] text-white font-heading font-bold text-sm sm:text-base px-6 sm:px-8 py-3.5 sm:py-4 rounded-[14px] sm:rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center gap-2 shrink-0"
+              className="w-full sm:w-auto justify-center bg-[#47701E] text-white font-heading font-bold text-sm sm:text-base px-6 sm:px-8 py-3.5 sm:py-4 rounded-[14px] sm:rounded-[16px] hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-md inline-flex items-center gap-2 shrink-0"
             >
               <span>Book Site Assessment</span>
               <ArrowRight className="w-4 h-4" />

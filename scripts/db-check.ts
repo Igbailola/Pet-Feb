@@ -56,9 +56,9 @@ async function main() {
     );
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    create role anon; create role authenticated;
-    grant usage on schema auth to anon, authenticated;
-    grant execute on function auth.uid() to anon, authenticated;
+    create role anon; create role authenticated; create role service_role bypassrls;
+    grant usage on schema auth to anon, authenticated, service_role;
+    grant execute on function auth.uid() to anon, authenticated, service_role;
   `);
 
   const migration1 = readFileSync(
@@ -98,13 +98,15 @@ async function main() {
   await db.exec(
     readFileSync(join(root, "supabase/migrations/20261118000001_customer_verification_and_kyc_storage.sql"), "utf8"),
   );
-
-  await db.exec(`
-    grant usage on schema public to anon, authenticated;
-    grant select on all tables in schema public to anon, authenticated;
-    grant insert, update, delete on all tables in schema public to authenticated;
-    grant execute on all functions in schema public to anon, authenticated;
-  `);
+  await db.exec(
+    readFileSync(join(root, "supabase/migrations/20261121000001_least_privilege_grants_and_hardening.sql"), "utf8"),
+  );
+  await db.exec(
+    readFileSync(join(root, "supabase/migrations/20261122000001_buy_small_agreements_payments_and_rbac.sql"), "utf8"),
+  );
+  await db.exec(
+    readFileSync(join(root, "supabase/migrations/20261122000002_kyc_document_detection_and_authenticity.sql"), "utf8"),
+  );
   console.log("Migrations applied.");
 
   for (const u of DEMO_USERS) {
@@ -140,11 +142,12 @@ async function main() {
     (await as(null, "select * from public.accessories")).length === 2);
   check("anon cannot see draft product images",
     (await as(null, "select * from public.product_images")).length === 3);
-  check("anon cannot read profiles", (await as(null, "select * from public.profiles")).length === 0);
+  check("anon cannot read profiles",
+    (await fails(null, "select * from public.profiles")).failed);
   check("anon cannot read verification submissions",
-    (await as(null, "select * from public.verification_submissions")).length === 0);
+    (await fails(null, "select * from public.verification_submissions")).failed);
   check("anon cannot read staff_sections",
-    (await as(null, "select * from public.staff_sections")).length === 0);
+    (await fails(null, "select * from public.staff_sections")).failed);
   check("anon cannot insert product",
     (await fails(null, `insert into public.products(slug,name,price,category) values('x','x',1,'x')`)).failed);
 
@@ -323,7 +326,7 @@ async function main() {
 
   // Anon sees nothing
   check("anon sees 0 activity log entries",
-    (await as(null, `select * from public.activity_logs`)).length === 0);
+    (await fails(null, `select * from public.activity_logs`)).failed);
 
   // Customer sees nothing
   check("customer sees 0 activity log entries",
@@ -346,15 +349,157 @@ async function main() {
 
   // Nobody can edit entries
   check("products staff cannot edit activity log",
-    (await as(U.products, `update public.activity_logs set action='tampered' returning id`)).length === 0);
+    (await fails(U.products, `update public.activity_logs set action='tampered' returning id`)).failed);
   check("all-sections staff cannot edit activity log",
-    (await as(U.all, `update public.activity_logs set action='tampered' returning id`)).length === 0);
+    (await fails(U.all, `update public.activity_logs set action='tampered' returning id`)).failed);
 
   // Nobody can delete entries
   check("products staff cannot delete activity log",
-    (await as(U.products, `delete from public.activity_logs returning id`)).length === 0);
+    (await fails(U.products, `delete from public.activity_logs returning id`)).failed);
   check("all-sections staff cannot delete activity log",
-    (await as(U.all, `delete from public.activity_logs returning id`)).length === 0);
+    (await fails(U.all, `delete from public.activity_logs returning id`)).failed);
+
+  // ── Buy Small applications, agreements, payments & RBAC ────
+  const U_sam = "00000000-0000-0000-0000-0000000000b4";
+  check("unverified customer cannot insert buy_small_application",
+    (await fails(U_sam, `insert into public.buy_small_applications(
+      application_ref,user_id,product_name,product_price,total_plan_amount,
+      deposit_percent,deposit_amount,financed_balance,repayment_frequency,
+      installment_count,installment_amount,installation_address,installation_state
+    ) values('PET-BSA-DENY','${U_sam}','Kit',450000,450000,40,180000,270000,'monthly',6,45000,'Addr','Rivers')`)).failed);
+
+  const bsAppRows = await as<{ id: string }>(U.tunde, `insert into public.buy_small_applications(
+    application_ref,user_id,product_name,product_price,total_plan_amount,
+    deposit_percent,deposit_amount,financed_balance,repayment_frequency,
+    installment_count,installment_amount,installation_address,installation_state
+  ) values('PET-BSA-OK','${U.tunde}','Kit',450000,450000,40,180000,270000,'monthly',6,45000,'Plot 5','Rivers') returning id`);
+  check("verified customer can insert own buy_small_application", bsAppRows.length === 1);
+  const bsAppId = bsAppRows[0].id;
+
+  check("verified customer cannot submit buy_small_application for someone else",
+    (await fails(U.tunde, `insert into public.buy_small_applications(
+      application_ref,user_id,product_name,product_price,total_plan_amount,
+      deposit_percent,deposit_amount,financed_balance,repayment_frequency,
+      installment_count,installment_amount,installation_address,installation_state
+    ) values('PET-BSA-SPOOF','${U.ada}','Kit',450000,450000,40,180000,270000,'monthly',6,45000,'Plot 5','Rivers')`)).failed);
+
+  check("customer cannot view another customer's buy_small_application",
+    (await as(U.ada, `select * from public.buy_small_applications`)).length === 0);
+
+  check("products staff without buy_small permission sees 0 buy_small_applications",
+    (await as(U.products, `select * from public.buy_small_applications`)).length === 0);
+
+  await db.query(`insert into public.staff_permissions(user_id,permission,granted_by) values('${U.products}','buy_small.view','${U.all}')`);
+  check("staff with buy_small.view can see buy_small_applications",
+    (await as(U.products, `select * from public.buy_small_applications`)).length === 1);
+  check("staff with buy_small.view cannot approve application",
+    (await as(U.products, `update public.buy_small_applications set status='approved',approved_by='${U.products}',approved_at=now() where id='${bsAppId}' returning id`)).length === 0);
+
+  await db.query(`insert into public.staff_permissions(user_id,permission,granted_by) values('${U.content}','buy_small.review','${U.all}')`);
+  check("staff with buy_small.review can mark application under_review",
+    (await as(U.content, `update public.buy_small_applications set status='under_review',reviewed_by='${U.content}',reviewed_at=now() where id='${bsAppId}' returning id`)).length === 1);
+  check("staff with buy_small.review cannot approve application",
+    (await fails(U.content, `update public.buy_small_applications set status='approved',approved_by='${U.content}',approved_at=now() where id='${bsAppId}' returning id`)).failed);
+  check("staff with buy_small.view still cannot read kyc-documents bucket",
+    (await as(U.products, `select * from storage.objects where bucket_id='kyc-documents'`)).length === 0);
+
+  check("super admin has all 6 buy_small permissions via my_permissions()",
+    (await as(U.all, `select * from public.my_permissions()`)).length === 6);
+
+  check("super admin can approve buy_small_application",
+    (await as(U.all, `update public.buy_small_applications set status='approved',approved_by='${U.all}',approved_at=now() where id='${bsAppId}' returning id`)).length === 1);
+
+  const bsAgrRows = await db.query<{ id: string }>(`insert into public.buy_small_agreements(
+    agreement_ref,application_id,user_id,product_name,total_plan_amount,deposit_percent,
+    deposit_amount,financed_amount,amount_paid,outstanding_balance,repayment_frequency,
+    installment_count,installment_amount,terms_accepted_at,approved_by,approved_at,status
+  ) values('PET-AGR-CHK','${bsAppId}','${U.tunde}','Kit',450000,40,180000,270000,0,450000,'monthly',6,45000,now(),'${U.all}',now(),'awaiting_initial_payment') returning id`);
+  const bsAgrId = bsAgrRows.rows[0].id;
+
+  check("neither customer nor staff can directly insert successful payment record via authenticated role",
+    (await fails(U.all, `insert into public.buy_small_payments(payment_reference,agreement_id,user_id,payment_type,amount,status,verified_at) values('FAKE-1','${bsAgrId}','${U.tunde}','initial_deposit',180000,'successful',now())`)).failed &&
+    (await fails(U.tunde, `insert into public.buy_small_payments(payment_reference,agreement_id,user_id,payment_type,amount,status,verified_at) values('FAKE-2','${bsAgrId}','${U.tunde}','initial_deposit',180000,'successful',now())`)).failed);
+
+  check("completed agreement requires zero outstanding balance constraint",
+    (await fails(U.all, `update public.buy_small_agreements set status='completed',completed_at=now() where id='${bsAgrId}'`)).failed);
+
+  check("anon and authenticated cannot read payment_webhook_events",
+    (await fails(null, `select * from public.payment_webhook_events`)).failed &&
+    (await fails(U.all, `select * from public.payment_webhook_events`)).failed);
+
+  // ── KYC Document Type Detection, Override Guard & Replacement RLS ──
+  const mismatchSubRows = await db.query<{ id: string }>(`
+    insert into public.verification_submissions(
+      user_id, id_document_path, decision, selected_document_type,
+      detected_document_type, document_type_status, document_detection_confidence,
+      document_detection_reason, document_quality_status, authenticity_status
+    ) values(
+      '${newCustId}', '${newCustId}/mismatch-passport.pdf', 'pending', 'international_passport',
+      'nin', 'mismatch', 0.910,
+      'Selected Passport, detected NIN slip.', 'passed', 'pending_authenticity_check'
+    ) returning id
+  `);
+  const mismatchSubId = mismatchSubRows.rows[0].id;
+
+  check("silent admin approval of mismatched submission without override reason is blocked by DB trigger",
+    (await fails(U.all, `update public.verification_submissions set decision='approved', reviewer_id='${U.all}', decided_at=now() where id='${mismatchSubId}'`)).failed);
+
+  check("admin approval of mismatched submission WITH short override reason is blocked by DB trigger",
+    (await fails(U.all, `update public.verification_submissions set decision='approved', reviewer_id='${U.all}', decided_at=now(), manual_override_used=true, manual_override_reason='too short' where id='${mismatchSubId}'`)).failed);
+
+  check("flagged mismatch customer CAN upload replacement file to kyc-documents while pending",
+    !(await putKyc(newCustId, `${newCustId}/replacement-passport.pdf`)).failed);
+
+  check("flagged mismatch customer CAN insert replacement row via RLS (with server-controlled defaults)",
+    !(await fails(newCustId, `insert into public.verification_submissions(user_id, id_document_path, previous_submission_id) values('${newCustId}', '${newCustId}/replacement-passport.pdf', '${mismatchSubId}')`)).failed);
+
+  check("customer CANNOT spoof document_type_status='matched' directly via RLS insert",
+    (await fails(newCustId, `insert into public.verification_submissions(user_id, id_document_path, document_type_status) values('${newCustId}', '${newCustId}/spoof.pdf', 'matched')`)).failed);
+
+  check("customer CANNOT spoof document_detection_confidence or another user's previous_submission_id via RLS insert",
+    (await fails(newCustId, `insert into public.verification_submissions(user_id, id_document_path, document_detection_confidence) values('${newCustId}', '${newCustId}/spoof2.pdf', 0.99)`)).failed);
+
+  const matchedPendingAuthId = (await db.query<{ id: string }>(`
+    insert into public.verification_submissions(
+      user_id, id_document_path, decision, selected_document_type,
+      detected_document_type, document_type_status, document_detection_confidence,
+      document_quality_status, authenticity_status
+    ) values(
+      '${newCustId}', '${newCustId}/matched-nin.pdf', 'pending', 'nin',
+      'nin', 'matched', 0.910, 'passed', 'pending_authenticity_check'
+    ) returning id
+  `)).rows[0].id;
+
+  check("admin CANNOT silently approve matched doc with pending_authenticity_check without review attribution & note",
+    (await fails(U.all, `update public.verification_submissions set decision='approved', reviewer_id='${U.all}', decided_at=now() where id='${matchedPendingAuthId}'`)).failed);
+
+  const authFailedSubId = (await db.query<{ id: string }>(`
+    insert into public.verification_submissions(
+      user_id, id_document_path, decision, selected_document_type,
+      detected_document_type, document_type_status, document_detection_confidence,
+      document_quality_status, authenticity_status
+    ) values(
+      '${newCustId}', '${newCustId}/auth-failed.pdf', 'pending', 'nin',
+      'nin', 'matched', 0.920, 'passed', 'authenticity_failed'
+    ) returning id
+  `)).rows[0].id;
+
+  check("admin approval is HARD-BLOCKED on authenticity_failed even with manual_override_used=true",
+    (await fails(U.all, `update public.verification_submissions set decision='approved', reviewer_id='${U.all}', decided_at=now(), manual_override_used=true, manual_override_reason='Trying to override failed authenticity.' where id='${authFailedSubId}'`)).failed);
+
+  check("verifications staff CAN approve mismatched submission WITH explicit override and reason >= 10 chars",
+    (await as(U.all, `update public.verification_submissions set decision='approved', reviewer_id='${U.all}', decided_at=now(), manual_override_used=true, manual_override_reason='Verified clear physical passport scan manually during call.' where id='${mismatchSubId}' returning id`)).length === 1);
+
+  const evRow = (await db.query<{ id: string }>(`
+    insert into public.verification_events(submission_id, user_id, actor_id, event_type, summary)
+    values('${mismatchSubId}', '${newCustId}', '${U.all}', 'approved_with_manual_override', 'Audit test event')
+    returning id
+  `)).rows[0].id;
+
+  check("verification_events is readable by verifications staff, hidden from products staff, and immutable against UPDATE",
+    (await as(U.all, `select * from public.verification_events where id='${evRow}'`)).length === 1 &&
+    (await as(U.products, `select * from public.verification_events`)).length === 0 &&
+    (await fails(U.all, `update public.verification_events set summary='tampered' where id='${evRow}'`)).failed);
 
   console.log(`\n${failures === 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"}`);
   process.exit(failures === 0 ? 0 : 1);

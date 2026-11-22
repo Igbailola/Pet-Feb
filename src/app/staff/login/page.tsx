@@ -36,8 +36,8 @@ function LoginFormInner() {
         <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8 space-y-6">
           {/* Logo area */}
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-[#7BB042] mb-4 shadow-xs">
-              <ShieldCheck className="w-8 h-8 text-black" />
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-[#47701E] mb-4 shadow-xs">
+              <ShieldCheck className="w-8 h-8 text-white" />
             </div>
             <h1
               className="text-2xl font-bold text-black"
@@ -139,7 +139,7 @@ function LoginFormInner() {
             <button
               type="submit"
               disabled={pending}
-              className="w-full min-h-[44px] inline-flex items-center justify-center bg-[#7BB042] text-black font-bold rounded-xl px-4 py-2.5 text-xs sm:text-sm hover:bg-[#6A9E36] active:bg-[#4F8221] focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-xs cursor-pointer"
+              className="no-btn-slide w-full min-h-[44px] inline-flex items-center justify-center bg-[#47701E] text-white font-semibold rounded-xl px-4 py-2.5 text-xs sm:text-sm hover:bg-[#3B5E18] active:bg-[#2F4B13] focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-xs cursor-pointer"
             >
               {pending ? "Signing in…" : "Sign In to Admin Dashboard"}
             </button>

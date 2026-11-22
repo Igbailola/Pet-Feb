@@ -3,10 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PageHeader, StatusBadge, DeleteButton, EmptyState, Pagination, SortSelect } from "./ui";
+import {
+  PageHeader,
+  MetricStrip,
+  StatusBadge,
+  DeleteButton,
+  EmptyState,
+  Pagination,
+  SortSelect,
+} from "./ui";
 import { deleteBlogPost } from "@/app/actions/blog";
-import { Select } from "@/components/ui/select";
-import { Plus, Search, Filter } from "lucide-react";
+import { Plus, Search, FileText, CheckCircle2, FilePen } from "lucide-react";
 
 type Post = {
   id: string;
@@ -28,6 +35,9 @@ export function BlogList({ posts }: { posts: Post[] }) {
   const [sortBy, setSortBy] = useState<SortOption>("updated_desc");
   const [page, setPage] = useState(1);
   const pageSize = 10;
+
+  const publishedCount = posts.filter((p) => p.status === "published").length;
+  const draftCount = posts.filter((p) => p.status === "draft").length;
 
   const filtered = posts.filter((p) => {
     if (search.trim()) {
@@ -57,53 +67,101 @@ export function BlogList({ posts }: { posts: Post[] }) {
   const currentPage = Math.min(page, totalPages);
   const paginated = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  const tabs = [
+    { key: "all", label: "All", count: posts.length },
+    { key: "published", label: "Published", count: publishedCount },
+    { key: "draft", label: "Draft", count: draftCount },
+  ];
+
   return (
-    <div>
+    <div className="space-y-6 pb-8">
       <PageHeader
-        title="Blog Articles"
-        description={`${posts.length} post${posts.length !== 1 ? "s" : ""} published & in draft`}
-        breadcrumbs={[{ label: "Blog" }]}
+        title="Journal"
+        description="Write, edit, and publish technical guides and company updates."
         action={
           <Link
             href="/admin/blog/new"
-            className="inline-flex items-center justify-center gap-2 bg-[#7BB042] text-white font-bold rounded-xl px-4 py-2.5 min-h-[44px] text-xs sm:text-sm hover:bg-[#6A9E36] transition shadow-xs"
+            className="no-btn-slide inline-flex items-center justify-center gap-2 bg-[#47701E] text-white font-semibold rounded-lg px-4 py-2 min-h-[38px] text-xs sm:text-sm hover:bg-[#3B5E18] transition"
           >
-            <Plus size={16} /> New post
+            <Plus size={16} />
+            <span>New Journal Post</span>
           </Link>
         }
       />
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-2xl border border-gray-200/90 p-4 mb-5 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-sm">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#767676]" />
-            <input
-              type="text"
-              placeholder="Search by title, category, or slug…"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-gray-300 text-sm text-[#333] placeholder-[#767676] focus:outline-none focus:ring-2 focus:ring-[#7BB042] transition"
-            />
+      <MetricStrip
+        items={[
+          {
+            key: "total",
+            label: "Total Articles",
+            value: posts.length,
+            subtext: "All journal entries",
+            icon: <FileText size={16} />,
+          },
+          {
+            key: "published",
+            label: "Published",
+            value: publishedCount,
+            subtext: "Live on website",
+            icon: <CheckCircle2 size={16} />,
+            statusDot: publishedCount > 0 ? "green" : "neutral",
+            statusText: publishedCount > 0 ? "Live" : "None live",
+          },
+          {
+            key: "draft",
+            label: "Drafts",
+            value: draftCount,
+            subtext: "Awaiting publication",
+            icon: <FilePen size={16} />,
+          },
+        ]}
+      />
+
+      <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#E5E7EB] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
+            {tabs.map((tab) => {
+              const active = statusFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(tab.key);
+                    setPage(1);
+                  }}
+                  className={`no-btn-slide px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                    active
+                      ? "bg-[#F1F7EA] text-[#23410C] font-semibold"
+                      : "text-[#6B7280] hover:text-black hover:bg-[#F9FAFB]"
+                  }`}
+                >
+                  {tab.label}{" "}
+                  <span className={active ? "text-[#47701E]" : "text-[#9CA3AF]"}>
+                    ({tab.count})
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Select
-              icon={<Filter size={14} />}
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="bg-[#F8F8F8] border border-gray-300 rounded-xl px-3 py-2 min-h-[40px] text-xs font-semibold text-[#333] focus:outline-none focus:ring-2 focus:ring-[#7BB042] cursor-pointer"
-            >
-              <option value="all">All statuses</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
-            </Select>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div className="relative flex-1 sm:w-64">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] pointer-events-none"
+              />
+              <input
+                type="text"
+                placeholder="Search articles…"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full pl-9 pr-3 py-1.5 h-9 rounded-lg border border-[#D1D5DB] bg-white text-xs sm:text-sm text-[#333333] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#47701E]/20 focus:border-[#47701E] transition"
+              />
+            </div>
 
             <SortSelect<SortOption>
               value={sortBy}
@@ -114,129 +172,153 @@ export function BlogList({ posts }: { posts: Post[] }) {
               options={[
                 { label: "Newest first", value: "updated_desc" },
                 { label: "Oldest first", value: "updated_asc" },
-                { label: "Title (A to Z)", value: "title_asc" },
-                { label: "Title (Z to A)", value: "title_desc" },
+                { label: "Title (A–Z)", value: "title_asc" },
+                { label: "Title (Z–A)", value: "title_desc" },
               ]}
             />
           </div>
         </div>
-      </div>
 
-      {sorted.length === 0 ? (
-        <EmptyState
-          message={
-            search || statusFilter !== "all"
-              ? "No blog posts match your current search criteria."
-              : "No blog posts published yet."
-          }
-          action={
-            !search && statusFilter === "all" ? (
-              <Link href="/admin/blog/new" className="text-sm font-semibold text-[#3F6B1A] hover:underline">
-                Write your first post →
-              </Link>
-            ) : undefined
-          }
-        />
-      ) : (
-        <div className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden shadow-xs">
-          {/* Desktop Table View */}
-          <div className="hidden lg:block overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-[#E5E7EB] bg-[#F8F9FA] text-[#6B7280] font-bold uppercase tracking-wider">
-                  <th className="text-left px-5 py-3.5">Title</th>
-                  <th className="text-left px-5 py-3.5">Category</th>
-                  <th className="text-center px-5 py-3.5">Status</th>
-                  <th className="text-left px-5 py-3.5">Published date</th>
-                  <th className="text-right px-5 py-3.5">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F3F4F6]">
-                {paginated.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#F9FCF5] transition">
-                    <td className="px-5 py-4">
+        {sorted.length === 0 ? (
+          <EmptyState
+            embedded
+            message={
+              search || statusFilter !== "all"
+                ? "No journal posts match your current filters."
+                : "No journal posts published yet."
+            }
+            action={
+              !search && statusFilter === "all" ? (
+                <Link
+                  href="/admin/blog/new"
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition"
+                >
+                  <Plus size={14} /> Write first post
+                </Link>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-[13px]">
+                <thead>
+                  <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280] font-medium text-xs">
+                    <th className="px-5 py-3">Article</th>
+                    <th className="px-5 py-3">Category</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3">Published</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F3F4F6]">
+                  {paginated.map((p) => (
+                    <tr key={p.id} className="hover:bg-[#F9FAFB] transition">
+                      <td className="px-5 py-3.5">
+                        <Link
+                          href={`/admin/blog/${p.id}`}
+                          className="font-semibold text-black hover:text-[#47701E] transition block truncate max-w-md"
+                        >
+                          {p.title}
+                        </Link>
+                        <span className="text-[11px] text-[#6B7280] block truncate">{p.slug}</span>
+                      </td>
+                      <td className="px-5 py-3.5 text-[#4B5563] whitespace-nowrap">
+                        {p.category ?? "General"}
+                      </td>
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        <StatusBadge status={p.status} />
+                      </td>
+                      <td className="px-5 py-3.5 text-[#6B7280] whitespace-nowrap text-xs">
+                        {p.published_at
+                          ? new Date(p.published_at).toLocaleDateString("en-GB", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                              timeZone: "UTC",
+                            })
+                          : "—"}
+                      </td>
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-3">
+                          <Link
+                            href={`/admin/blog/${p.id}`}
+                            className="text-xs font-semibold text-[#47701E] hover:underline"
+                          >
+                            Edit
+                          </Link>
+                          <DeleteButton
+                            itemName={p.title}
+                            onDelete={async () => {
+                              await deleteBlogPost(p.id);
+                              router.refresh();
+                            }}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="lg:hidden divide-y divide-[#F3F4F6]">
+              {paginated.map((p) => (
+                <div key={p.id} className="p-4 space-y-2 hover:bg-[#FAFAFA] transition">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
                       <Link
                         href={`/admin/blog/${p.id}`}
-                        className="font-bold text-black hover:text-[#3F6B1A] transition block truncate max-w-sm"
+                        className="text-sm font-semibold text-black hover:text-[#47701E] transition block truncate"
                       >
                         {p.title}
                       </Link>
-                      <span className="text-[11px] text-[#9CA3AF] block truncate">{p.slug}</span>
-                    </td>
-                    <td className="px-5 py-4 text-[#4B5563] font-medium whitespace-nowrap">{p.category ?? "General"}</td>
-                    <td className="px-5 py-4 text-center whitespace-nowrap">
-                      <StatusBadge status={p.status} />
-                    </td>
-                    <td className="px-5 py-4 text-[#6B7280] whitespace-nowrap text-xs">
-                      {p.published_at ? new Date(p.published_at).toLocaleDateString() : "—"}
-                    </td>
-                    <td className="px-5 py-4 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-3">
-                        <Link href={`/admin/blog/${p.id}`} className="text-xs font-bold text-[#3F6B1A] hover:underline">
-                          Edit
-                        </Link>
-                        <DeleteButton
-                          itemName={p.title}
-                          onDelete={async () => {
-                            await deleteBlogPost(p.id);
-                            router.refresh();
-                          }}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile Stacked Cards View */}
-          <div className="lg:hidden divide-y divide-[#F3F4F6]">
-            {paginated.map((p) => (
-              <div key={p.id} className="p-4 space-y-2 hover:bg-[#F9FCF5] transition">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/admin/blog/${p.id}`}
-                      className="text-sm font-bold text-black hover:text-[#3F6B1A] transition block truncate"
-                    >
-                      {p.title}
-                    </Link>
-                    <p className="text-xs text-[#6B7280]">{p.category ?? "General"}</p>
+                      <p className="text-xs text-[#6B7280]">{p.category ?? "General"}</p>
+                    </div>
+                    <StatusBadge status={p.status} />
                   </div>
-                  <StatusBadge status={p.status} />
-                </div>
 
-                <div className="flex items-center justify-between text-xs text-[#6B7280] pt-1">
-                  <span>
-                    {p.published_at ? `Published ${new Date(p.published_at).toLocaleDateString()}` : "Not published"}
-                  </span>
-                  <div className="flex items-center gap-3">
-                    <Link href={`/admin/blog/${p.id}`} className="text-xs font-bold text-[#3F6B1A] hover:underline">
-                      Edit
-                    </Link>
-                    <DeleteButton
-                      itemName={p.title}
-                      onDelete={async () => {
-                        await deleteBlogPost(p.id);
-                        router.refresh();
-                      }}
-                    />
+                  <div className="flex items-center justify-between text-xs text-[#6B7280] pt-1">
+                    <span>
+                      {p.published_at
+                        ? `Published ${new Date(p.published_at).toLocaleDateString("en-GB", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                            timeZone: "UTC",
+                          })}`
+                        : "Not published"}
+                    </span>
+                    <div className="flex items-center gap-4">
+                      <Link
+                        href={`/admin/blog/${p.id}`}
+                        className="text-xs font-semibold text-[#47701E] hover:underline"
+                      >
+                        Edit
+                      </Link>
+                      <DeleteButton
+                        itemName={p.title}
+                        onDelete={async () => {
+                          await deleteBlogPost(p.id);
+                          router.refresh();
+                        }}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
 
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={sorted.length}
-            pageSize={pageSize}
-            onPageChange={(p) => setPage(p)}
-          />
-        </div>
-      )}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={sorted.length}
+              pageSize={pageSize}
+              onPageChange={(p) => setPage(p)}
+            />
+          </>
+        )}
+      </div>
     </div>
   );
 }

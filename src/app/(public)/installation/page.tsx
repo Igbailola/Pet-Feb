@@ -235,7 +235,7 @@ export default function InstallationPage() {
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-4">
                   <a
                     href="#inspection-form"
-                    className="bg-[#7BB042] text-white font-heading font-bold text-[14px] sm:text-[17px] px-5 sm:px-7 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#6aa035] transition shadow-md inline-flex items-center justify-center gap-2.5"
+                    className="bg-[#47701E] text-white font-heading font-bold text-[14px] sm:text-[17px] px-5 sm:px-7 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-md inline-flex items-center justify-center gap-2.5"
                   >
                     <span>Book Site Inspection</span>
                     <ArrowRight className="w-4 h-4 text-white" />
@@ -329,7 +329,7 @@ export default function InstallationPage() {
 
               <a
                 href="#inspection-form"
-                className="w-full sm:w-auto justify-center px-5 py-3 rounded-[12px] bg-[#7BB042] text-white hover:bg-[#6aa035] font-heading font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition shrink-0"
+                className="w-full sm:w-auto justify-center px-5 py-3 rounded-[12px] bg-[#47701E] text-white hover:bg-[#3B5E18] active:bg-[#2F4B13] font-heading font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition shrink-0"
               >
                 <span>Schedule Load Audit</span>
                 <ArrowRight className="w-4 h-4 text-white" />
@@ -620,7 +620,7 @@ export default function InstallationPage() {
                       href="https://wa.me/2348135854054"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-3.5 px-5 rounded-[12px] bg-[#7BB042] text-white hover:bg-[#6aa035] font-heading font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm"
+                      className="w-full py-3.5 px-5 rounded-[12px] bg-[#47701E] text-white hover:bg-[#3B5E18] active:bg-[#2F4B13] font-heading font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm"
                     >
                       <MessageSquare className="w-4 h-4 text-white" />
                       <span>Chat with Engineering on WhatsApp</span>

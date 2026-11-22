@@ -84,7 +84,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
 
               <Link
                 href={`/projects/${featuredProject.slug}`}
-                className="inline-flex items-center gap-2 px-6 py-3 min-h-[46px] rounded-xl text-sm font-bold bg-[#7BB042] text-white hover:bg-[#6A9E36] transition shadow-xs w-fit"
+                className="inline-flex items-center gap-2 px-6 py-3 min-h-[46px] rounded-xl text-sm font-bold bg-[#47701E] text-white hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-xs w-fit"
               >
                 Read Full Project
                 <ArrowRight className="w-4 h-4" />

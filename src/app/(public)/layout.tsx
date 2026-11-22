@@ -4,6 +4,7 @@ import { HashScroller } from "@/components/public/HashScroller";
 import { RevealOnScroll } from "@/components/public/RevealOnScroll";
 import { WhatsAppAiWidget } from "@/components/public/WhatsAppAiWidget";
 import { CartProvider } from "@/lib/cart-context";
+import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -65,11 +66,19 @@ const organizationSchema = {
   ],
 };
 
-export default function PublicLayout({
+export default async function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  let isStaff = false;
+  try {
+    const staffUser = await getSessionUser();
+    isStaff = Boolean(staffUser?.isStaff);
+  } catch {
+    isStaff = false;
+  }
+
   return (
     <CartProvider>
       <script
@@ -77,11 +86,11 @@ export default function PublicLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
       />
       <div className="public-site flex flex-col min-h-screen bg-[#F8F9FA] text-[#333333]">
-        <Header />
+        <Header isStaff={isStaff} />
         <HashScroller />
         <RevealOnScroll />
         <main className="flex-1">{children}</main>
-        <Footer />
+        <Footer isStaff={isStaff} />
         <WhatsAppAiWidget />
       </div>
     </CartProvider>

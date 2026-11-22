@@ -180,7 +180,7 @@ export function HomeContactForm() {
           <div className="pt-2">
             <button
               type="submit"
-              className="w-full py-4 rounded-xl text-base font-bold bg-[#7BB042] text-[#F2F7EC] hover:bg-[#6EA138] transition shadow-xs flex items-center justify-center cursor-pointer min-h-[52px]"
+              className="w-full py-4 rounded-xl text-base font-bold bg-[#47701E] text-white hover:bg-[#3B5E18] transition shadow-xs flex items-center justify-center cursor-pointer min-h-[52px]"
             >
               Send Message
             </button>

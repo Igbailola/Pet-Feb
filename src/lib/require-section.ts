@@ -1,6 +1,11 @@
 import { requireStaff, type SessionUser } from "@/lib/session";
 import { forbidden } from "next/navigation";
-import type { AdminSection } from "@/lib/rbac";
+import {
+  hasAnyBuySmallPermission,
+  hasPermission,
+  type AdminSection,
+  type StaffPermission,
+} from "@/lib/rbac";
 
 /**
  * Call at the top of any admin section page. Requires
@@ -26,6 +31,43 @@ export async function requireSectionAction(
   const user = await requireStaff();
   if (!user.sections.includes(section)) {
     throw new Error(`Forbidden: missing section "${section}"`);
+  }
+  return user;
+}
+
+/**
+ * Require a specific granular permission on an admin page.
+ */
+export async function requirePermission(
+  permission: StaffPermission
+): Promise<SessionUser> {
+  const user = await requireStaff();
+  if (!hasPermission(user.permissions, permission)) {
+    forbidden();
+  }
+  return user;
+}
+
+/**
+ * Require at least one Buy Small permission on an admin overview/landing page.
+ */
+export async function requireAnyBuySmallPermission(): Promise<SessionUser> {
+  const user = await requireStaff();
+  if (!hasAnyBuySmallPermission(user.permissions)) {
+    forbidden();
+  }
+  return user;
+}
+
+/**
+ * Require a specific granular permission in an admin Server Action.
+ */
+export async function requirePermissionAction(
+  permission: StaffPermission
+): Promise<SessionUser> {
+  const user = await requireStaff();
+  if (!hasPermission(user.permissions, permission)) {
+    throw new Error(`Forbidden: missing permission "${permission}"`);
   }
   return user;
 }

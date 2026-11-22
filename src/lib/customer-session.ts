@@ -15,6 +15,16 @@ export interface CustomerSubmissionSummary {
   decision: "pending" | "approved" | "rejected";
   rejectionReason?: string | null;
   idType?: string | null;
+  selectedDocumentType?: string | null;
+  detectedDocumentType?: string | null;
+  documentTypeStatus?: string | null;
+  documentDetectionConfidence?: number | null;
+  documentDetectionReason?: string | null;
+  documentQualityStatus?: string | null;
+  documentQualityIssues?: string[] | null;
+  authenticityStatus?: string | null;
+  replacementRequested?: boolean | null;
+  replacementRequestReason?: string | null;
 }
 
 export interface CustomerProfile {
@@ -112,14 +122,48 @@ export async function getVerifiedCustomer(): Promise<CustomerProfile | null> {
           profile = inserted ?? null;
         }
 
-        // Fetch customer's own latest KYC submission via RLS
-        const { data: latestSub } = await supabase
+        // Fetch customer's own latest KYC submission via RLS (with pre-migration fallback)
+        type LatestSubmissionRow = {
+          id: string;
+          submitted_at: string;
+          decision: string;
+          rejection_reason: string | null;
+          id_type: string | null;
+          selected_document_type?: string | null;
+          detected_document_type?: string | null;
+          document_type_status?: string | null;
+          document_detection_confidence?: number | null;
+          document_detection_reason?: string | null;
+          document_quality_status?: string | null;
+          document_quality_issues?: unknown;
+          authenticity_status?: string | null;
+          replacement_requested?: boolean | null;
+          replacement_request_reason?: string | null;
+        };
+
+        let latestSub: LatestSubmissionRow | null = null;
+        const extendedQuery = await supabase
           .from("verification_submissions")
-          .select("id, submitted_at, decision, rejection_reason, id_type")
+          .select(
+            "id, submitted_at, decision, rejection_reason, id_type, selected_document_type, detected_document_type, document_type_status, document_detection_confidence, document_detection_reason, document_quality_status, document_quality_issues, authenticity_status, replacement_requested, replacement_request_reason"
+          )
           .eq("user_id", user.id)
           .order("submitted_at", { ascending: false })
           .limit(1)
           .maybeSingle();
+
+        if (!extendedQuery.error) {
+          latestSub = extendedQuery.data as LatestSubmissionRow | null;
+        } else {
+          const fallbackQuery = await supabase
+            .from("verification_submissions")
+            .select("id, submitted_at, decision, rejection_reason, id_type")
+            .eq("user_id", user.id)
+            .order("submitted_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          latestSub = fallbackQuery.data as LatestSubmissionRow | null;
+        }
 
         const verificationStatus: KycVerificationStatus =
           (profile?.verification_status as KycVerificationStatus) ||
@@ -130,6 +174,12 @@ export async function getVerifiedCustomer(): Promise<CustomerProfile | null> {
             : latestSub?.decision === "rejected"
             ? "rejected"
             : "not_started");
+
+        const qualityIssues = Array.isArray(latestSub?.document_quality_issues)
+          ? latestSub.document_quality_issues.filter(
+              (item): item is string => typeof item === "string"
+            )
+          : null;
 
         return {
           id: user.id,
@@ -149,6 +199,19 @@ export async function getVerifiedCustomer(): Promise<CustomerProfile | null> {
                 decision: latestSub.decision as "pending" | "approved" | "rejected",
                 rejectionReason: latestSub.rejection_reason,
                 idType: latestSub.id_type,
+                selectedDocumentType: latestSub.selected_document_type ?? null,
+                detectedDocumentType: latestSub.detected_document_type ?? null,
+                documentTypeStatus: latestSub.document_type_status ?? null,
+                documentDetectionConfidence:
+                  latestSub.document_detection_confidence ?? null,
+                documentDetectionReason:
+                  latestSub.document_detection_reason ?? null,
+                documentQualityStatus: latestSub.document_quality_status ?? null,
+                documentQualityIssues: qualityIssues,
+                authenticityStatus: latestSub.authenticity_status ?? null,
+                replacementRequested: latestSub.replacement_requested ?? null,
+                replacementRequestReason:
+                  latestSub.replacement_request_reason ?? null,
               }
             : null,
         };

@@ -3,9 +3,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PageHeader, StatusBadge, DeleteButton, EmptyState, Pagination, SortSelect } from "./ui";
+import {
+  PageHeader,
+  MetricStrip,
+  StatusBadge,
+  DeleteButton,
+  EmptyState,
+  Pagination,
+  SortSelect,
+  AdminThumbnail,
+} from "./ui";
 import { deleteTestimonial } from "@/app/actions/testimonials";
-import { Plus, Search, Filter } from "lucide-react";
+import { Plus, Search, MessageSquareQuote, CheckCircle2, EyeOff } from "lucide-react";
 
 type Testimonial = {
   id: string;
@@ -26,7 +35,10 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
   const [filter, setFilter] = useState<"all" | "published" | "hidden">("all");
   const [sortBy, setSortBy] = useState<SortOption>("updated_desc");
   const [page, setPage] = useState(1);
-  const pageSize = 8;
+  const pageSize = 10;
+
+  const publishedCount = testimonials.filter((t) => t.status === "published").length;
+  const hiddenCount = testimonials.filter((t) => t.status === "hidden").length;
 
   const filtered = testimonials.filter((t) => {
     if (filter !== "all" && t.status !== filter) return false;
@@ -53,61 +65,100 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
   const currentPage = Math.min(page, totalPages);
   const paginated = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  const tabs: { key: "all" | "published" | "hidden"; label: string; count: number }[] = [
+    { key: "all", label: "All", count: testimonials.length },
+    { key: "published", label: "Published", count: publishedCount },
+    { key: "hidden", label: "Hidden", count: hiddenCount },
+  ];
+
   return (
-    <div>
+    <div className="space-y-6 pb-8">
       <PageHeader
         title="Testimonials"
-        description={`${testimonials.length} client review${testimonials.length !== 1 ? "s" : ""} on record`}
-        breadcrumbs={[{ label: "Testimonials" }]}
+        description="Manage customer reviews and control visibility on the public storefront."
         action={
           <Link
             href="/admin/testimonials/new"
-            className="inline-flex items-center justify-center gap-2 bg-[#7BB042] text-white font-bold rounded-xl px-4 py-2.5 min-h-[44px] text-xs sm:text-sm hover:bg-[#6A9E36] transition shadow-xs"
+            className="no-btn-slide inline-flex items-center justify-center gap-2 bg-[#47701E] text-white font-semibold rounded-lg px-4 py-2 min-h-[38px] text-xs sm:text-sm hover:bg-[#3B5E18] transition"
           >
-            <Plus size={16} /> New testimonial
+            <Plus size={16} />
+            <span>New Testimonial</span>
           </Link>
         }
       />
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-2xl border border-gray-200/90 p-4 mb-5 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-sm">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#767676]" />
-            <input
-              type="text"
-              placeholder="Search by client name, role, or message…"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-gray-300 text-sm text-[#333] placeholder-[#767676] focus:outline-none focus:ring-2 focus:ring-[#7BB042] transition"
-            />
+      <MetricStrip
+        items={[
+          {
+            key: "total",
+            label: "Total Reviews",
+            value: testimonials.length,
+            subtext: "Client testimonials on record",
+            icon: <MessageSquareQuote size={16} />,
+          },
+          {
+            key: "published",
+            label: "Published",
+            value: publishedCount,
+            subtext: "Visible on website",
+            icon: <CheckCircle2 size={16} />,
+            statusDot: publishedCount > 0 ? "green" : "neutral",
+            statusText: publishedCount > 0 ? "Live" : "None live",
+          },
+          {
+            key: "hidden",
+            label: "Hidden",
+            value: hiddenCount,
+            subtext: "Draft or unpublished",
+            icon: <EyeOff size={16} />,
+          },
+        ]}
+      />
+
+      <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#E5E7EB] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
+            {tabs.map((tab) => {
+              const active = filter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setFilter(tab.key);
+                    setPage(1);
+                  }}
+                  className={`no-btn-slide px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                    active
+                      ? "bg-[#F1F7EA] text-[#23410C] font-semibold"
+                      : "text-[#6B7280] hover:text-black hover:bg-[#F9FAFB]"
+                  }`}
+                >
+                  {tab.label}{" "}
+                  <span className={active ? "text-[#47701E]" : "text-[#9CA3AF]"}>
+                    ({tab.count})
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2 bg-[#F8F8F8] border border-[#D9D9D9] rounded-xl px-3 py-1.5 text-xs text-[#5C5C5C]">
-              <Filter size={14} className="text-[#767676]" />
-              <div className="flex gap-1">
-                {(["all", "published", "hidden"] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => {
-                      setFilter(f);
-                      setPage(1);
-                    }}
-                    className={`px-3 py-1.5 min-h-[32px] rounded-lg text-xs font-semibold transition cursor-pointer flex items-center ${
-                      filter === f
-                        ? "bg-[#3F6B1A] text-white shadow-xs"
-                        : "text-[#5C5C5C] hover:bg-[#E5E7EB]"
-                    }`}
-                  >
-                    {f === "all" ? "All" : f.charAt(0).toUpperCase() + f.slice(1)}
-                  </button>
-                ))}
-              </div>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div className="relative flex-1 sm:w-64">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] pointer-events-none"
+              />
+              <input
+                type="text"
+                placeholder="Search client or quote…"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full pl-9 pr-3 py-1.5 h-9 rounded-lg border border-[#D1D5DB] bg-white text-xs sm:text-sm text-[#333333] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#47701E]/20 focus:border-[#47701E] transition"
+              />
             </div>
 
             <SortSelect<SortOption>
@@ -119,84 +170,158 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
               options={[
                 { label: "Newest first", value: "updated_desc" },
                 { label: "Oldest first", value: "updated_asc" },
-                { label: "Name (A to Z)", value: "name_asc" },
-                { label: "Name (Z to A)", value: "name_desc" },
+                { label: "Name (A–Z)", value: "name_asc" },
+                { label: "Name (Z–A)", value: "name_desc" },
               ]}
             />
           </div>
         </div>
-      </div>
 
-      {sorted.length === 0 ? (
-        <EmptyState
-          message={
-            search || filter !== "all"
-              ? "No testimonials match the current filter."
-              : "No testimonials recorded yet."
-          }
-          action={
-            !search && filter === "all" ? (
-              <Link href="/admin/testimonials/new" className="text-sm font-medium text-[#3F6B1A] hover:underline">
-                Add the first testimonial →
-              </Link>
-            ) : undefined
-          }
-        />
-      ) : (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {paginated.map((t) => (
-              <div
-                key={t.id}
-                className="bg-white rounded-2xl border border-[#E5E7EB] p-5 hover:border-[#7BB042] transition shadow-xs flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {t.photo_url ? (
-                        <img
-                          src={t.photo_url}
-                          alt={t.author_name}
-                          className="w-10 h-10 rounded-full object-cover bg-[#F8F9FA] flex-shrink-0 border border-[#E5E7EB]"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-[#E8F3DA] flex items-center justify-center text-[#2F5212] font-bold text-sm flex-shrink-0">
-                          {t.author_name.charAt(0)}
+        {sorted.length === 0 ? (
+          <EmptyState
+            embedded
+            message={
+              search || filter !== "all"
+                ? "No testimonials match the current filter."
+                : "No testimonials recorded yet."
+            }
+            action={
+              !search && filter === "all" ? (
+                <Link
+                  href="/admin/testimonials/new"
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition"
+                >
+                  <Plus size={14} /> Add first testimonial
+                </Link>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            {/* Desktop Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-[13px]">
+                <thead>
+                  <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280] font-medium text-xs">
+                    <th className="px-5 py-3">Author</th>
+                    <th className="px-5 py-3">Review</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F3F4F6]">
+                  {paginated.map((t) => (
+                    <tr key={t.id} className="hover:bg-[#F9FAFB] transition">
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
+                          <AdminThumbnail
+                            key={t.photo_url ?? t.id}
+                            src={t.photo_url}
+                            alt={t.author_name}
+                            imgClassName="w-8 h-8 rounded-full object-cover bg-[#F9FAFB] shrink-0 border border-[#E5E7EB]"
+                            fallback={
+                              <div className="w-8 h-8 rounded-full bg-[#F1F7EA] flex items-center justify-center text-[#23410C] font-semibold text-xs shrink-0">
+                                {t.author_name.charAt(0).toUpperCase()}
+                              </div>
+                            }
+                          />
+                          <div className="min-w-0">
+                            <Link
+                              href={`/admin/testimonials/${t.id}`}
+                              className="font-semibold text-black hover:text-[#47701E] transition block truncate max-w-[180px]"
+                            >
+                              {t.author_name}
+                            </Link>
+                            {t.author_role && (
+                              <span className="text-[11px] text-[#6B7280] block truncate max-w-[180px]">
+                                {t.author_role}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-black truncate" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                          {t.author_name}
+                      </td>
+                      <td className="px-5 py-3.5 text-[#4B5563] max-w-md">
+                        <p className="line-clamp-2 text-xs leading-relaxed">
+                          &ldquo;{t.message}&rdquo;
                         </p>
-                        {t.author_role && <p className="text-xs text-[#6B7280] truncate">{t.author_role}</p>}
+                      </td>
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        <StatusBadge status={t.status} />
+                      </td>
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-3">
+                          <Link
+                            href={`/admin/testimonials/${t.id}`}
+                            className="text-xs font-semibold text-[#47701E] hover:underline"
+                          >
+                            Edit
+                          </Link>
+                          <DeleteButton
+                            itemName={`Testimonial from ${t.author_name}`}
+                            onDelete={async () => {
+                              await deleteTestimonial(t.id);
+                              router.refresh();
+                            }}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards */}
+            <div className="lg:hidden divide-y divide-[#F3F4F6]">
+              {paginated.map((t) => (
+                <div key={t.id} className="p-4 space-y-2.5 hover:bg-[#FAFAFA] transition">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <AdminThumbnail
+                        key={t.photo_url ?? t.id}
+                        src={t.photo_url}
+                        alt={t.author_name}
+                        imgClassName="w-8 h-8 rounded-full object-cover bg-[#F9FAFB] shrink-0 border border-[#E5E7EB]"
+                        fallback={
+                          <div className="w-8 h-8 rounded-full bg-[#F1F7EA] flex items-center justify-center text-[#23410C] font-semibold text-xs shrink-0">
+                            {t.author_name.charAt(0).toUpperCase()}
+                          </div>
+                        }
+                      />
+                      <div className="min-w-0">
+                        <Link
+                          href={`/admin/testimonials/${t.id}`}
+                          className="text-sm font-semibold text-black hover:text-[#47701E] truncate block"
+                        >
+                          {t.author_name}
+                        </Link>
+                        {t.author_role && (
+                          <p className="text-xs text-[#6B7280] truncate">{t.author_role}</p>
+                        )}
                       </div>
                     </div>
                     <StatusBadge status={t.status} />
                   </div>
-                  <p className="text-xs sm:text-sm text-[#333] mb-4 line-clamp-3 italic leading-relaxed">
-                    &ldquo;{t.message}&rdquo;
-                  </p>
+                  <p className="text-xs text-[#4B5563] line-clamp-2">&ldquo;{t.message}&rdquo;</p>
+                  <div className="flex items-center justify-end gap-4 pt-1">
+                    <Link
+                      href={`/admin/testimonials/${t.id}`}
+                      className="text-xs font-semibold text-[#47701E] hover:underline"
+                    >
+                      Edit
+                    </Link>
+                    <DeleteButton
+                      itemName={`Testimonial from ${t.author_name}`}
+                      onDelete={async () => {
+                        await deleteTestimonial(t.id);
+                        router.refresh();
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center justify-between pt-3 border-t border-[#F3F4F6]">
-                  <Link
-                    href={`/admin/testimonials/${t.id}`}
-                    className="text-xs font-bold text-[#3F6B1A] hover:underline"
-                  >
-                    Edit testimonial
-                  </Link>
-                  <DeleteButton
-                    itemName={`Testimonial from ${t.author_name}`}
-                    onDelete={async () => {
-                      await deleteTestimonial(t.id);
-                      router.refresh();
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
 
-          <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-xs overflow-hidden">
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
@@ -204,9 +329,9 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
               pageSize={pageSize}
               onPageChange={(p) => setPage(p)}
             />
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

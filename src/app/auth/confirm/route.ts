@@ -1,6 +1,7 @@
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { DEV_EMAIL_BYPASS_COOKIE } from "@/lib/dev-email-bypass";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -28,7 +29,9 @@ export async function GET(request: NextRequest) {
 
       if (!error) {
         redirectTo.searchParams.set("verified", "1");
-        return NextResponse.redirect(redirectTo);
+        const response = NextResponse.redirect(redirectTo);
+        response.cookies.delete(DEV_EMAIL_BYPASS_COOKIE);
+        return response;
       }
     } catch {
       // Fall through to error redirect
