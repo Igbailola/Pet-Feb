@@ -3,7 +3,7 @@
 import { useState, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { SessionUser } from "@/lib/session";
-import type { AdminSection } from "@/lib/rbac";
+import { hasAnyPermission, type AdminSection } from "@/lib/rbac";
 import type { AttentionTask } from "@/lib/attention-queue";
 import { useToast } from "./toast";
 import {
@@ -64,7 +64,18 @@ export function NotificationsList({ user, tasks }: NotificationsListProps) {
     }
   }, [dismissedRaw]);
 
-  const hasSection = (s: AdminSection) => user.sections.includes(s);
+  const hasSection = (s: AdminSection) => {
+    if (user.isSuperAdmin || user.sections.includes(s)) return true;
+    const permMap: Record<AdminSection, string[]> = {
+      products: ["products.view", "inventory.view"],
+      blog: ["blog.view"],
+      testimonials: ["testimonials.view"],
+      verifications: ["verifications.view", "verifications.review"],
+      cms: ["cms.view"],
+      other_updates: ["projects.view", "training.view"],
+    };
+    return hasAnyPermission(user.permissions, permMap[s], user.isSuperAdmin);
+  };
 
   const getCategoryForTask = (task: AttentionTask): FilterCategory => {
     if (task.type === "verification_pending") return "verifications";

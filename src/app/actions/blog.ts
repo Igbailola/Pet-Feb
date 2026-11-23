@@ -1,14 +1,14 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireSectionAction } from "@/lib/require-section";
+import {
+  requireAnyPermissionAction,
+  requirePermissionAction,
+} from "@/lib/require-section";
+import { hasPermission } from "@/lib/rbac";
 import { revalidatePath } from "next/cache";
 import { blogPostSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
-
-async function guardBlog() {
-  return requireSectionAction("blog");
-}
 
 export type ActionResult = { success?: boolean; error?: string };
 
@@ -27,18 +27,31 @@ function revalidateBlogPages(id?: string, slug?: string) {
 }
 
 export async function createBlogPost(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
-  const user = await guardBlog();
+  let user;
+  try {
+    user = await requirePermissionAction("blog.create");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
+
+  const targetStatus = (formData.get("status") as string) || "draft";
+  if (targetStatus === "published" && !hasPermission(user.permissions, "blog.publish", user.isSuperAdmin)) {
+    return { error: 'Forbidden: missing permission "blog.publish". Save as draft for publisher approval.' };
+  }
+
   const raw = {
     title: formData.get("title") as string,
     slug: formData.get("slug") as string,
     cover_image: (formData.get("cover_image") as string) || undefined,
     body: formData.get("body") as string,
     category: (formData.get("category") as string) || undefined,
-    status: (formData.get("status") as string) || "draft",
-    published_at: (formData.get("published_at") as string)?.trim() || (formData.get("status") === "published" ? new Date().toISOString() : undefined),
+    status: targetStatus,
+    published_at:
+      (formData.get("published_at") as string)?.trim() ||
+      (targetStatus === "published" ? new Date().toISOString() : undefined),
   };
   const parsed = blogPostSchema.safeParse(raw);
-  if (!parsed.success) return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
+  if (!parsed.success) return { error: parsed.error.issues.map((e: { message: string }) => e.message).join(", ") };
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("blog_posts").insert(parsed.data).select("id").single();
@@ -58,22 +71,44 @@ export async function createBlogPost(_prev: ActionResult, formData: FormData): P
 }
 
 export async function updateBlogPost(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
-  const user = await guardBlog();
+  let user;
+  try {
+    user = await requirePermissionAction("blog.edit");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
+
   const id = formData.get("id") as string;
+  const targetStatus = (formData.get("status") as string) || "draft";
   const raw = {
     title: formData.get("title") as string,
     slug: formData.get("slug") as string,
     cover_image: (formData.get("cover_image") as string) || undefined,
     body: formData.get("body") as string,
     category: (formData.get("category") as string) || undefined,
-    status: (formData.get("status") as string) || "draft",
-    published_at: (formData.get("published_at") as string)?.trim() || (formData.get("status") === "published" ? new Date().toISOString() : undefined),
+    status: targetStatus,
+    published_at:
+      (formData.get("published_at") as string)?.trim() ||
+      (targetStatus === "published" ? new Date().toISOString() : undefined),
   };
   const parsed = blogPostSchema.safeParse(raw);
-  if (!parsed.success) return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
+  if (!parsed.success) return { error: parsed.error.issues.map((e: { message: string }) => e.message).join(", ") };
 
   const supabase = await createClient();
   const { data: existing } = await supabase.from("blog_posts").select("status").eq("id", id).single();
+
+  if (existing && existing.status !== parsed.data.status) {
+    if (parsed.data.status === "published" && !hasPermission(user.permissions, "blog.publish", user.isSuperAdmin)) {
+      return { error: 'Forbidden: missing permission "blog.publish" to publish articles.' };
+    }
+    if (
+      parsed.data.status === "draft" &&
+      !hasPermission(user.permissions, "blog.archive", user.isSuperAdmin) &&
+      !hasPermission(user.permissions, "blog.publish", user.isSuperAdmin)
+    ) {
+      return { error: 'Forbidden: missing permission "blog.archive" to unpublish articles.' };
+    }
+  }
 
   const { error } = await supabase.from("blog_posts").update(parsed.data).eq("id", id);
   if (error) return { error: error.message };
@@ -97,7 +132,13 @@ export async function updateBlogPost(_prev: ActionResult, formData: FormData): P
 }
 
 export async function deleteBlogPost(id: string): Promise<ActionResult> {
-  const user = await guardBlog();
+  let user;
+  try {
+    user = await requirePermissionAction("blog.delete");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
+
   const supabase = await createClient();
   const { data: post } = await supabase.from("blog_posts").select("title, slug").eq("id", id).single();
   const title = post?.title ?? "Blog post";
@@ -118,16 +159,28 @@ export async function deleteBlogPost(id: string): Promise<ActionResult> {
   return { success: true };
 }
 
-export async function uploadBlogCover(_prev: ActionResult, formData: FormData): Promise<ActionResult & { url?: string }> {
-  await guardBlog();
+export async function uploadBlogCover(
+  _prev: ActionResult,
+  formData: FormData
+): Promise<ActionResult & { url?: string }> {
+  try {
+    await requireAnyPermissionAction(["blog.create", "blog.edit"]);
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
+
   const file = formData.get("file") as File;
-  if (!file || !file.type.startsWith("image/")) return { error: "Please select an image file" };
+  if (!file || !file.type.startsWith("image/")) {
+    return { error: "Please select an image file" };
+  }
 
   const supabase = await createClient();
   const path = `blog/${Date.now()}-${file.name}`;
   const { error } = await supabase.storage.from("media").upload(path, file);
   if (error) return { error: error.message };
 
-  const { data: { publicUrl } } = supabase.storage.from("media").getPublicUrl(path);
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from("media").getPublicUrl(path);
   return { success: true, url: publicUrl };
 }

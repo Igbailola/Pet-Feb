@@ -4,8 +4,9 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateSiteContent, createSiteContent, deleteSiteContent, type ActionResult } from "@/app/actions/cms";
 import { PageHeader, SubmitButton, FormField, DeleteButton, EmptyState, useUnsavedChanges } from "./ui";
+import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "./toast";
-import { Plus, Save, X, Search } from "lucide-react";
+import { Plus, Save, Search } from "lucide-react";
 
 type Entry = { key: string; value: unknown; status: string; updated_at: string };
 
@@ -91,51 +92,32 @@ function NewEntryForm({ onDone }: { onDone: () => void }) {
   );
 
   return (
-    <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 mb-6">
-      <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#F3F4F6]">
-        <h3
-          className="text-sm font-bold text-black"
-          style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-        >
-          New Content Block
-        </h3>
+    <form action={formAction} className="space-y-4">
+      <FormField label="Identifier Key" name="key" required placeholder="e.g. home.hero.headline" />
+      <div>
+        <label htmlFor="value" className="block text-xs font-semibold text-[#333333] mb-1.5">
+          Value (JSON format)
+        </label>
+        <textarea
+          id="value"
+          name="value"
+          required
+          rows={4}
+          placeholder={'"Your text here" or {"heading": "Title"}'}
+          className="w-full rounded-lg border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-mono text-[#333333] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#47701E]/20 focus:border-[#47701E] transition"
+        />
+      </div>
+      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5E7EB]">
         <button
           type="button"
           onClick={onDone}
-          className="no-btn-slide p-1 rounded-md text-[#6B7280] hover:text-black hover:bg-[#F3F4F6] transition cursor-pointer"
-          aria-label="Close"
+          className="no-btn-slide px-3.5 py-2 text-xs font-medium text-[#4B5563] bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] rounded-lg transition cursor-pointer"
         >
-          <X size={16} />
+          Cancel
         </button>
+        <SubmitButton pending={pending} label="Publish new content block" />
       </div>
-
-      <form action={formAction} className="space-y-4">
-        <FormField label="Identifier Key" name="key" required placeholder="e.g. home.hero.headline" />
-        <div>
-          <label htmlFor="value" className="block text-xs font-semibold text-[#333333] mb-1.5">
-            Value (JSON format)
-          </label>
-          <textarea
-            id="value"
-            name="value"
-            required
-            rows={3}
-            placeholder={'"Your text here" or {"heading": "Title"}'}
-            className="w-full rounded-lg border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-xs sm:text-sm font-mono text-[#333333] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#47701E]/20 focus:border-[#47701E] transition"
-          />
-        </div>
-        <div className="flex items-center gap-2 pt-1">
-          <SubmitButton pending={pending} label="Publish new content block" />
-          <button
-            type="button"
-            onClick={onDone}
-            className="no-btn-slide px-3.5 py-2 text-xs font-medium text-[#4B5563] bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] rounded-lg transition cursor-pointer"
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
-    </div>
+    </form>
   );
 }
 
@@ -169,7 +151,15 @@ export function CmsEditor({ entries }: { entries: Entry[] }) {
         }
       />
 
-      {showNew && <NewEntryForm onDone={() => setShowNew(false)} />}
+      <Dialog
+        open={showNew}
+        onClose={() => setShowNew(false)}
+        title="New Content Block"
+        subtitle="Add a structured CMS entry identified by key."
+        size="md"
+      >
+        <NewEntryForm onDone={() => setShowNew(false)} />
+      </Dialog>
 
       <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">

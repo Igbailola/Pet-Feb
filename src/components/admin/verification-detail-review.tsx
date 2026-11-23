@@ -13,6 +13,7 @@ import {
   ExternalLink,
   MessageSquare,
   History,
+  Lock,
   Loader2,
 } from "lucide-react";
 import {
@@ -23,16 +24,14 @@ import {
 } from "@/app/actions/verifications";
 import { useToast } from "./toast";
 import {
-  AUTHENTICITY_STATUS_LABELS,
-  DOCUMENT_QUALITY_STATUS_LABELS,
-  DOCUMENT_TYPE_STATUS_LABELS,
-  formatDocumentTypeLabel,
   isAuthenticityFailed,
   requiresManualOverrideForApproval,
   requiresManualReviewForPendingAuthenticity,
+  resolveKycLifecyclePresentation,
   type AuthenticityStatus,
   type DocumentQualityStatus,
   type DocumentTypeStatus,
+  type KycUiTone,
 } from "@/services/kyc/types";
 
 export interface VerificationEventRow {
@@ -45,6 +44,7 @@ export interface VerificationEventRow {
 export interface VerificationDetailReviewProps {
   submission: {
     id: string;
+    id_type?: string | null;
     id_document_path: string;
     decision: string;
     rejection_reason?: string | null;
@@ -71,28 +71,25 @@ export interface VerificationDetailReviewProps {
   events: VerificationEventRow[];
   hasExtendedSchema: boolean;
   supersededById?: string | null;
+  reviewerName?: string | null;
+  reviewerEmail?: string | null;
+  reviewerRole?: string | null;
+  decidedDate?: string | null;
+  canReview?: boolean;
+  canApprove?: boolean;
+  canReject?: boolean;
 }
 
-function docStatusClasses(status: string): string {
-  switch (status) {
-    case "matched":
+function tonePillClasses(tone: KycUiTone): string {
+  switch (tone) {
+    case "success":
       return "bg-[#E8F3DA] text-[#23410C] border-[#C5E0A0]";
-    case "mismatch":
+    case "danger":
       return "bg-rose-50 text-rose-700 border-rose-200";
-    case "unreadable":
-    case "manual_review":
+    case "warning":
       return "bg-amber-50 text-amber-800 border-amber-200";
-    default:
-      return "bg-[#F9FAFB] text-[#4B5563] border-[#E5E7EB]";
-  }
-}
-
-function authStatusClasses(status: string): string {
-  switch (status) {
-    case "authenticity_verified":
-      return "bg-[#E8F3DA] text-[#23410C] border-[#C5E0A0]";
-    case "authenticity_failed":
-      return "bg-rose-50 text-rose-700 border-rose-200";
+    case "legacy":
+      return "bg-[#F3F4F6] text-[#374151] border-[#D1D5DB]";
     default:
       return "bg-[#F9FAFB] text-[#4B5563] border-[#E5E7EB]";
   }
@@ -104,6 +101,13 @@ export function VerificationDetailReview({
   events,
   hasExtendedSchema,
   supersededById,
+  reviewerName,
+  reviewerEmail,
+  reviewerRole,
+  decidedDate,
+  canReview = true,
+  canApprove = true,
+  canReject = true,
 }: VerificationDetailReviewProps) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -128,8 +132,27 @@ export function VerificationDetailReview({
     "not_checked") as DocumentQualityStatus;
   const authStatus = (submission.authenticity_status ||
     "pending_authenticity_check") as AuthenticityStatus;
+  const isApprovedLocked = submission.decision === "approved";
+  const lifecycle = resolveKycLifecyclePresentation({
+    decision: submission.decision,
+    id_type: submission.id_type,
+    selected_document_type: submission.selected_document_type,
+    detected_document_type: submission.detected_document_type,
+    document_type_status: submission.document_type_status,
+    document_quality_status: submission.document_quality_status,
+    document_detection_reason: submission.document_detection_reason,
+    authenticity_status: submission.authenticity_status,
+    authenticity_provider: submission.authenticity_provider,
+    authenticity_notes: submission.authenticity_notes,
+    hasExtendedSchema,
+  });
   const authFailed = isAuthenticityFailed(submission);
-  const needsOverride = requiresManualOverrideForApproval(submission);
+  const needsOverride = requiresManualOverrideForApproval({
+    document_type_status: submission.document_type_status,
+    document_quality_status: submission.document_quality_status,
+    authenticity_status: submission.authenticity_status,
+    hasExtendedSchema,
+  });
   const needsPendingAuthAttestation =
     !authFailed && !needsOverride && requiresManualReviewForPendingAuthenticity(submission);
   const isPdf = submission.id_document_path.toLowerCase().endsWith(".pdf");
@@ -274,6 +297,36 @@ export function VerificationDetailReview({
         </div>
       )}
 
+      {lifecycle.isLegacy && (
+        <div
+          data-testid="kyc-legacy-banner"
+          className="rounded-xl border border-[#D1D5DB] bg-[#F9FAFB] p-4 text-xs sm:text-sm text-[#374151] space-y-1.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold text-black">
+              <History size={15} className="text-[#4B5563]" />
+              <span>Legacy Approved Record (Previous KYC Workflow)</span>
+            </div>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-[#F3F4F6] text-[#374151] border-[#D1D5DB]">
+              {lifecycle.overallLabel}
+            </span>
+          </div>
+          <p className="text-xs leading-relaxed text-[#4B5563]">
+            This submission was approved before automated document-type detection, image
+            quality checks, and registry authenticity tracking were introduced. Customer-selected
+            method (<strong>{lifecycle.selectedMethodLabel}</strong>) and historical verification
+            access remain intact; unrecorded automated checks do not indicate a failed check.
+            {reviewerName || decidedDate ? (
+              <>
+                {" "}
+                Reviewed by <strong className="text-black">{reviewerName || "Administrator"}</strong>
+                {decidedDate ? ` on ${decidedDate}` : ""}.
+              </>
+            ) : null}
+          </p>
+        </div>
+      )}
+
       {/* Stage 1 & Stage 2 Detection Summary */}
       <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F3F4F6]">
@@ -287,19 +340,20 @@ export function VerificationDetailReview({
             </h2>
           </div>
           <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${docStatusClasses(
-              docStatus
+            data-testid="kyc-doc-stage-badge"
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${tonePillClasses(
+              lifecycle.docStageTone
             )}`}
           >
-            {DOCUMENT_TYPE_STATUS_LABELS[docStatus] || docStatus}
+            {lifecycle.docStageLabel}
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3">
             <p className="text-[#6B7280] font-medium">Customer Selected Method</p>
-            <p className="text-sm font-semibold text-black mt-0.5">
-              {formatDocumentTypeLabel(submission.selected_document_type)}
+            <p data-testid="kyc-selected-method" className="text-sm font-semibold text-black mt-0.5">
+              {lifecycle.selectedMethodLabel}
             </p>
           </div>
           <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3">
@@ -309,10 +363,8 @@ export function VerificationDetailReview({
                 ? `(${Math.round(submission.document_detection_confidence * 100)}%)`
                 : ""}
             </p>
-            <p className="text-sm font-semibold text-black mt-0.5">
-              {submission.detected_document_type
-                ? formatDocumentTypeLabel(submission.detected_document_type)
-                : "Not analyzed yet"}
+            <p data-testid="kyc-detected-type" className="text-sm font-semibold text-black mt-0.5">
+              {lifecycle.detectedTypeLabel}
             </p>
           </div>
         </div>
@@ -320,8 +372,8 @@ export function VerificationDetailReview({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className="rounded-lg border border-[#E5E7EB] p-3">
             <p className="text-[#6B7280] font-medium">Document Quality Check (Stage 2)</p>
-            <p className="font-semibold text-black mt-0.5">
-              {DOCUMENT_QUALITY_STATUS_LABELS[qualityStatus] || qualityStatus}
+            <p data-testid="kyc-quality-stage" className="font-semibold text-black mt-0.5">
+              {lifecycle.qualityStageLabel}
             </p>
             {submission.document_quality_issues &&
               submission.document_quality_issues.length > 0 && (
@@ -335,9 +387,8 @@ export function VerificationDetailReview({
 
           <div className="rounded-lg border border-[#E5E7EB] p-3">
             <p className="text-[#6B7280] font-medium">Detection Explanation</p>
-            <p className="text-[#374151] mt-0.5 leading-relaxed">
-              {submission.document_detection_reason ||
-                "No automated detection notes recorded for this submission."}
+            <p data-testid="kyc-detection-explanation" className="text-[#374151] mt-0.5 leading-relaxed">
+              {lifecycle.detectionExplanation}
             </p>
           </div>
         </div>
@@ -374,30 +425,31 @@ export function VerificationDetailReview({
             </h2>
           </div>
           <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${authStatusClasses(
-              authStatus
+            data-testid="kyc-auth-stage-badge"
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${tonePillClasses(
+              lifecycle.authStageTone
             )}`}
           >
-            {AUTHENTICITY_STATUS_LABELS[authStatus] || authStatus}
+            {lifecycle.authStageLabel}
           </span>
         </div>
 
-        <p className="text-xs text-[#4B5563] leading-relaxed">
-          {submission.authenticity_notes ||
-            "No authorized external identity authenticity check has completed yet. Document type detection confirms format only and does not prove government registry validity."}
+        <p data-testid="kyc-auth-explanation" className="text-xs text-[#4B5563] leading-relaxed">
+          {lifecycle.authExplanation}
         </p>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-[#6B7280]">
           <span>
             Provider:{" "}
             <strong className="text-black">
-              {submission.authenticity_provider || "none (not configured)"}
+              {submission.authenticity_provider ||
+                (lifecycle.isLegacy ? "not run (previous workflow)" : "none (not configured)")}
             </strong>
             {submission.authenticity_reference && (
               <> · Ref: {submission.authenticity_reference}</>
             )}
           </span>
-          {hasExtendedSchema && (
+          {hasExtendedSchema && !isApprovedLocked && (
             <button
               type="button"
               disabled={isPending}
@@ -412,7 +464,7 @@ export function VerificationDetailReview({
       </div>
 
       {/* Private Signed Document Preview */}
-      {signedDocumentUrl && (
+      {signedDocumentUrl ? (
         <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-3">
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F3F4F6]">
             <h2
@@ -470,7 +522,18 @@ export function VerificationDetailReview({
             </div>
           )}
         </div>
-      )}
+      ) : !canReview && !canApprove && !canReject ? (
+        <div
+          data-testid="kyc-preview-restricted"
+          className="bg-[#F9FAFB] rounded-xl border border-[#E5E7EB] p-4 text-xs text-[#4B5563]"
+        >
+          <strong className="text-black">Identity Document Preview Restricted:</strong>{" "}
+          Signed identity files and unmasked ID numbers are only accessible to staff holding{" "}
+          <span className="font-mono">verifications.review</span>,{" "}
+          <span className="font-mono">verifications.approve</span>, or{" "}
+          <span className="font-mono">verifications.reject</span> permissions.
+        </div>
+      ) : null}
 
       {/* Administrator Decision, Override & Replacement Controls */}
       <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-4">
@@ -481,163 +544,231 @@ export function VerificationDetailReview({
           Verification Officer Controls
         </h2>
 
-        {authFailed && submission.decision !== "approved" && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 space-y-1.5">
-            <div className="flex items-start gap-2 font-semibold">
-              <XCircle size={15} className="shrink-0 mt-0.5 text-rose-700" />
-              <span>Approval Blocked — Identity Authenticity Verification Failed</span>
-            </div>
-            <p className="leading-relaxed">
-              This submission failed external identity authenticity verification. Per
-              Pet-Feb verification policy, approval is blocked; reject this submission or
-              request a valid replacement document.
-            </p>
-          </div>
-        )}
-
-        {!authFailed && needsOverride && submission.decision !== "approved" && (
-          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-2">
-            <div className="flex items-start gap-2 font-semibold">
-              <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-700" />
+        {isApprovedLocked ? (
+          <div
+            data-testid="kyc-approved-locked-panel"
+            className="rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] p-4 text-xs text-[#374151] space-y-2"
+          >
+            <div className="flex items-center gap-2 font-semibold text-black">
+              <Lock size={15} className="text-[#47701E] shrink-0" />
               <span>
-                Flagged Submission — Silent Approval Blocked
+                {lifecycle.isLegacy
+                  ? "Legacy Approved — Record Locked"
+                  : "Approved Verification — Record Locked"}
               </span>
             </div>
             <p className="leading-relaxed">
-              This upload was flagged during automated checks (Document Check:{" "}
-              <strong>{docStatus}</strong>, Quality: <strong>{qualityStatus}</strong>
-              , Authenticity: <strong>{authStatus}</strong>). Request a replacement
-              document or reject, or complete explicit override verification below.
+              This KYC verification has been approved and locked to protect customer verified
+              status and audit history. Rejection, reversal, note overwrites, and deletion
+              are disabled.
             </p>
-            <label className="flex items-start gap-2 pt-1 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={allowOverride}
-                onChange={(e) => setAllowOverride(e.target.checked)}
-                className="mt-0.5 accent-[#47701E]"
-              />
-              <span className="font-medium">
-                I have manually inspected the identity file and take responsibility for
-                approving despite automated flags.
-              </span>
-            </label>
-            <textarea
-              rows={2}
-              value={overrideReason}
-              onChange={(e) => setOverrideReason(e.target.value)}
-              placeholder="Required override audit reason (minimum 10 characters)…"
-              className="w-full p-2.5 rounded-lg border border-amber-300 bg-white text-xs text-black"
-            />
+            {(reviewerName || decidedDate) && (
+              <div className="rounded-md border border-[#E5E7EB] bg-white p-2.5 text-[#374151] space-y-1">
+                <p>
+                  Reviewed by <strong className="text-black">{reviewerName || "Administrator"}</strong>
+                  {reviewerEmail ? ` (${reviewerEmail})` : ""}
+                  {decidedDate ? ` on ${decidedDate}` : ""}.
+                </p>
+                {reviewerRole && (
+                  <p className="text-[11px] text-[#6B7280]">
+                    Recorded Role: <strong className="text-[#374151]">{reviewerRole}</strong>
+                  </p>
+                )}
+              </div>
+            )}
+            {submission.review_notes && (
+              <div className="rounded-md border border-[#E5E7EB] bg-white p-2.5 text-[#374151]">
+                <strong className="text-black">Recorded Reviewer Notes: </strong>
+                {submission.review_notes}
+              </div>
+            )}
+            {submission.manual_override_used && submission.manual_override_reason && (
+              <div className="rounded-md border border-[#E5E7EB] bg-white p-2.5 text-[#374151]">
+                <strong className="text-black">Manual Override Audit Reason: </strong>
+                {submission.manual_override_reason}
+              </div>
+            )}
           </div>
-        )}
+        ) : (
+          <>
+            {authFailed && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 space-y-1.5">
+                <div className="flex items-start gap-2 font-semibold">
+                  <XCircle size={15} className="shrink-0 mt-0.5 text-rose-700" />
+                  <span>Approval Blocked — Identity Authenticity Verification Failed</span>
+                </div>
+                <p className="leading-relaxed">
+                  This submission failed external identity authenticity verification. Per
+                  Pet-Feb verification policy, approval is blocked; reject this submission or
+                  request a valid replacement document.
+                </p>
+              </div>
+            )}
 
-        {needsPendingAuthAttestation && submission.decision !== "approved" && (
-          <div className="rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] p-3.5 text-xs text-[#374151] space-y-2">
-            <div className="flex items-start gap-2 font-semibold text-black">
-              <ShieldAlert size={15} className="shrink-0 mt-0.5 text-amber-700" />
-              <span>Manual Review Required Before Approval (Authenticity Pending)</span>
-            </div>
-            <p className="leading-relaxed">
-              No authorized registry authenticity check has verified this identity yet (
-              <span className="font-mono text-[11px]">pending_authenticity_check</span>).
-              Document-type matching does not verify identity authenticity. Inspect the
-              signed preview and enter an inspection note below (min 10 chars) to approve.
-            </p>
-            <label className="flex items-start gap-2 pt-0.5 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={confirmPendingAuthReview}
-                onChange={(e) => setConfirmPendingAuthReview(e.target.checked)}
-                className="mt-0.5 accent-[#47701E]"
-              />
-              <span className="font-medium text-black">
-                I inspected the signed ID file manually and confirm final KYC approval
-                while authenticity remains pending.
-              </span>
-            </label>
-          </div>
-        )}
+            {!authFailed && needsOverride && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-2">
+                <div className="flex items-start gap-2 font-semibold">
+                  <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-700" />
+                  <span>
+                    {lifecycle.hasIncompleteChecks
+                      ? "Incomplete Detection Checks — Silent Approval Blocked"
+                      : "Flagged Submission — Silent Approval Blocked"}
+                  </span>
+                </div>
+                <p className="leading-relaxed">
+                  {lifecycle.hasIncompleteChecks ? (
+                    <>
+                      Automated document detection has not completed for this submission (Document
+                      Check: <strong>{docStatus}</strong>, Quality:{" "}
+                      <strong>{qualityStatus}</strong>). Wait for detection or record an explicit
+                      manual inspection override below.
+                    </>
+                  ) : (
+                    <>
+                      This upload was flagged during automated checks (Document Check:{" "}
+                      <strong>{docStatus}</strong>, Quality: <strong>{qualityStatus}</strong>
+                      , Authenticity: <strong>{authStatus}</strong>). Request a replacement
+                      document or reject, or complete explicit override verification below.
+                    </>
+                  )}
+                </p>
+                <label className="flex items-start gap-2 pt-1 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={allowOverride}
+                    onChange={(e) => setAllowOverride(e.target.checked)}
+                    className="mt-0.5 accent-[#47701E]"
+                  />
+                  <span className="font-medium">
+                    I have manually inspected the identity file and take responsibility for
+                    approving despite {lifecycle.hasIncompleteChecks ? "incomplete automated checks" : "automated flags"}.
+                  </span>
+                </label>
+                <textarea
+                  rows={2}
+                  value={overrideReason}
+                  onChange={(e) => setOverrideReason(e.target.value)}
+                  placeholder="Required override audit reason (minimum 10 characters)…"
+                  className="w-full p-2.5 rounded-lg border border-amber-300 bg-white text-xs text-black"
+                />
+              </div>
+            )}
 
-        {submission.manual_override_used && submission.manual_override_reason && (
-          <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-xs text-[#374151]">
-            <strong className="text-black">Manual Override Audit Reason: </strong>
-            {submission.manual_override_reason}
-          </div>
-        )}
+            {needsPendingAuthAttestation && (
+              <div className="rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] p-3.5 text-xs text-[#374151] space-y-2">
+                <div className="flex items-start gap-2 font-semibold text-black">
+                  <ShieldAlert size={15} className="shrink-0 mt-0.5 text-amber-700" />
+                  <span>Manual Review Required Before Approval (Authenticity Pending)</span>
+                </div>
+                <p className="leading-relaxed">
+                  No authorized registry authenticity check has verified this identity yet (
+                  <span className="font-mono text-[11px]">pending_authenticity_check</span>).
+                  Document-type matching does not verify identity authenticity. Inspect the
+                  signed preview and enter an inspection note below (min 10 chars) to approve.
+                </p>
+                <label className="flex items-start gap-2 pt-0.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={confirmPendingAuthReview}
+                    onChange={(e) => setConfirmPendingAuthReview(e.target.checked)}
+                    className="mt-0.5 accent-[#47701E]"
+                  />
+                  <span className="font-medium text-black">
+                    I inspected the signed ID file manually and confirm final KYC approval
+                    while authenticity remains pending.
+                  </span>
+                </label>
+              </div>
+            )}
 
-        {hasExtendedSchema && (
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#374151] block">
-              Internal Reviewer Notes{needsPendingAuthAttestation ? " (Required for approval, min 10 chars)" : ""}
-            </label>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <textarea
-                rows={2}
-                value={reviewNotes}
-                onChange={(e) => setReviewNotes(e.target.value)}
-                placeholder="Document what visual details and ID numbers you verified (min 10 chars)…"
-                className="flex-1 p-2.5 rounded-lg border border-[#D1D5DB] text-xs text-black"
-              />
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={handleSaveNote}
-                className="no-btn-slide inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] text-xs font-medium text-[#374151] cursor-pointer disabled:opacity-50 self-start"
-              >
-                <MessageSquare size={13} />
-                <span>Save Note</span>
-              </button>
-            </div>
-          </div>
-        )}
+            {submission.manual_override_used && submission.manual_override_reason && (
+              <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-xs text-[#374151]">
+                <strong className="text-black">Manual Override Audit Reason: </strong>
+                {submission.manual_override_reason}
+              </div>
+            )}
 
-        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#F3F4F6]">
-          {submission.decision !== "approved" && !authFailed && (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleApprove}
-              className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] cursor-pointer disabled:opacity-50"
-            >
-              {isPending ? (
-                <Loader2 size={13} className="animate-spin" />
-              ) : (
-                <CheckCircle2 size={13} />
+            {hasExtendedSchema && canReview && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-[#374151] block">
+                  Internal Reviewer Notes{needsPendingAuthAttestation ? " (Required for approval, min 10 chars)" : ""}
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <textarea
+                    rows={2}
+                    value={reviewNotes}
+                    onChange={(e) => setReviewNotes(e.target.value)}
+                    placeholder="Document what visual details and ID numbers you verified (min 10 chars)…"
+                    className="flex-1 p-2.5 rounded-lg border border-[#D1D5DB] text-xs text-black"
+                  />
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={handleSaveNote}
+                    className="no-btn-slide inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] text-xs font-medium text-[#374151] cursor-pointer disabled:opacity-50 self-start"
+                  >
+                    <MessageSquare size={13} />
+                    <span>Save Note</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#F3F4F6]">
+              {canApprove && !authFailed && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={handleApprove}
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] cursor-pointer disabled:opacity-50"
+                >
+                  {isPending ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <CheckCircle2 size={13} />
+                  )}
+                  <span>
+                    {needsOverride
+                      ? "Approve with Manual Override"
+                      : needsPendingAuthAttestation
+                      ? "Confirm Manual Review & Approve"
+                      : "Approve KYC Verification"}
+                  </span>
+                </button>
               )}
-              <span>
-                {needsOverride
-                  ? "Approve with Manual Override"
-                  : needsPendingAuthAttestation
-                  ? "Confirm Manual Review & Approve"
-                  : "Approve KYC Verification"}
-              </span>
-            </button>
-          )}
 
-          {submission.decision === "pending" && hasExtendedSchema && (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => setShowReplaceBox((v) => !v)}
-              className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw size={13} />
-              <span>Request Replacement Document</span>
-            </button>
-          )}
+              {(canReview || canReject) && submission.decision === "pending" && hasExtendedSchema && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => setShowReplaceBox((v) => !v)}
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw size={13} />
+                  <span>Request Replacement Document</span>
+                </button>
+              )}
 
-          {submission.decision !== "rejected" && (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => setShowRejectBox((v) => !v)}
-              className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
-            >
-              <XCircle size={13} />
-              <span>Reject Verification</span>
-            </button>
-          )}
-        </div>
+              {canReject && submission.decision !== "rejected" && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => setShowRejectBox((v) => !v)}
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                >
+                  <XCircle size={13} />
+                  <span>Reject Verification</span>
+                </button>
+              )}
+
+              {!canApprove && !canReject && !canReview && (
+                <span className="text-xs text-[#6B7280] italic">
+                  Read-only KYC visibility (`verifications.view`). Contact a Super Admin for review actions.
+                </span>
+              )}
+            </div>
+          </>
+        )}
 
         {showReplaceBox && (
           <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3.5 space-y-2">

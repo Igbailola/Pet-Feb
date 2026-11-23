@@ -54,3 +54,5 @@ node_modules/
 *.tsbuildinfo
 designinspiration/
 stitchdesignframe/
+
+!.env.example

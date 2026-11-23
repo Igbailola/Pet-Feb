@@ -1,19 +1,57 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireStaff } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import type { AdminSection } from "@/lib/rbac";
+import {
+  hasAnyBuySmallPermission,
+  hasAnyPermission,
+  hasPermission,
+  type AdminSection,
+} from "@/lib/rbac";
+import { canAccessAnyBannerPlacement } from "@/services/banners/placements";
 import { getAttentionQueue } from "@/lib/attention-queue";
 import { OverviewSummaryCards } from "@/components/admin/overview-summary-cards";
 import { AttentionQueueCard } from "@/components/admin/attention-queue-card";
 import { RecentActivityCard } from "@/components/admin/recent-activity-card";
 import { ErrorState, QuickActionButton } from "@/components/admin/ui";
 import type { ActivityLogEntry } from "@/lib/activity-log";
-import { Plus, ShieldCheck, ShieldAlert, ArrowRight } from "lucide-react";
+import { Plus, ShieldCheck, ShieldAlert, ArrowRight, Users, Image as ImageIcon, CreditCard } from "lucide-react";
 
 export default async function AdminDashboardPage() {
   const user = await requireStaff();
 
-  if (user.sections.length === 0) {
+  const hasProducts =
+    user.sections.includes("products") ||
+    hasAnyPermission(user.permissions, ["products.view", "products.create", "products.edit", "inventory.view"], user.isSuperAdmin);
+  const hasBlog =
+    user.sections.includes("blog") ||
+    hasAnyPermission(user.permissions, ["blog.view", "blog.create", "blog.edit"], user.isSuperAdmin);
+  const hasTestimonials =
+    user.sections.includes("testimonials") ||
+    hasAnyPermission(user.permissions, ["testimonials.view", "testimonials.create", "testimonials.edit"], user.isSuperAdmin);
+  const hasVerifications =
+    user.sections.includes("verifications") ||
+    hasAnyPermission(user.permissions, ["verifications.view", "verifications.review", "verifications.approve"], user.isSuperAdmin);
+  const hasCms =
+    user.sections.includes("cms") ||
+    hasAnyPermission(user.permissions, ["cms.view", "cms.edit", "cms.publish"], user.isSuperAdmin);
+  const hasOtherUpdates =
+    user.sections.includes("other_updates") ||
+    hasAnyPermission(user.permissions, ["projects.view", "projects.edit", "training.view", "training.manage"], user.isSuperAdmin);
+  const hasBuySmall = hasAnyBuySmallPermission(user.permissions, user.isSuperAdmin);
+  const hasBanners = canAccessAnyBannerPlacement(user);
+  const hasTeamAccess = hasAnyPermission(
+    user.permissions,
+    ["team.view", "team.invite", "team.manage", "team.requests.review", "team.roles.view"],
+    user.isSuperAdmin
+  );
+
+  const hasAnyAccess =
+    user.isSuperAdmin ||
+    user.sections.length > 0 ||
+    user.permissions.length > 0;
+
+  if (!hasAnyAccess) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[65vh] text-center p-6">
         <div className="w-14 h-14 rounded-2xl bg-[#FEF3C7] flex items-center justify-center mb-4 text-[#92400E]">
@@ -26,8 +64,8 @@ export default async function AdminDashboardPage() {
           No access assigned
         </h1>
         <p className="text-[#6B7280] text-sm max-w-md mb-5 leading-relaxed">
-          Your account is registered as staff, but no admin sections have been assigned to you yet.
-          Contact a system administrator to configure your permissions.
+          Your account is registered as staff, but no roles or permissions have been assigned to you yet.
+          Contact a Super Admin to configure your access.
         </p>
         <div className="text-xs text-[#333333] bg-white border border-[#E5E7EB] px-4 py-2.5 rounded-lg">
           Signed in as: <span className="font-semibold text-black">{user.email}</span>
@@ -37,13 +75,6 @@ export default async function AdminDashboardPage() {
   }
 
   const supabase = await createClient();
-
-  const hasProducts = user.sections.includes("products");
-  const hasBlog = user.sections.includes("blog");
-  const hasTestimonials = user.sections.includes("testimonials");
-  const hasVerifications = user.sections.includes("verifications");
-  const hasCms = user.sections.includes("cms");
-  const hasOtherUpdates = user.sections.includes("other_updates");
 
   const [
     productsRes,
@@ -205,9 +236,60 @@ export default async function AdminDashboardPage() {
 
   const hasKpiSections = hasProducts || hasVerifications || hasBlog || hasTestimonials;
 
+  const prioritizedActions: Array<{
+    href: string;
+    label: string;
+    icon: ReactNode;
+  }> = [];
+
+  if (hasProducts && hasPermission(user.permissions, "products.create", user.isSuperAdmin)) {
+    prioritizedActions.push({
+      href: "/admin/products/new",
+      label: "Add Product",
+      icon: <Plus size={15} />,
+    });
+  }
+  if (hasVerifications) {
+    prioritizedActions.push({
+      href: "/admin/verifications",
+      label: "Review Verifications",
+      icon: <ShieldCheck size={15} />,
+    });
+  }
+  if (hasBuySmall) {
+    prioritizedActions.push({
+      href: "/admin/buy-small",
+      label: "Buy Small",
+      icon: <CreditCard size={15} />,
+    });
+  }
+  if (hasBlog && hasPermission(user.permissions, "blog.create", user.isSuperAdmin)) {
+    prioritizedActions.push({
+      href: "/admin/blog/new",
+      label: "New Journal Post",
+      icon: <Plus size={15} />,
+    });
+  }
+  if (hasTeamAccess) {
+    prioritizedActions.push({
+      href: "/admin/team",
+      label: "Team & Permissions",
+      icon: <Users size={15} />,
+    });
+  }
+  if (hasBanners) {
+    prioritizedActions.push({
+      href: "/admin/banners",
+      label: "Manage Banners",
+      icon: <ImageIcon size={15} />,
+    });
+  }
+
+  const quickActions = prioritizedActions.slice(0, 2);
+
   return (
     <div className="space-y-6 pb-8">
-      {/* 1. Welcome Header & Permission-Gated Quick Actions */}
+      {/* 1. Welcome Header & Prioritized Quick Actions (capped at top 2 for clean overview) */}
       <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0">
           <h1
@@ -221,34 +303,19 @@ export default async function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {hasProducts && (
-            <QuickActionButton
-              href="/admin/products/new"
-              label="Add Product"
-              icon={<Plus size={15} />}
-              variant="primary"
-            />
-          )}
-
-          {hasBlog && (
-            <QuickActionButton
-              href="/admin/blog/new"
-              label="New Journal Post"
-              icon={<Plus size={15} />}
-              variant={hasProducts ? "secondary" : "primary"}
-            />
-          )}
-
-          {hasVerifications && (
-            <QuickActionButton
-              href="/admin/verifications"
-              label="Review Verifications"
-              icon={<ShieldCheck size={15} />}
-              variant={!hasProducts && !hasBlog ? "primary" : "secondary"}
-            />
-          )}
-        </div>
+        {quickActions.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {quickActions.map((act, idx) => (
+              <QuickActionButton
+                key={act.href}
+                href={act.href}
+                label={act.label}
+                icon={act.icon}
+                variant={idx === 0 ? "primary" : "secondary"}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {failedSources.length > 0 && (

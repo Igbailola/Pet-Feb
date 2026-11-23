@@ -25,6 +25,8 @@ import {
   type CustomerProfile,
 } from "@/app/actions/customer-auth";
 import { ScrollReveal, ScrollScale } from "@/components/motion";
+import { BannerPicture } from "@/components/public/BannerPicture";
+import type { ResolvedPublicBanner } from "@/services/banners/types";
 import { trackEvent } from "@/lib/analytics";
 import {
   calculateBuySmallPlan,
@@ -56,6 +58,7 @@ const FAQS = [
 interface BuySmallCalculatorClientProps {
   products: Product[];
   policy: BuySmallPolicyConfig;
+  heroBanner: ResolvedPublicBanner;
   initialProductSlug?: string;
   initialDeposit?: number;
 }
@@ -63,6 +66,7 @@ interface BuySmallCalculatorClientProps {
 export function BuySmallCalculatorClient({
   products,
   policy,
+  heroBanner,
   initialProductSlug,
   initialDeposit: rawInitialDeposit,
 }: BuySmallCalculatorClientProps) {
@@ -236,10 +240,8 @@ export function BuySmallCalculatorClient({
 
           <ScrollScale from={0.95} rise={28}>
             <div className="relative h-[220px] sm:h-[580px] lg:h-[700px] w-full rounded-[20px] sm:rounded-[32px] overflow-hidden shadow-lg bg-black">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/bannerimages/buysmall-page-banner.jpg"
-                alt="Pet-Feb Buy Small family enjoying clean solar energy"
+              <BannerPicture
+                banner={heroBanner}
                 className="absolute inset-0 w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />

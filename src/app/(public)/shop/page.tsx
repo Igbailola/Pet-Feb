@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { ShieldCheck, Truck, Sparkles } from "lucide-react";
 import { getPublishedProducts } from "@/lib/public-data";
+import { getPublishedBanners } from "@/lib/banner-queries";
+import { BannerPicture } from "@/components/public/BannerPicture";
 import { ShopCatalog } from "@/components/public/ShopCatalog";
 import { AnniversaryCarousel } from "@/components/public/AnniversaryCarousel";
 import { HomeBuySmallBanner } from "@/components/public/HomeBuySmallBanner";
@@ -17,8 +19,13 @@ interface ShopPageProps {
 }
 
 export default async function ShopPage({ searchParams }: ShopPageProps) {
-  const { category } = await searchParams;
-  const products = await getPublishedProducts();
+  const [{ category }, products, banners] = await Promise.all([
+    searchParams,
+    getPublishedProducts(),
+    getPublishedBanners(["shop.hero", "shop.promo_carousel"]),
+  ]);
+  const shopHeroBanner = banners["shop.hero"]!;
+  const promoCarouselBanner = banners["shop.promo_carousel"]!;
 
   return (
     <div className="bg-white pb-20 overflow-x-clip font-sans">
@@ -56,10 +63,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         {/* Hero Banner Image with Trust Highlights Bar */}
         <ScrollScale from={0.96} rise={24}>
           <div className="relative rounded-[20px] sm:rounded-[28px] overflow-hidden h-[220px] sm:h-[380px] lg:h-[460px] w-full shadow-lg mb-8 sm:mb-12 bg-[#EBEBEB]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/bannerimages/shop-page-banner.jpg"
-              alt="Pet-Feb Solar Installation - Clean Solar Energy Solutions"
+            <BannerPicture
+              banner={shopHeroBanner}
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent pointer-events-none" />
@@ -92,7 +97,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
 
         {/* ── Promotional Anniversary Image Carousel (11 Campaign Flyers) ─────────── */}
         <div>
-          <AnniversaryCarousel />
+          <AnniversaryCarousel promoBanner={promoCarouselBanner} />
         </div>
 
         {/* ── Buy Small Scheme Promo & Estimator Band ────────────────── */}

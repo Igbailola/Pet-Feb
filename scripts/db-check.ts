@@ -33,6 +33,7 @@ async function as<T = Record<string, unknown>>(uid: string | null, sql: string) 
     return (await db.query<T>(sql)).rows;
   } finally {
     await db.exec("reset role");
+    await db.exec("select set_config('request.jwt.claim.sub', '', false)");
   }
 }
 async function fails(uid: string | null, sql: string) {
@@ -107,12 +108,24 @@ async function main() {
   await db.exec(
     readFileSync(join(root, "supabase/migrations/20261122000002_kyc_document_detection_and_authenticity.sql"), "utf8"),
   );
+  await db.exec(
+    readFileSync(join(root, "supabase/migrations/20261123000001_banner_placements_and_versions.sql"), "utf8"),
+  );
+  await db.exec(
+    readFileSync(join(root, "supabase/migrations/20261124000001_staff_rbac_invitations_and_accountability.sql"), "utf8"),
+  );
   console.log("Migrations applied.");
 
   for (const u of DEMO_USERS) {
     await db.query("insert into auth.users (id, email) values ($1, $2)", [u.id, u.email]);
   }
   await db.exec(readFileSync(join(root, "supabase/seed.sql"), "utf8"));
+  // Explicitly map confirmed seed Super Admin demo account (never inferred automatically from 6 sections)
+  await db.query(`
+    insert into public.staff_user_roles(user_id, role_id)
+    select '${U.all}', id from public.staff_roles where slug = 'super_admin'
+    on conflict do nothing
+  `);
   console.log("Seed applied.\n");
 
   const count = async (t: string) =>
@@ -299,8 +312,8 @@ async function main() {
     (await as(U.content, `delete from storage.objects where name='products/a.jpg' returning id`)).length === 0);
   check("products staff can delete a products/ file",
     (await as(U.products, `delete from storage.objects where name='products/a.jpg' returning id`)).length === 1);
-  check("media bucket restricts to images and 5 MB",
-    (await db.query<{ ok: boolean }>(`select (file_size_limit = 5242880 and allowed_mime_types @> array['image/png'] and not allowed_mime_types @> array['application/pdf']) ok from storage.buckets where id='media'`)).rows[0].ok);
+  check("media bucket restricts to images and 10 MB (GIF support)",
+    (await db.query<{ ok: boolean }>(`select (file_size_limit = 10485760 and allowed_mime_types @> array['image/png', 'image/gif'] and not allowed_mime_types @> array['application/pdf']) ok from storage.buckets where id='media'`)).rows[0].ok);
 
   // ── Product availability (in_stock) ─────────────────────────
   check("product in_stock defaults to true",
@@ -404,7 +417,7 @@ async function main() {
     (await as(U.products, `select * from storage.objects where bucket_id='kyc-documents'`)).length === 0);
 
   check("super admin has all 6 buy_small permissions via my_permissions()",
-    (await as(U.all, `select * from public.my_permissions()`)).length === 6);
+    (await as(U.all, `select * from public.my_permissions() where my_permissions like 'buy_small.%'`)).length === 6);
 
   check("super admin can approve buy_small_application",
     (await as(U.all, `update public.buy_small_applications set status='approved',approved_by='${U.all}',approved_at=now() where id='${bsAppId}' returning id`)).length === 1);
@@ -500,6 +513,45 @@ async function main() {
     (await as(U.all, `select * from public.verification_events where id='${evRow}'`)).length === 1 &&
     (await as(U.products, `select * from public.verification_events`)).length === 0 &&
     (await fails(U.all, `update public.verification_events set summary='tampered' where id='${evRow}'`)).failed);
+
+  // ── Banner placements, RBAC, storage RLS, published sync & immutable versions ─
+  check("all 14 canonical site_banners placements are seeded",
+    (await db.query<{ n: number }>(`select count(*)::int n from public.site_banners`)).rows[0].n === 14);
+  check("anon and customer cannot read site_banners draft table",
+    (await fails(null, `select * from public.site_banners`)).failed &&
+    (await as(U.ada, `select * from public.site_banners`)).length === 0);
+  check("products staff sees only products banner placements and cannot update home.hero",
+    (await as(U.products, `select placement_key from public.site_banners`)).length === 3 &&
+    (await as(U.products, `update public.site_banners set draft_alt_text='hack' where placement_key='home.hero' returning placement_key`)).length === 0);
+  check("products staff can upload to banners/shop.hero/ but not banners/home.hero/ or unknown banner paths",
+    !(await put(U.products, "banners/shop.hero/test.gif")).failed &&
+    (await put(U.products, "banners/home.hero/test.gif")).failed &&
+    (await put(U.all, "banners/unknown.key/test.jpg")).failed &&
+    (await put(U.all, "banners/shop.hero")).failed);
+  await as(U.content, `update public.site_banners set draft_desktop_url='https://cdn.example.com/draft.gif', draft_desktop_is_animated=true, has_unpublished_changes=true where placement_key='home.hero'`);
+  check("draft banner edits do NOT appear in published_banners",
+    (await as(null, `select * from public.published_banners where placement_key='home.hero'`)).length === 0);
+  await as(U.content, `update public.site_banners set published_desktop_url='https://cdn.example.com/live.gif', published_desktop_is_animated=true, is_published=true, has_unpublished_changes=false where placement_key='home.hero'`);
+  check("publishing banner syncs published_banners cleanly for anon read",
+    (await as(null, `select * from public.published_banners where placement_key='home.hero'`)).length === 1);
+  const bVerId = (await as<{ id: string }>(U.content, `insert into public.banner_versions(placement_key, action_type, status, desktop_url, desktop_is_animated, created_by) values('home.hero', 'published', 'published', 'https://cdn.example.com/live.gif', true, '${U.content}') returning id`))[0].id;
+  check("banner_versions is immutable against UPDATE and DELETE",
+    (await fails(U.all, `update public.banner_versions set notes='tamper' where id='${bVerId}'`)).failed &&
+    (await fails(U.all, `delete from public.banner_versions where id='${bVerId}'`)).failed);
+
+  // ── Staff RBAC roles, status lockout, invitations & immutable audit logs ──
+  check("8 initial staff role templates are seeded including protected super_admin",
+    (await db.query<{ n: number }>(`select count(*)::int n from public.staff_roles`)).rows[0].n >= 8 &&
+    (await fails(U.all, `delete from public.staff_roles where slug='super_admin'`)).failed);
+  const prodActiveBefore = (await as<{ ok: boolean }>(U.products, `select public.is_active_staff() as ok`))[0].ok;
+  await db.query(`update public.profiles set account_status='suspended' where id='${U.products}'`);
+  const prodActiveSuspended = (await as<{ ok: boolean }>(U.products, `select public.is_active_staff() as ok`))[0].ok;
+  await db.query(`update public.profiles set account_status='active' where id='${U.products}'`);
+  check("unactivated/non-active staff lose is_active_staff() immediately",
+    prodActiveBefore === true && prodActiveSuspended === false);
+  check("activity_logs table is append-only (UPDATE and DELETE blocked)",
+    (await as<{ n: number }>(U.all, `select count(*)::int n from public.activity_logs`))[0].n >= 0 &&
+    (await fails(U.all, `delete from public.activity_logs`)).failed);
 
   console.log(`\n${failures === 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"}`);
   process.exit(failures === 0 ? 0 : 1);

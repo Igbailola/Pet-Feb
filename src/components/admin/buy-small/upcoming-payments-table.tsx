@@ -7,6 +7,7 @@ import type { AdminUpcomingInstallmentItem } from "@/lib/buy-small-admin-queries
 import type { BuySmallPolicyConfig } from "@/services/buy-small/types";
 import { formatNaira } from "@/lib/public-types";
 import { DataTable, Pagination, type DataTableColumn } from "@/components/admin/ui";
+import { Sheet } from "@/components/ui/sheet";
 import { BuySmallStatusPill } from "./status-pill";
 
 const PAGE_SIZE = 10;
@@ -21,6 +22,7 @@ export function UpcomingPaymentsTable({
   const [search, setSearch] = useState("");
   const [bucketFilter, setBucketFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
+  const [drawerInst, setDrawerInst] = useState<AdminUpcomingInstallmentItem | null>(null);
 
   const filtered = items.filter((item) => {
     if (bucketFilter !== "all" && item.dueBucket !== bucketFilter) return false;
@@ -188,6 +190,7 @@ export function UpcomingPaymentsTable({
           columns={columns}
           data={paginated}
           rowKey={(r) => r.id}
+          onRowClick={(r) => setDrawerInst(r)}
           emptyTitle="No upcoming installment payments"
           emptyMessage="Scheduled unpaid installments for active Buy Small plans will appear here."
           renderMobileCard={(row) => (
@@ -219,6 +222,85 @@ export function UpcomingPaymentsTable({
           pageSize={PAGE_SIZE}
         />
       </div>
+
+      <Sheet
+        open={Boolean(drawerInst)}
+        onClose={() => setDrawerInst(null)}
+        title="Installment Overview"
+        subtitle={
+          drawerInst
+            ? `${drawerInst.agreementRef} · Installment #${drawerInst.installment_number}`
+            : undefined
+        }
+        fullViewHref={
+          drawerInst ? `/admin/buy-small/customers/${drawerInst.agreement_id}` : undefined
+        }
+        fullViewLabel="Open Customer Plan"
+        size="md"
+      >
+        {drawerInst && (
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3
+                  className="text-base font-bold text-black"
+                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                >
+                  {drawerInst.customerName}
+                </h3>
+                <p className="text-xs text-[#6B7280]">{drawerInst.customerEmail}</p>
+              </div>
+              <BuySmallStatusPill
+                status={drawerInst.dueBucket === "overdue" ? "overdue" : drawerInst.status}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#E5E7EB] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] bg-[#F9FAFB]">
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Expected</p>
+                <p className="text-xs font-bold text-black mt-0.5">
+                  {formatNaira(drawerInst.expected_amount)}
+                </p>
+              </div>
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Due Date</p>
+                <p className="text-xs font-semibold text-black mt-0.5">
+                  {new Date(drawerInst.due_date).toLocaleDateString("en-NG", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </p>
+              </div>
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Plan Balance</p>
+                <p className="text-xs font-semibold text-black mt-0.5">
+                  {formatNaira(drawerInst.outstandingBalance)}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#E5E7EB] p-4 space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Product</span>
+                <span className="font-semibold text-black">{drawerInst.productName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Agreement Ref</span>
+                <span className="font-mono font-semibold text-black">
+                  {drawerInst.agreementRef}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Timing</span>
+                <span className="font-medium text-black capitalize">
+                  {drawerInst.dueBucket.replace(/_/g, " ")}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 }

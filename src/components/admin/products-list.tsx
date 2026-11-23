@@ -15,19 +15,22 @@ import {
 } from "./ui";
 import { deleteProduct, toggleProductStock } from "@/app/actions/products";
 import { useToast } from "./toast";
-import { Plus, Search, Loader2, Package, CheckCircle2, AlertTriangle, Wrench } from "lucide-react";
+import { Sheet } from "@/components/ui/sheet";
+import { ConfirmActionDialog } from "./confirm-action-dialog";
+import { Plus, Search, Loader2, Package, CheckCircle2, AlertTriangle, Wrench, Edit2, Trash2 } from "lucide-react";
 
 type Product = {
   id: string;
   name: string;
   slug: string;
+  description?: string | null;
   price: number;
   category: string;
   status: string;
   in_stock?: boolean;
   created_at?: string;
   updated_at?: string;
-  product_images?: { id: string; url: string; is_main: boolean }[];
+  product_images?: { id: string; url: string; alt_text?: string | null; is_main: boolean }[];
 };
 
 type SortOption = "updated_desc" | "updated_asc" | "name_asc" | "name_desc";
@@ -35,9 +38,17 @@ type SortOption = "updated_desc" | "updated_asc" | "name_asc" | "name_desc";
 export function ProductsList({
   products,
   accessories,
+  canCreate = true,
+  canEdit = true,
+  canDelete = true,
+  canUpdateStock = true,
 }: {
   products: Product[];
   accessories: { id: string; name: string }[];
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  canUpdateStock?: boolean;
 }) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -46,6 +57,8 @@ export function ProductsList({
   const [sortBy, setSortBy] = useState<SortOption>("updated_desc");
   const [page, setPage] = useState(1);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [drawerProduct, setDrawerProduct] = useState<Product | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Product | null>(null);
   const [, startTransition] = useTransition();
 
   const pageSize = 10;
@@ -126,13 +139,15 @@ export function ProductsList({
         title="Products & Accessories"
         description="Manage solar hardware listings, pricing, visibility, and stock availability."
         action={
-          <Link
-            href="/admin/products/new"
-            className="no-btn-slide inline-flex items-center justify-center gap-2 bg-[#47701E] text-white font-semibold rounded-lg px-4 py-2 min-h-[38px] text-xs sm:text-sm hover:bg-[#3B5E18] transition"
-          >
-            <Plus size={16} />
-            <span>Add Product</span>
-          </Link>
+          canCreate ? (
+            <Link
+              href="/admin/products/new"
+              className="no-btn-slide inline-flex items-center justify-center gap-2 bg-[#47701E] text-white font-semibold rounded-lg px-4 py-2 min-h-[38px] text-xs sm:text-sm hover:bg-[#3B5E18] transition"
+            >
+              <Plus size={16} />
+              <span>Add Product</span>
+            </Link>
+          ) : undefined
         }
       />
 
@@ -246,7 +261,7 @@ export function ProductsList({
                 : "No products added yet."
             }
             action={
-              !search && statusFilter === "all" ? (
+              canCreate && !search && statusFilter === "all" ? (
                 <Link
                   href="/admin/products/new"
                   className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition"
@@ -278,7 +293,11 @@ export function ProductsList({
                     const isToggling = togglingId === p.id;
 
                     return (
-                      <tr key={p.id} className="hover:bg-[#F9FAFB] transition">
+                      <tr
+                        key={p.id}
+                        onClick={() => setDrawerProduct(p)}
+                        className="hover:bg-[#F9FAFB] transition cursor-pointer"
+                      >
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
                             <AdminThumbnail
@@ -293,12 +312,19 @@ export function ProductsList({
                               }
                             />
                             <div className="min-w-0">
-                              <Link
-                                href={`/admin/products/${p.id}`}
-                                className="font-semibold text-black hover:text-[#47701E] transition block truncate max-w-xs"
-                              >
-                                {p.name}
-                              </Link>
+                              {canEdit ? (
+                                <Link
+                                  href={`/admin/products/${p.id}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="font-semibold text-black hover:text-[#47701E] transition block truncate max-w-xs"
+                                >
+                                  {p.name}
+                                </Link>
+                              ) : (
+                                <span className="font-semibold text-black block truncate max-w-xs">
+                                  {p.name}
+                                </span>
+                              )}
                               <span className="text-[11px] text-[#6B7280] truncate block">
                                 {p.slug}
                               </span>
@@ -315,12 +341,21 @@ export function ProductsList({
                         <td className="px-5 py-3.5 whitespace-nowrap">
                           <StatusBadge status={p.status} />
                         </td>
-                        <td className="px-5 py-3.5 whitespace-nowrap">
+                        <td
+                          className="px-5 py-3.5 whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <button
                             type="button"
                             onClick={() => handleStockToggle(p)}
-                            disabled={isToggling}
-                            title={isOut ? "Click to mark In stock" : "Click to mark Out of stock"}
+                            disabled={isToggling || !canUpdateStock}
+                            title={
+                              !canUpdateStock
+                                ? "View-only access"
+                                : isOut
+                                ? "Click to mark In stock"
+                                : "Click to mark Out of stock"
+                            }
                             className={`no-btn-slide inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border transition cursor-pointer disabled:opacity-50 ${
                               isOut
                                 ? "bg-[#FEF2F2] text-[#B3261E] border-[#FECACA] hover:bg-[#FEE2E2]"
@@ -339,21 +374,36 @@ export function ProductsList({
                             <span>{isOut ? "Out of stock" : "In stock"}</span>
                           </button>
                         </td>
-                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <td
+                          className="px-5 py-3.5 text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <div className="flex items-center justify-end gap-3">
-                            <Link
-                              href={`/admin/products/${p.id}`}
-                              className="text-xs font-semibold text-[#47701E] hover:underline"
+                            <button
+                              type="button"
+                              onClick={() => setDrawerProduct(p)}
+                              className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
                             >
-                              Edit
-                            </Link>
-                            <DeleteButton
-                              itemName={p.name}
-                              onDelete={async () => {
-                                await deleteProduct(p.id);
-                                router.refresh();
-                              }}
-                            />
+                              Quick View
+                            </button>
+                            {canEdit && (
+                              <Link
+                                href={`/admin/products/${p.id}`}
+                                className="text-xs font-semibold text-[#47701E] hover:underline"
+                              >
+                                Edit
+                              </Link>
+                            )}
+                            {canDelete && (
+                              <DeleteButton
+                                itemName={p.name}
+                                onDelete={async () => {
+                                  const res = await deleteProduct(p.id);
+                                  if (res.error) throw new Error(res.error);
+                                  router.refresh();
+                                }}
+                              />
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -385,12 +435,18 @@ export function ProductsList({
                         }
                       />
                       <div className="min-w-0 flex-1">
-                        <Link
-                          href={`/admin/products/${p.id}`}
-                          className="text-sm font-semibold text-black hover:text-[#47701E] transition block truncate"
-                        >
-                          {p.name}
-                        </Link>
+                        {canEdit ? (
+                          <Link
+                            href={`/admin/products/${p.id}`}
+                            className="text-sm font-semibold text-black hover:text-[#47701E] transition block truncate"
+                          >
+                            {p.name}
+                          </Link>
+                        ) : (
+                          <span className="text-sm font-semibold text-black block truncate">
+                            {p.name}
+                          </span>
+                        )}
                         <p className="text-xs text-[#6B7280]">{p.category}</p>
                       </div>
                     </div>
@@ -407,8 +463,8 @@ export function ProductsList({
                         <button
                           type="button"
                           onClick={() => handleStockToggle(p)}
-                          disabled={isToggling}
-                          className={`no-btn-slide inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                          disabled={isToggling || !canUpdateStock}
+                          className={`no-btn-slide inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border disabled:opacity-50 ${
                             isOut
                               ? "bg-[#FEF2F2] text-[#B3261E] border-[#FECACA]"
                               : "bg-[#F1F7EA] text-[#23410C] border-[#D4E8BE]"
@@ -425,19 +481,31 @@ export function ProductsList({
                     </div>
 
                     <div className="flex items-center justify-end gap-4 pt-2 border-t border-[#F3F4F6]">
-                      <Link
-                        href={`/admin/products/${p.id}`}
-                        className="text-xs font-semibold text-[#47701E] hover:underline"
+                      <button
+                        type="button"
+                        onClick={() => setDrawerProduct(p)}
+                        className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
                       >
-                        Edit
-                      </Link>
-                      <DeleteButton
-                        itemName={p.name}
-                        onDelete={async () => {
-                          await deleteProduct(p.id);
-                          router.refresh();
-                        }}
-                      />
+                        Quick View
+                      </button>
+                      {canEdit && (
+                        <Link
+                          href={`/admin/products/${p.id}`}
+                          className="text-xs font-semibold text-[#47701E] hover:underline"
+                        >
+                          Edit
+                        </Link>
+                      )}
+                      {canDelete && (
+                        <DeleteButton
+                          itemName={p.name}
+                          onDelete={async () => {
+                            const res = await deleteProduct(p.id);
+                            if (res.error) throw new Error(res.error);
+                            router.refresh();
+                          }}
+                        />
+                      )}
                     </div>
                   </div>
                 );
@@ -454,6 +522,191 @@ export function ProductsList({
           </>
         )}
       </div>
+
+      {/* Product Quick-View Side Drawer (inspired by screenshot 1) */}
+      <Sheet
+        open={Boolean(drawerProduct)}
+        onClose={() => setDrawerProduct(null)}
+        title="Product Overview"
+        fullViewHref={canEdit && drawerProduct ? `/admin/products/${drawerProduct.id}` : undefined}
+        fullViewLabel="Open in full view"
+        size="lg"
+        footer={
+          drawerProduct ? (
+            <div className="flex flex-wrap items-center justify-between w-full gap-2">
+              <div className="flex items-center gap-2">
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(drawerProduct)}
+                    className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] cursor-pointer"
+                  >
+                    <Trash2 size={13} /> Delete Product
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {canUpdateStock && (
+                  <button
+                    type="button"
+                    disabled={togglingId === drawerProduct.id}
+                    onClick={() => {
+                      handleStockToggle(drawerProduct);
+                      setDrawerProduct((prev) =>
+                        prev ? { ...prev, in_stock: prev.in_stock === false } : null
+                      );
+                    }}
+                    className="no-btn-slide px-3 py-2 rounded-lg text-xs font-medium border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FAFB] cursor-pointer"
+                  >
+                    {drawerProduct.in_stock === false ? "Mark In Stock" : "Mark Out of Stock"}
+                  </button>
+                )}
+                {canEdit && (
+                  <Link
+                    href={`/admin/products/${drawerProduct.id}`}
+                    className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18]"
+                  >
+                    <Edit2 size={13} /> Edit Product
+                  </Link>
+                )}
+              </div>
+            </div>
+          ) : undefined
+        }
+      >
+        {drawerProduct && (() => {
+          const images = drawerProduct.product_images ?? [];
+          const mainImg = images.find((i) => i.is_main) || images[0];
+          const updatedStr = drawerProduct.updated_at || drawerProduct.created_at
+            ? new Date(drawerProduct.updated_at || drawerProduct.created_at || "").toLocaleDateString("en-NG", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })
+            : "—";
+          return (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <AdminThumbnail
+                    src={mainImg?.url}
+                    alt={drawerProduct.name}
+                    imgClassName="w-12 h-12 rounded-xl object-cover border border-[#E5E7EB] shrink-0"
+                    fallback={
+                      <div className="w-12 h-12 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] flex items-center justify-center text-[#9CA3AF] shrink-0">
+                        <Package size={18} />
+                      </div>
+                    }
+                  />
+                  <div className="min-w-0">
+                    <h3
+                      className="text-base font-bold text-black truncate"
+                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    >
+                      {drawerProduct.name}
+                    </h3>
+                    <p className="text-xs text-[#6B7280] font-mono truncate">{drawerProduct.slug}</p>
+                  </div>
+                </div>
+                <StatusBadge status={drawerProduct.status} />
+              </div>
+
+              {/* 3-Column Metadata Strip with #E5E7EB hairline dividers */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#E5E7EB] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] bg-[#F9FAFB]">
+                <div className="p-3">
+                  <p className="text-[11px] text-[#6B7280]">Last Updated</p>
+                  <p className="text-xs font-semibold text-black mt-0.5">{updatedStr}</p>
+                </div>
+                <div className="p-3">
+                  <p className="text-[11px] text-[#6B7280]">Category</p>
+                  <p className="text-xs font-semibold text-black mt-0.5">{drawerProduct.category}</p>
+                </div>
+                <div className="p-3">
+                  <p className="text-[11px] text-[#6B7280]">Price</p>
+                  <p className="text-xs font-bold text-black mt-0.5">
+                    {formatPrice(drawerProduct.price)}
+                  </p>
+                </div>
+              </div>
+
+              {drawerProduct.description && (
+                <div>
+                  <h4 className="text-xs font-semibold text-black mb-1">Description</h4>
+                  <p className="text-xs text-[#4B5563] leading-relaxed">
+                    {drawerProduct.description}
+                  </p>
+                </div>
+              )}
+
+              <div>
+                <h4 className="text-xs font-semibold text-black mb-2">
+                  Product Images ({images.length})
+                </h4>
+                {images.length === 0 ? (
+                  <p className="text-xs text-[#6B7280] bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-3">
+                    No product photos uploaded yet.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-3 gap-2">
+                    {images.slice(0, 6).map((img) => (
+                      <div
+                        key={img.id}
+                        className="aspect-square rounded-lg border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB]"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={img.url}
+                          alt={img.alt_text || drawerProduct.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3.5 space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-[#6B7280]">Availability</span>
+                  <span className="font-semibold text-black">
+                    {drawerProduct.in_stock === false ? "Out of stock" : "In stock"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#6B7280]">Publication Status</span>
+                  <span className="font-semibold text-black capitalize">
+                    {drawerProduct.status}
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+      </Sheet>
+
+      <ConfirmActionDialog
+        open={Boolean(confirmDelete)}
+        onClose={() => setConfirmDelete(null)}
+        title={`Delete product "${confirmDelete?.name ?? ""}"?`}
+        description="This permanently removes the product from catalogue listings and cannot be undone."
+        confirmLabel="Delete Product"
+        variant="danger"
+        onConfirm={async () => {
+          if (!confirmDelete) return;
+          const res = await deleteProduct(confirmDelete.id);
+          if (res.error) {
+            showToast(res.error, "error");
+            return;
+          }
+          showToast(`${confirmDelete.name} deleted.`, "success");
+          setConfirmDelete(null);
+          setDrawerProduct(null);
+          router.refresh();
+        }}
+      />
+
+      {!canCreate && <span className="hidden" aria-hidden="true" />}
     </div>
   );
 }

@@ -251,13 +251,22 @@ export async function Footer({ isStaff = false }: { isStaff?: boolean }) {
                   <span>Admin Dashboard</span>
                 </Link>
               ) : (
-                <Link
-                  href="/staff/login"
-                  className="inline-flex items-center gap-1.5 hover:text-white transition"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#7BB042]" />
-                  <span>Staff Portal</span>
-                </Link>
+                <div className="inline-flex items-center gap-3">
+                  <Link
+                    href="/staff/login"
+                    className="inline-flex items-center gap-1.5 hover:text-white transition"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#7BB042]" />
+                    <span>Staff Portal</span>
+                  </Link>
+                  <span className="text-white/25" aria-hidden="true">·</span>
+                  <Link
+                    href="/staff/access-request"
+                    className="hover:text-[#7BB042] transition"
+                  >
+                    Request Staff Access
+                  </Link>
+                </div>
               )}
             </div>
 

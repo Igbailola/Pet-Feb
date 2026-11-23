@@ -1,14 +1,11 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireSectionAction } from "@/lib/require-section";
+import { requirePermissionAction, requireAnyPermissionAction } from "@/lib/require-section";
+import { hasPermission } from "@/lib/rbac";
 import { revalidatePath } from "next/cache";
 import { testimonialSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
-
-async function guardTestimonials() {
-  return requireSectionAction("testimonials");
-}
 
 export type ActionResult = { success?: boolean; error?: string };
 
@@ -24,16 +21,27 @@ function revalidateTestimonialsPages(id?: string) {
 }
 
 export async function createTestimonial(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
-  const user = await guardTestimonials();
+  let user;
+  try {
+    user = await requirePermissionAction("testimonials.create");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
+
+  const targetStatus = formData.get("status") as string;
+  if (targetStatus === "published" && !hasPermission(user.permissions, "testimonials.publish", user.isSuperAdmin)) {
+    return { error: 'Forbidden: missing permission "testimonials.publish". Save as hidden instead.' };
+  }
+
   const raw = {
     author_name: formData.get("author_name") as string,
     author_role: (formData.get("author_role") as string) || undefined,
     message: formData.get("message") as string,
     photo_url: (formData.get("photo_url") as string) || undefined,
-    status: formData.get("status") as string,
+    status: targetStatus,
   };
   const parsed = testimonialSchema.safeParse(raw);
-  if (!parsed.success) return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
+  if (!parsed.success) return { error: parsed.error.issues.map((e: { message: string }) => e.message).join(", ") };
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("testimonials").insert(parsed.data).select("id").single();
@@ -53,7 +61,13 @@ export async function createTestimonial(_prev: ActionResult, formData: FormData)
 }
 
 export async function updateTestimonial(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
-  const user = await guardTestimonials();
+  let user;
+  try {
+    user = await requirePermissionAction("testimonials.edit");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
+
   const id = formData.get("id") as string;
   const raw = {
     author_name: formData.get("author_name") as string,
@@ -63,10 +77,14 @@ export async function updateTestimonial(_prev: ActionResult, formData: FormData)
     status: formData.get("status") as string,
   };
   const parsed = testimonialSchema.safeParse(raw);
-  if (!parsed.success) return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
+  if (!parsed.success) return { error: parsed.error.issues.map((e: { message: string }) => e.message).join(", ") };
 
   const supabase = await createClient();
   const { data: existing } = await supabase.from("testimonials").select("status").eq("id", id).single();
+
+  if (existing && existing.status !== parsed.data.status && !hasPermission(user.permissions, "testimonials.publish", user.isSuperAdmin)) {
+    return { error: 'Forbidden: missing permission "testimonials.publish" to change visibility.' };
+  }
 
   const { error } = await supabase.from("testimonials").update(parsed.data).eq("id", id);
   if (error) return { error: error.message };
@@ -90,7 +108,13 @@ export async function updateTestimonial(_prev: ActionResult, formData: FormData)
 }
 
 export async function deleteTestimonial(id: string): Promise<ActionResult> {
-  const user = await guardTestimonials();
+  let user;
+  try {
+    user = await requirePermissionAction("testimonials.delete");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
+
   const supabase = await createClient();
   const { data: item } = await supabase.from("testimonials").select("author_name").eq("id", id).single();
   const authorName = item?.author_name ?? "Testimonial";
@@ -112,15 +136,21 @@ export async function deleteTestimonial(id: string): Promise<ActionResult> {
 }
 
 export async function uploadTestimonialPhoto(_prev: ActionResult, formData: FormData): Promise<ActionResult & { url?: string }> {
-  await guardTestimonials();
+  try {
+    await requireAnyPermissionAction(["testimonials.create", "testimonials.edit"]);
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const file = formData.get("file") as File;
   if (!file || !file.type.startsWith("image/")) return { error: "Please select an image file" };
 
   const supabase = await createClient();
   const path = `testimonials/${Date.now()}-${file.name}`;
-  const { error } = await supabase.storage.from("media").upload(path, file);
-  if (error) return { error: error.message };
+  const { error: uploadErr } = await supabase.storage.from("media").upload(path, file);
+  if (uploadErr) return { error: uploadErr.message };
 
-  const { data: { publicUrl } } = supabase.storage.from("media").getPublicUrl(path);
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from("media").getPublicUrl(path);
   return { success: true, url: publicUrl };
 }

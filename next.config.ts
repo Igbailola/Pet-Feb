@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   experimental: {
     authInterrupts: true,
   },
+  images: {
+    dangerouslyAllowSVG: false,
+    remotePatterns: [
+      { protocol: "https", hostname: "**.supabase.co" },
+      { protocol: "https", hostname: "framerusercontent.com" },
+    ],
+  },
   async redirects() {
     return [
       {

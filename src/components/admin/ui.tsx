@@ -795,6 +795,7 @@ export function DataTable<T>({
   columns,
   data,
   rowKey,
+  onRowClick,
   renderMobileCard,
   emptyTitle,
   emptyMessage = "No records found.",
@@ -806,6 +807,7 @@ export function DataTable<T>({
   columns: DataTableColumn<T>[];
   data: T[];
   rowKey: (row: T) => string;
+  onRowClick?: (row: T) => void;
   renderMobileCard: (row: T) => React.ReactNode;
   emptyTitle?: string;
   emptyMessage?: string;
@@ -846,7 +848,11 @@ export function DataTable<T>({
           </thead>
           <tbody className="divide-y divide-[#F3F4F6]">
             {data.map((row) => (
-              <tr key={rowKey(row)} className="hover:bg-[#F9FAFB] transition">
+              <tr
+                key={rowKey(row)}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={`hover:bg-[#F9FAFB] transition ${onRowClick ? "cursor-pointer" : ""}`}
+              >
                 {columns.map((col) => (
                   <td key={col.key} className={`px-5 py-3.5 ${col.className ?? ""}`}>
                     {col.cell(row)}
@@ -860,7 +866,11 @@ export function DataTable<T>({
 
       <div className="md:hidden divide-y divide-[#F3F4F6]">
         {data.map((row) => (
-          <div key={rowKey(row)} className="p-4">
+          <div
+            key={rowKey(row)}
+            onClick={onRowClick ? () => onRowClick(row) : undefined}
+            className={`p-4 ${onRowClick ? "cursor-pointer hover:bg-[#FAFAFA] transition" : ""}`}
+          >
             {renderMobileCard(row)}
           </div>
         ))}

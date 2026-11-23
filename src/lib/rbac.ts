@@ -1,4 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
+import {
+  ALL_GRANULAR_PERMISSIONS,
+  type GranularPermission,
+} from "@/services/staff/permissions";
 
 export const ADMIN_SECTIONS = [
   "cms",
@@ -30,7 +34,7 @@ export const BUY_SMALL_PERMISSIONS = [
 ] as const;
 
 export type BuySmallPermission = (typeof BUY_SMALL_PERMISSIONS)[number];
-export type StaffPermission = BuySmallPermission;
+export type StaffPermission = GranularPermission;
 
 export const BUY_SMALL_PERMISSION_LABELS: Record<BuySmallPermission, string> = {
   "buy_small.view": "View Buy Small applications and customers",
@@ -41,17 +45,39 @@ export const BUY_SMALL_PERMISSION_LABELS: Record<BuySmallPermission, string> = {
   "buy_small.reports.view": "View Buy Small overview metrics & reports",
 };
 
+export function isValidGranularPermission(value: string): value is GranularPermission {
+  return (ALL_GRANULAR_PERMISSIONS as readonly string[]).includes(value);
+}
+
 export function hasPermission(
   permissions: readonly string[] | undefined | null,
-  permission: StaffPermission
+  permission: StaffPermission | BuySmallPermission | string,
+  isSuperAdmin = false
 ): boolean {
+  if (isSuperAdmin) return true;
   if (!permissions || permissions.length === 0) return false;
-  return permissions.includes(permission) || permissions.includes("buy_small.manage");
+  if (permissions.includes(permission)) return true;
+  if (permission.startsWith("buy_small.") && permissions.includes("buy_small.manage")) {
+    return true;
+  }
+  return false;
+}
+
+export function hasAnyPermission(
+  permissions: readonly string[] | undefined | null,
+  required: readonly (StaffPermission | string)[],
+  isSuperAdmin = false
+): boolean {
+  if (isSuperAdmin) return true;
+  if (!permissions || permissions.length === 0) return false;
+  return required.some((perm) => hasPermission(permissions, perm, false));
 }
 
 export function hasAnyBuySmallPermission(
-  permissions: readonly string[] | undefined | null
+  permissions: readonly string[] | undefined | null,
+  isSuperAdmin = false
 ): boolean {
+  if (isSuperAdmin) return true;
   if (!permissions || permissions.length === 0) return false;
   return BUY_SMALL_PERMISSIONS.some((p) => permissions.includes(p));
 }
@@ -66,7 +92,7 @@ export class ForbiddenError extends Error {
 /**
  * Server-side: sections held by the user behind this access token.
  * Uses the caller's own JWT so database RLS applies; never the service-role key.
- * Returns [] for anonymous or non-staff users.
+ * Returns [] for anonymous, suspended/deactivated, or non-staff users.
  */
 export async function getMySections(
   accessToken: string | null | undefined

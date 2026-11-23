@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/session";
+import { hasAnyPermission } from "@/lib/rbac";
 
 export type SearchResultItem = {
   id: string;
@@ -20,8 +21,12 @@ export async function searchAdmin(query: string): Promise<SearchResultItem[]> {
   const supabase = await createClient();
   const results: SearchResultItem[] = [];
 
-  // Search products if user has products section
-  if (user.sections.includes("products")) {
+  // Search products if user has products access
+  if (
+    user.isSuperAdmin ||
+    user.sections.includes("products") ||
+    hasAnyPermission(user.permissions, ["products.view", "products.edit"], user.isSuperAdmin)
+  ) {
     const { data: prods } = await supabase
       .from("products")
       .select("id, name, category, status")
@@ -42,8 +47,12 @@ export async function searchAdmin(query: string): Promise<SearchResultItem[]> {
     }
   }
 
-  // Search blog if user has blog section
-  if (user.sections.includes("blog")) {
+  // Search blog if user has blog access
+  if (
+    user.isSuperAdmin ||
+    user.sections.includes("blog") ||
+    hasAnyPermission(user.permissions, ["blog.view", "blog.edit"], user.isSuperAdmin)
+  ) {
     const { data: posts } = await supabase
       .from("blog_posts")
       .select("id, title, category, status")
@@ -64,8 +73,12 @@ export async function searchAdmin(query: string): Promise<SearchResultItem[]> {
     }
   }
 
-  // Search testimonials if user has testimonials section
-  if (user.sections.includes("testimonials")) {
+  // Search testimonials if user has testimonials access
+  if (
+    user.isSuperAdmin ||
+    user.sections.includes("testimonials") ||
+    hasAnyPermission(user.permissions, ["testimonials.view", "testimonials.edit"], user.isSuperAdmin)
+  ) {
     const { data: tests } = await supabase
       .from("testimonials")
       .select("id, author_name, author_role, status")

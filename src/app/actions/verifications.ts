@@ -3,7 +3,11 @@
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireSectionAction } from "@/lib/require-section";
+import {
+  requireAnyPermissionAction,
+  requirePermissionAction,
+} from "@/lib/require-section";
+import type { SessionUser } from "@/lib/session";
 import {
   getVerifiedCustomer,
   requireVerifiedCustomer,
@@ -280,6 +284,40 @@ export async function submitBuySmallVerificationAction(
             : null,
       };
 
+      // Enforce ownership & customer eligibility strictly before writing submission
+      const cleanupUploadedDoc = async () => {
+        if (!docPath.startsWith(`${customer.id}/`)) return;
+        await adminClient.storage.from("kyc-documents").remove([docPath]).catch(() => {});
+      };
+
+      const { data: eligibilityData, error: eligibilityErr } = await supabase.rpc(
+        "can_customer_submit_kyc",
+        { uid: customer.id }
+      );
+      if (!eligibilityErr && eligibilityData === false) {
+        await cleanupUploadedDoc();
+        return {
+          error:
+            "You are not currently eligible to submit a new identity verification record.",
+        };
+      }
+
+      let validatedPreviousSubId: string | null = null;
+      if (isReplacementAllowed && latestSub?.id) {
+        const { data: ownedPrev } = await adminClient
+          .from("verification_submissions")
+          .select("id")
+          .eq("id", latestSub.id)
+          .eq("user_id", customer.id)
+          .neq("decision", "approved")
+          .maybeSingle();
+        if (!ownedPrev) {
+          await cleanupUploadedDoc();
+          return { error: "Invalid replacement reference for this account." };
+        }
+        validatedPreviousSubId = ownedPrev.id;
+      }
+
       const fullSubmissionPayload = {
         ...legacySubmissionPayload,
         selected_document_type: analysis.selectedDocumentType,
@@ -295,8 +333,7 @@ export async function submitBuySmallVerificationAction(
         authenticity_reference: analysis.authenticityReference,
         authenticity_checked_at: analysis.authenticityCheckedAt,
         authenticity_notes: analysis.authenticityNotes,
-        previous_submission_id:
-          isReplacementAllowed && latestSub ? latestSub.id : null,
+        previous_submission_id: validatedPreviousSubId,
       };
 
       let { data: submission, error: subError } = await adminClient
@@ -326,6 +363,7 @@ export async function submitBuySmallVerificationAction(
       }
 
       if (subError) {
+        await cleanupUploadedDoc();
         if (isNetworkFetchError(subError.message) && allowDemoFallback()) {
           return saveLocalPendingFallback();
         }
@@ -333,6 +371,7 @@ export async function submitBuySmallVerificationAction(
       }
 
       if (!submission) {
+        await cleanupUploadedDoc();
         return { error: "Submission failed: no submission record returned." };
       }
 
@@ -475,6 +514,32 @@ export async function submitBuySmallVerificationAction(
  * Admin action: Approve or reject customer verification submission.
  * Restricted strictly to staff holding the 'verifications' section.
  */
+function resolveReviewerSnapshot(staff: SessionUser) {
+  const reviewerName = staff.fullName?.trim() || staff.email;
+  const reviewerRole = staff.isSuperAdmin
+    ? "Super Admin"
+    : staff.roleNames.join(", ") || staff.department || "Verification Officer";
+  return {
+    reviewer_name_snapshot: reviewerName,
+    reviewer_email_snapshot: staff.email,
+    reviewer_role_snapshot: reviewerRole,
+  };
+}
+
+function isAttributionSnapshotColumnError(err: { message?: string | null } | null): boolean {
+  if (!err?.message) return false;
+  const msg = err.message.toLowerCase();
+  return (
+    (msg.includes("reviewer_name_snapshot") ||
+      msg.includes("reviewer_email_snapshot") ||
+      msg.includes("reviewer_role_snapshot") ||
+      msg.includes("actor_name_snapshot") ||
+      msg.includes("actor_email_snapshot") ||
+      msg.includes("actor_role_snapshot")) &&
+    (msg.includes("column") || msg.includes("schema cache") || msg.includes("does not exist"))
+  );
+}
+
 export async function reviewVerificationAction({
   submissionId,
   decision,
@@ -492,7 +557,14 @@ export async function reviewVerificationAction({
   allowManualOverride?: boolean;
   manualOverrideReason?: string;
 }): Promise<VerificationActionResult> {
-  const staff = await requireSectionAction("verifications");
+  let staff: SessionUser;
+  try {
+    staff = await requirePermissionAction(
+      decision === "approved" ? "verifications.approve" : "verifications.reject"
+    );
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
 
   if (decision === "rejected" && !rejectionReason?.trim()) {
     return {
@@ -507,8 +579,10 @@ export async function reviewVerificationAction({
   let needsOverride = false;
   let needsPendingAuthenticityReview = false;
   let customerUserId: string | null = null;
+  let existingDecision: string | null = null;
   let existingRow: {
     user_id?: string | null;
+    decision?: string | null;
     document_type_status?: string | null;
     document_quality_status?: string | null;
     authenticity_status?: string | null;
@@ -518,7 +592,7 @@ export async function reviewVerificationAction({
   const fullExisting = await adminClient
     .from("verification_submissions")
     .select(
-      "user_id, document_type_status, document_quality_status, authenticity_status, review_notes"
+      "user_id, decision, document_type_status, document_quality_status, authenticity_status, review_notes"
     )
     .eq("id", submissionId)
     .maybeSingle();
@@ -526,36 +600,64 @@ export async function reviewVerificationAction({
   if (!fullExisting.error) {
     existingRow = fullExisting.data;
     customerUserId = fullExisting.data?.user_id ?? null;
-    if (existingRow && decision === "approved") {
-      if (isAuthenticityFailed(existingRow)) {
-        return {
-          error:
-            "Approval is blocked because identity authenticity verification failed (authenticity_failed). Reject this submission or request a new identity document.",
-        };
-      }
-      needsOverride = requiresManualOverrideForApproval(existingRow);
-      needsPendingAuthenticityReview =
-        !needsOverride && requiresManualReviewForPendingAuthenticity(existingRow);
-    }
+    existingDecision = fullExisting.data?.decision ?? null;
   } else if (isKycDetectionSchemaPendingError(fullExisting.error)) {
     hasExtendedSchema = false;
     const basicExisting = await adminClient
       .from("verification_submissions")
-      .select("user_id")
+      .select("user_id, decision")
       .eq("id", submissionId)
       .maybeSingle();
     customerUserId = basicExisting.data?.user_id ?? null;
+    existingDecision = basicExisting.data?.decision ?? null;
+  } else {
+    return { error: fullExisting.error.message };
+  }
+
+  if (!customerUserId && !existingDecision) {
+    return { error: "Verification submission not found." };
+  }
+
+  // Safeguard: never overwrite, reverse, or re-review an already-approved record
+  // through ordinary review actions; preserve reviewer attribution & history intact.
+  if (existingDecision === "approved") {
+    return {
+      error:
+        "This submission has already been approved. Already-approved KYC records cannot be re-reviewed or reversed through ordinary review actions.",
+    };
+  }
+
+  if (decision === "approved") {
+    if (existingRow && isAuthenticityFailed(existingRow)) {
+      return {
+        error:
+          "Approval is blocked because identity authenticity verification failed (authenticity_failed). Reject this submission or request a new identity document.",
+      };
+    }
+    needsOverride = requiresManualOverrideForApproval({
+      ...(existingRow || {}),
+      hasExtendedSchema,
+    });
+    needsPendingAuthenticityReview =
+      !needsOverride &&
+      requiresManualReviewForPendingAuthenticity(existingRow || {});
   }
 
   const cleanOverrideReason = manualOverrideReason?.trim() || "";
   const cleanReviewNotes = (reviewNotes ?? existingRow?.review_notes ?? "").trim();
 
-  if (decision === "approved" && hasExtendedSchema) {
+  if (decision === "approved") {
     if (needsOverride) {
-      if (!allowManualOverride || cleanOverrideReason.length < 10) {
+      const effectiveReason =
+        cleanOverrideReason.length >= 10 ? cleanOverrideReason : cleanReviewNotes;
+      if (
+        (!allowManualOverride && !confirmManualReviewWhileAuthenticityPending) ||
+        effectiveReason.length < 10
+      ) {
         return {
-          error:
-            "Manual override confirmation and an explicit audit reason (at least 10 characters) are required to approve a submission flagged for mismatch, quality issues, or uncertain checks.",
+          error: !hasExtendedSchema
+            ? "Extended KYC detection metadata is pending database migration. Ordinary approval is blocked; confirm manual inspection and provide a detailed audit note (min 10 chars)."
+            : "Manual override confirmation and an explicit audit reason (at least 10 characters) are required to approve a submission with incomplete, flagged, mismatched, or quality-concern checks.",
         };
       }
     } else if (needsPendingAuthenticityReview) {
@@ -569,6 +671,7 @@ export async function reviewVerificationAction({
   }
 
   const nowIso = new Date().toISOString();
+  const reviewerSnapshot = resolveReviewerSnapshot(staff);
   const baseUpdateData = {
     decision,
     reviewer_id: staff.id,
@@ -587,10 +690,23 @@ export async function reviewVerificationAction({
     replacement_requested: false,
   };
 
+  const extendedWithSnapshots = {
+    ...extendedUpdateData,
+    ...reviewerSnapshot,
+  };
+
   let { error } = await supabase
     .from("verification_submissions")
-    .update(extendedUpdateData)
+    .update(extendedWithSnapshots)
     .eq("id", submissionId);
+
+  if (error && isAttributionSnapshotColumnError(error)) {
+    const withoutSnapshot = await supabase
+      .from("verification_submissions")
+      .update(extendedUpdateData)
+      .eq("id", submissionId);
+    error = withoutSnapshot.error;
+  }
 
   if (error && isKycDetectionSchemaPendingError(error)) {
     const fallbackUpdate = await supabase
@@ -606,7 +722,7 @@ export async function reviewVerificationAction({
 
   if (customerUserId) {
     try {
-      await adminClient.from("verification_events").insert({
+      const eventBase = {
         submission_id: submissionId,
         user_id: customerUserId,
         actor_id: staff.id,
@@ -620,20 +736,32 @@ export async function reviewVerificationAction({
             : "rejected",
         summary:
           decision === "approved" && needsOverride
-            ? `Approved via explicit manual override by ${staff.fullName}: ${cleanOverrideReason}`
+            ? `Approved via explicit manual override by ${reviewerSnapshot.reviewer_name_snapshot}: ${cleanOverrideReason}`
             : decision === "approved" && needsPendingAuthenticityReview
-            ? `Manually reviewed & approved by ${staff.fullName} while authenticity remains pending: ${cleanReviewNotes}`
+            ? `Manually reviewed & approved by ${reviewerSnapshot.reviewer_name_snapshot} while authenticity remains pending: ${cleanReviewNotes}`
             : decision === "approved"
-            ? `KYC submission approved by ${staff.fullName} after authenticity verification.`
-            : `KYC submission rejected by ${staff.fullName}: ${rejectionReason?.trim()}`,
+            ? `KYC submission approved by ${reviewerSnapshot.reviewer_name_snapshot} after authenticity verification.`
+            : `KYC submission rejected by ${reviewerSnapshot.reviewer_name_snapshot}: ${rejectionReason?.trim()}`,
         metadata: {
           decision,
           manualOverrideUsed: decision === "approved" && needsOverride,
           authenticityStatus: existingRow?.authenticity_status ?? null,
           documentTypeStatus: existingRow?.document_type_status ?? null,
           qualityStatus: existingRow?.document_quality_status ?? null,
+          reviewerName: reviewerSnapshot.reviewer_name_snapshot,
+          reviewerEmail: reviewerSnapshot.reviewer_email_snapshot,
+          reviewerRole: reviewerSnapshot.reviewer_role_snapshot,
         },
+      };
+      const evInsert = await adminClient.from("verification_events").insert({
+        ...eventBase,
+        actor_name_snapshot: reviewerSnapshot.reviewer_name_snapshot,
+        actor_email_snapshot: reviewerSnapshot.reviewer_email_snapshot,
+        actor_role_snapshot: reviewerSnapshot.reviewer_role_snapshot,
       });
+      if (evInsert.error && isAttributionSnapshotColumnError(evInsert.error)) {
+        await adminClient.from("verification_events").insert(eventBase);
+      }
     } catch {
       // Non-fatal if verification_events table is pending migration
     }
@@ -698,7 +826,12 @@ export async function requestKycReplacementAction({
   submissionId: string;
   reason: string;
 }): Promise<VerificationActionResult> {
-  const staff = await requireSectionAction("verifications");
+  let staff: SessionUser;
+  try {
+    staff = await requireAnyPermissionAction(["verifications.review", "verifications.reject"]);
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const cleanReason = reason?.trim() || "";
   if (cleanReason.length < 8) {
     return {
@@ -797,7 +930,12 @@ export async function recordManualKycReviewNoteAction({
   submissionId: string;
   reviewNotes: string;
 }): Promise<VerificationActionResult> {
-  const staff = await requireSectionAction("verifications");
+  let staff: SessionUser;
+  try {
+    staff = await requirePermissionAction("verifications.review");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const cleanNote = reviewNotes?.trim() || "";
   if (cleanNote.length < 3) {
     return { error: "Review note cannot be empty." };
@@ -806,6 +944,22 @@ export async function recordManualKycReviewNoteAction({
   const supabase = await createClient();
   const adminClient = createAdminClient();
   const nowIso = new Date().toISOString();
+
+  const { data: existingNoteSub } = await adminClient
+    .from("verification_submissions")
+    .select("decision")
+    .eq("id", submissionId)
+    .maybeSingle();
+
+  if (!existingNoteSub) {
+    return { error: "Verification submission not found." };
+  }
+  if (existingNoteSub.decision === "approved") {
+    return {
+      error:
+        "Historical review notes and reviewer attribution on already-approved records are locked.",
+    };
+  }
 
   const { data: updatedNoteRow, error } = await supabase
     .from("verification_submissions")
@@ -857,13 +1011,18 @@ export async function recordManualKycReviewNoteAction({
 export async function retryKycAuthenticityAction(
   submissionId: string
 ): Promise<VerificationActionResult> {
-  const staff = await requireSectionAction("verifications");
+  let staff: SessionUser;
+  try {
+    staff = await requirePermissionAction("verifications.review");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const adminClient = createAdminClient();
 
   const { data: sub, error: loadErr } = await adminClient
     .from("verification_submissions")
     .select(
-      "id, user_id, selected_document_type, detected_document_type, document_type_status"
+      "id, user_id, decision, selected_document_type, detected_document_type, document_type_status"
     )
     .eq("id", submissionId)
     .maybeSingle();
@@ -873,6 +1032,12 @@ export async function retryKycAuthenticityAction(
   }
   if (!sub) {
     return { error: "Verification submission not found." };
+  }
+  if (sub.decision === "approved") {
+    return {
+      error:
+        "Approved KYC verification submissions are permanently locked and cannot be re-verified or overwritten.",
+    };
   }
 
   const result = await runAuthenticityStage({
@@ -885,7 +1050,7 @@ export async function retryKycAuthenticityAction(
     },
   });
 
-  await adminClient
+  const { error: updErr } = await adminClient
     .from("verification_submissions")
     .update({
       authenticity_status: result.status,
@@ -894,7 +1059,12 @@ export async function retryKycAuthenticityAction(
       authenticity_checked_at: result.checkedAt,
       authenticity_notes: result.notes,
     })
-    .eq("id", submissionId);
+    .eq("id", submissionId)
+    .neq("decision", "approved");
+
+  if (updErr) {
+    return { error: updErr.message };
+  }
 
   try {
     await adminClient.from("verification_events").insert({
@@ -930,15 +1100,30 @@ export async function retryKycAuthenticityAction(
 export async function deleteVerificationAction(
   submissionId: string
 ): Promise<VerificationActionResult> {
-  const staff = await requireSectionAction("verifications");
+  let staff: SessionUser;
+  try {
+    staff = await requirePermissionAction("verifications.delete");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
 
   const adminClient = createAdminClient();
 
   const { data: sub } = await adminClient
     .from("verification_submissions")
-    .select("id, id_document_path, profiles(full_name, email)")
+    .select("id, decision, id_document_path, profiles(full_name, email)")
     .eq("id", submissionId)
     .maybeSingle();
+
+  if (!sub) {
+    return { error: "Verification record not found." };
+  }
+  if (sub.decision === "approved") {
+    return {
+      error:
+        "Already-approved KYC records cannot be deleted so existing verification standing and audit history are preserved.",
+    };
+  }
 
   const applicant = (
     Array.isArray(sub?.profiles) ? sub?.profiles[0] : sub?.profiles

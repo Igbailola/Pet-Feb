@@ -18,6 +18,8 @@ import type { AdminApplicationWithCustomer } from "@/lib/buy-small-admin-queries
 import { formatNaira } from "@/lib/public-types";
 import { formatBuySmallFrequencyLabel } from "@/services/buy-small/types";
 import { DataTable, Pagination, type DataTableColumn } from "@/components/admin/ui";
+import { Sheet } from "@/components/ui/sheet";
+import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/admin/toast";
 import { BuySmallStatusPill } from "./status-pill";
 
@@ -37,6 +39,7 @@ export function ApplicationsTable({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
+  const [drawerApp, setDrawerApp] = useState<AdminApplicationWithCustomer | null>(null);
   const [rejectingApp, setRejectingApp] =
     useState<AdminApplicationWithCustomer | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
@@ -284,6 +287,7 @@ export function ApplicationsTable({
         columns={columns}
         data={paginated}
         rowKey={(r) => r.id}
+        onRowClick={(r) => setDrawerApp(r)}
         emptyTitle="No Buy Small applications found"
         emptyMessage="Buy Small applications submitted by KYC-verified customers will appear here for review."
         renderMobileCard={(row) => (
@@ -333,29 +337,20 @@ export function ApplicationsTable({
         pageSize={PAGE_SIZE}
       />
 
-      {/* Reject Reason Modal */}
-      {rejectingApp && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-white rounded-xl border border-[#E5E7EB] max-w-md w-full p-5 space-y-4 shadow-lg">
-            <div className="flex items-center justify-between">
-              <h3 className="font-heading font-bold text-base text-black">
-                Reject Application {rejectingApp.application_ref}
-              </h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setRejectingApp(null);
-                  setRejectionReason("");
-                }}
-                className="text-[#6B7280] hover:text-black cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </div>
+      {/* Reject Reason Dialog */}
+      <Dialog
+        open={Boolean(rejectingApp)}
+        onClose={() => {
+          setRejectingApp(null);
+          setRejectionReason("");
+        }}
+        title={rejectingApp ? `Reject Application ${rejectingApp.application_ref}` : "Reject Application"}
+        subtitle={rejectingApp ? rejectingApp.customerName : undefined}
+        size="sm"
+        closeDisabled={isPending}
+      >
+        {rejectingApp && (
+          <div className="space-y-4">
             <p className="text-xs text-[#6B7280]">
               Enter a clear rejection reason for {rejectingApp.customerName}. This reason is saved to the audit log and shown to the customer.
             </p>
@@ -388,8 +383,130 @@ export function ApplicationsTable({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Dialog>
+
+      {/* Buy Small Application Quick-View Drawer */}
+      <Sheet
+        open={Boolean(drawerApp)}
+        onClose={() => setDrawerApp(null)}
+        title="Buy Small Application"
+        subtitle={drawerApp?.application_ref}
+        size="lg"
+        footer={
+          drawerApp && (drawerApp.status === "submitted" || drawerApp.status === "under_review") ? (
+            <div className="flex flex-wrap items-center justify-between w-full gap-2">
+              <div>
+                {canApprove && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      const target = drawerApp;
+                      setDrawerApp(null);
+                      setRejectingApp(target);
+                    }}
+                    className="no-btn-slide px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] cursor-pointer"
+                  >
+                    Reject Application
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {canReview && drawerApp.status === "submitted" && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      handleMarkUnderReview(drawerApp);
+                      setDrawerApp(null);
+                    }}
+                    className="no-btn-slide px-3.5 py-2 rounded-lg text-xs font-medium border border-[#D1D5DB] bg-white text-[#374151] cursor-pointer"
+                  >
+                    Mark Under Review
+                  </button>
+                )}
+                {canApprove && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      handleApprove(drawerApp);
+                      setDrawerApp(null);
+                    }}
+                    className="no-btn-slide px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] cursor-pointer"
+                  >
+                    Approve Plan
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : undefined
+        }
+      >
+        {drawerApp && (
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3
+                  className="text-base font-bold text-black"
+                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                >
+                  {drawerApp.customerName}
+                </h3>
+                <p className="text-xs text-[#6B7280]">{drawerApp.customerEmail}</p>
+              </div>
+              <BuySmallStatusPill status={drawerApp.status} />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#E5E7EB] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] bg-[#F9FAFB]">
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Plan Total</p>
+                <p className="text-xs font-bold text-black mt-0.5">
+                  {formatNaira(drawerApp.total_plan_amount)}
+                </p>
+              </div>
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Deposit ({drawerApp.deposit_percent}%)</p>
+                <p className="text-xs font-semibold text-black mt-0.5">
+                  {formatNaira(drawerApp.deposit_amount)}
+                </p>
+              </div>
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Schedule</p>
+                <p className="text-xs font-semibold text-black mt-0.5">
+                  {drawerApp.installment_count}× {formatBuySmallFrequencyLabel(drawerApp.repayment_frequency)}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#E5E7EB] p-4 space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Selected Product</span>
+                <span className="font-semibold text-black">{drawerApp.product_name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Customer KYC Standing</span>
+                <span className="font-semibold text-black capitalize">
+                  {drawerApp.customerKycStatus}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Installment Amount</span>
+                <span className="font-semibold text-black">
+                  {formatNaira(drawerApp.installment_amount)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Installation Location</span>
+                <span className="font-medium text-black text-right">
+                  {drawerApp.installation_address}, {drawerApp.installation_state}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 }

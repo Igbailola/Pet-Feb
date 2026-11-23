@@ -7,6 +7,8 @@ import {
 import {
   getPublishedProducts,
 } from "@/lib/public-data";
+import { getPublishedBanners } from "@/lib/banner-queries";
+import { BannerActionLink, BannerPicture } from "@/components/public/BannerPicture";
 import { HomeProductSection } from "@/components/public/HomeProductSection";
 import { HomeProjectAccordion } from "@/components/public/HomeProjectAccordion";
 import { HomeContactForm } from "@/components/public/HomeContactForm";
@@ -27,7 +29,12 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const products = await getPublishedProducts();
+  const [products, banners] = await Promise.all([
+    getPublishedProducts(),
+    getPublishedBanners(["home.hero", "home.training_cta"]),
+  ]);
+  const heroBanner = banners["home.hero"]!;
+  const trainingBanner = banners["home.training_cta"]!;
 
   return (
     <div className="pb-12 sm:pb-16 overflow-x-clip bg-white">
@@ -63,30 +70,37 @@ export default async function HomePage() {
           {/* Hero Video with overlay buttons (matching Figma Frame 6139:2805 "Hero Img" container) */}
           <ScrollScale from={0.94} rise={32}>
             <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[260px] sm:h-[600px] lg:h-[867px] w-full bg-black shadow-lg">
-              <video
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="auto"
-                poster="/hero-poster.jpg"
-                className="absolute inset-0 w-full h-full object-cover"
-              >
-                <source src="/videos/hero-video.mov" type="video/quicktime" />
-                <source src="/videos/HERO%20VIDEO.MOV" type="video/quicktime" />
-                <source src="/videos/hero-bg.mp4" type="video/mp4" />
-              </video>
+              {heroBanner.isCustomPublished ? (
+                <BannerPicture
+                  banner={heroBanner}
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+              ) : (
+                <video
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="auto"
+                  poster="/hero-poster.jpg"
+                  className="absolute inset-0 w-full h-full object-cover"
+                >
+                  <source src="/videos/hero-video.mov" type="video/quicktime" />
+                  <source src="/videos/HERO%20VIDEO.MOV" type="video/quicktime" />
+                  <source src="/videos/hero-bg.mp4" type="video/mp4" />
+                </video>
+              )}
               <div className="absolute inset-0 bg-black/35 pointer-events-none" />
 
               {/* CTA Buttons — single CTA on mobile, two on sm+ */}
               <div className="absolute left-1/2 -translate-x-1/2 bottom-6 sm:bottom-14 lg:bottom-20 flex gap-3 sm:gap-4 z-10 w-full justify-center px-4">
-                <Link
-                  href="/shop"
+                <BannerActionLink
+                  href={heroBanner.ctaUrl || "/shop"}
                   className="group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 sm:py-[18px] rounded-[14px] sm:rounded-[16px] text-[15px] sm:text-lg font-bold font-heading bg-[#47701E] text-white hover:bg-[#3B5E18] transition-all shadow-md shrink-0"
                 >
-                  <span>View Shop</span>
+                  <span>{heroBanner.ctaLabel || "View Shop"}</span>
                   <ShoppingBag className="w-4 h-4 sm:w-[17px] sm:h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
-                </Link>
+                </BannerActionLink>
                 <Link
                   href="/projects"
                   className="hidden sm:inline-flex group items-center justify-center gap-2.5 px-[26px] py-[18px] rounded-[16px] text-base sm:text-lg font-bold font-heading bg-[#F2F7EC] text-[#7BB042] border-2 border-[#D6E7C4] hover:bg-white transition-all shrink-0"
@@ -139,10 +153,8 @@ export default async function HomePage() {
                   scaleFrom={1.06}
                   className="absolute -inset-x-0 -top-5 -bottom-5"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="https://framerusercontent.com/images/3nbXbY6KeeNsRkGhg0TmSY1jlU.png?width=3906&height=1656"
-                    alt="Pet-Feb hands-on solar training lab"
+                  <BannerPicture
+                    banner={trainingBanner}
                     className="w-full h-full object-cover"
                   />
                 </ParallaxLayer>
@@ -170,12 +182,12 @@ export default async function HomePage() {
                 </ScrollReveal>
 
                 <ScrollReveal direction="up" distance={24} delay={0.1} className="pt-2">
-                  <Link
-                    href="/training"
+                  <BannerActionLink
+                    href={trainingBanner.ctaUrl || "/training"}
                     className="inline-flex items-center justify-center px-8 py-4 rounded-[12px] text-base sm:text-lg font-bold font-heading bg-black text-white hover:bg-gray-900 transition shadow-sm"
                   >
-                    Join Training
-                  </Link>
+                    {trainingBanner.ctaLabel || "Join Training"}
+                  </BannerActionLink>
                 </ScrollReveal>
               </div>
             </div>

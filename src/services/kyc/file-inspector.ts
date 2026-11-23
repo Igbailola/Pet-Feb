@@ -86,7 +86,7 @@ export function detectMagicFormat(buf: Buffer): DetectedFileFormat {
   return "unsupported";
 }
 
-function parseJpegDimensions(buf: Buffer): {
+export function parseJpegDimensions(buf: Buffer): {
   width: number | null;
   height: number | null;
   metaText: string;
@@ -150,7 +150,7 @@ function parseJpegDimensions(buf: Buffer): {
   };
 }
 
-function parseWebpDimensions(buf: Buffer): {
+export function parseWebpDimensions(buf: Buffer): {
   width: number | null;
   height: number | null;
   metaText: string;

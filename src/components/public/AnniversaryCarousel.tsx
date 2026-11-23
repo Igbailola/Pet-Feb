@@ -11,14 +11,18 @@ import {
   X,
   MessageCircle,
 } from "lucide-react";
+import type { ResolvedPublicBanner } from "@/services/banners/types";
 
 export interface AnniversaryFlyer {
   id: string;
   src: string;
+  mobileSrc?: string | null;
   title: string;
   capacity: string;
   promoPrice: string;
   alt: string;
+  ctaUrl?: string | null;
+  ctaLabel?: string | null;
 }
 
 export const ANNIVERSARY_FLYERS: AnniversaryFlyer[] = [
@@ -112,13 +116,34 @@ export const ANNIVERSARY_FLYERS: AnniversaryFlyer[] = [
   },
 ];
 
-export function AnniversaryCarousel() {
+export function AnniversaryCarousel({
+  promoBanner,
+}: {
+  promoBanner?: ResolvedPublicBanner;
+}) {
+  const slides: AnniversaryFlyer[] = promoBanner?.isCustomPublished
+    ? [
+        {
+          id: "custom-promo-spotlight",
+          src: promoBanner.desktopUrl,
+          mobileSrc: promoBanner.mobileUrl,
+          title: promoBanner.ctaLabel || "Featured Solar Promo",
+          capacity: "Campaign Spotlight",
+          promoPrice: "Active Offer",
+          alt: promoBanner.altText,
+          ctaUrl: promoBanner.ctaUrl,
+          ctaLabel: promoBanner.ctaLabel,
+        },
+        ...ANNIVERSARY_FLYERS,
+      ]
+    : ANNIVERSARY_FLYERS;
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
   const [lightboxFlyer, setLightboxFlyer] = useState<AnniversaryFlyer | null>(null);
 
-  const total = ANNIVERSARY_FLYERS.length;
+  const total = slides.length;
 
   const goToNext = useCallback(() => {
     setActiveIndex((prev) => (prev + 1) % total);
@@ -143,7 +168,7 @@ export function AnniversaryCarousel() {
     (activeIndex + 2) % total,
   ];
 
-  const activeFlyer = ANNIVERSARY_FLYERS[activeIndex];
+  const activeFlyer = slides[activeIndex] ?? slides[0];
 
   return (
     <div
@@ -214,7 +239,7 @@ export function AnniversaryCarousel() {
       {/* ── Flyer Stage (Preserves 100% of flyer image with object-contain, zero cropping) ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch relative z-10">
         {visibleIndices.map((flyerIdx, slotIdx) => {
-          const flyer = ANNIVERSARY_FLYERS[flyerIdx];
+          const flyer = slides[flyerIdx] ?? slides[0];
           const isPrimarySlot = slotIdx === 0;
           const visibilityClass =
             slotIdx === 0
@@ -241,12 +266,23 @@ export function AnniversaryCarousel() {
                 aria-label={`View full size flyer for ${flyer.title} (${flyer.capacity})`}
                 className="no-btn-slide relative w-full aspect-[1212/1280] rounded-[14px] bg-[#F4F7F0] overflow-hidden flex items-center justify-center cursor-zoom-in group border border-gray-200"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={flyer.src}
-                  alt={flyer.alt}
-                  className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
-                />
+                {flyer.mobileSrc && flyer.mobileSrc !== flyer.src ? (
+                  <picture className="w-full h-full flex items-center justify-center">
+                    <source media="(max-width: 767px)" srcSet={flyer.mobileSrc} />
+                    <img
+                      src={flyer.src}
+                      alt={flyer.alt}
+                      className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
+                    />
+                  </picture>
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={flyer.src}
+                    alt={flyer.alt}
+                    className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
+                  />
+                )}
               </button>
 
               {/* Caption & Action Bar Outside Flyer Image */}
@@ -275,15 +311,26 @@ export function AnniversaryCarousel() {
                     <Maximize2 className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Zoom</span>
                   </button>
-                  <a
-                    href={`https://wa.me/2348135854054?text=${whatsappText}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#111827] hover:bg-[#3F6B1A] text-white text-xs font-heading font-bold transition"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5 text-[#F5B82E]" />
-                    <span>Enquire</span>
-                  </a>
+                  {flyer.ctaUrl ? (
+                    <a
+                      href={flyer.ctaUrl}
+                      target={flyer.ctaUrl.startsWith("/") ? undefined : "_blank"}
+                      rel={flyer.ctaUrl.startsWith("/") ? undefined : "noopener noreferrer"}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#47701E] hover:bg-[#3B5E18] text-white text-xs font-heading font-bold transition"
+                    >
+                      <span>{flyer.ctaLabel || "View Offer"}</span>
+                    </a>
+                  ) : (
+                    <a
+                      href={`https://wa.me/2348135854054?text=${whatsappText}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#111827] hover:bg-[#3F6B1A] text-white text-xs font-heading font-bold transition"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-[#F5B82E]" />
+                      <span>Enquire</span>
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -301,7 +348,7 @@ export function AnniversaryCarousel() {
         </div>
 
         <div className="flex items-center flex-wrap justify-center gap-1.5" role="tablist" aria-label="Choose anniversary package slide">
-          {ANNIVERSARY_FLYERS.map((flyer, idx) => {
+          {slides.map((flyer, idx) => {
             const isActive = idx === activeIndex;
             return (
               <button

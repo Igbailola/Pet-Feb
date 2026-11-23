@@ -14,7 +14,10 @@ import {
   AdminThumbnail,
 } from "./ui";
 import { deleteTestimonial } from "@/app/actions/testimonials";
-import { Plus, Search, MessageSquareQuote, CheckCircle2, EyeOff } from "lucide-react";
+import { Dialog } from "@/components/ui/dialog";
+import { ConfirmActionDialog } from "./confirm-action-dialog";
+import { useToast } from "./toast";
+import { Plus, Search, MessageSquareQuote, CheckCircle2, EyeOff, Edit2, Trash2 } from "lucide-react";
 
 type Testimonial = {
   id: string;
@@ -29,12 +32,25 @@ type Testimonial = {
 
 type SortOption = "updated_desc" | "updated_asc" | "name_asc" | "name_desc";
 
-export function TestimonialsList({ testimonials }: { testimonials: Testimonial[] }) {
+export function TestimonialsList({
+  testimonials,
+  canCreate = true,
+  canEdit = true,
+  canDelete = true,
+}: {
+  testimonials: Testimonial[];
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+}) {
   const router = useRouter();
+  const { showToast } = useToast();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "published" | "hidden">("all");
   const [sortBy, setSortBy] = useState<SortOption>("updated_desc");
   const [page, setPage] = useState(1);
+  const [previewItem, setPreviewItem] = useState<Testimonial | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Testimonial | null>(null);
   const pageSize = 10;
 
   const publishedCount = testimonials.filter((t) => t.status === "published").length;
@@ -77,13 +93,15 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
         title="Testimonials"
         description="Manage customer reviews and control visibility on the public storefront."
         action={
-          <Link
-            href="/admin/testimonials/new"
-            className="no-btn-slide inline-flex items-center justify-center gap-2 bg-[#47701E] text-white font-semibold rounded-lg px-4 py-2 min-h-[38px] text-xs sm:text-sm hover:bg-[#3B5E18] transition"
-          >
-            <Plus size={16} />
-            <span>New Testimonial</span>
-          </Link>
+          canCreate ? (
+            <Link
+              href="/admin/testimonials/new"
+              className="no-btn-slide inline-flex items-center justify-center gap-2 bg-[#47701E] text-white font-semibold rounded-lg px-4 py-2 min-h-[38px] text-xs sm:text-sm hover:bg-[#3B5E18] transition"
+            >
+              <Plus size={16} />
+              <span>New Testimonial</span>
+            </Link>
+          ) : undefined
         }
       />
 
@@ -186,7 +204,7 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
                 : "No testimonials recorded yet."
             }
             action={
-              !search && filter === "all" ? (
+              canCreate && !search && filter === "all" ? (
                 <Link
                   href="/admin/testimonials/new"
                   className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition"
@@ -211,7 +229,11 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
                 </thead>
                 <tbody className="divide-y divide-[#F3F4F6]">
                   {paginated.map((t) => (
-                    <tr key={t.id} className="hover:bg-[#F9FAFB] transition">
+                    <tr
+                      key={t.id}
+                      onClick={() => setPreviewItem(t)}
+                      className="hover:bg-[#F9FAFB] transition cursor-pointer"
+                    >
                       <td className="px-5 py-3.5 whitespace-nowrap">
                         <div className="flex items-center gap-3">
                           <AdminThumbnail
@@ -226,12 +248,19 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
                             }
                           />
                           <div className="min-w-0">
-                            <Link
-                              href={`/admin/testimonials/${t.id}`}
-                              className="font-semibold text-black hover:text-[#47701E] transition block truncate max-w-[180px]"
-                            >
-                              {t.author_name}
-                            </Link>
+                            {canEdit ? (
+                              <Link
+                                href={`/admin/testimonials/${t.id}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="font-semibold text-black hover:text-[#47701E] transition block truncate max-w-[180px]"
+                              >
+                                {t.author_name}
+                              </Link>
+                            ) : (
+                              <span className="font-semibold text-black block truncate max-w-[180px]">
+                                {t.author_name}
+                              </span>
+                            )}
                             {t.author_role && (
                               <span className="text-[11px] text-[#6B7280] block truncate max-w-[180px]">
                                 {t.author_role}
@@ -248,21 +277,36 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
                       <td className="px-5 py-3.5 whitespace-nowrap">
                         <StatusBadge status={t.status} />
                       </td>
-                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <td
+                        className="px-5 py-3.5 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex items-center justify-end gap-3">
-                          <Link
-                            href={`/admin/testimonials/${t.id}`}
-                            className="text-xs font-semibold text-[#47701E] hover:underline"
+                          <button
+                            type="button"
+                            onClick={() => setPreviewItem(t)}
+                            className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
                           >
-                            Edit
-                          </Link>
-                          <DeleteButton
-                            itemName={`Testimonial from ${t.author_name}`}
-                            onDelete={async () => {
-                              await deleteTestimonial(t.id);
-                              router.refresh();
-                            }}
-                          />
+                            Preview
+                          </button>
+                          {canEdit && (
+                            <Link
+                              href={`/admin/testimonials/${t.id}`}
+                              className="text-xs font-semibold text-[#47701E] hover:underline"
+                            >
+                              Edit
+                            </Link>
+                          )}
+                          {canDelete && (
+                            <DeleteButton
+                              itemName={`Testimonial from ${t.author_name}`}
+                              onDelete={async () => {
+                                const res = await deleteTestimonial(t.id);
+                                if (res.error) throw new Error(res.error);
+                                router.refresh();
+                              }}
+                            />
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -289,12 +333,18 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
                         }
                       />
                       <div className="min-w-0">
-                        <Link
-                          href={`/admin/testimonials/${t.id}`}
-                          className="text-sm font-semibold text-black hover:text-[#47701E] truncate block"
-                        >
-                          {t.author_name}
-                        </Link>
+                        {canEdit ? (
+                          <Link
+                            href={`/admin/testimonials/${t.id}`}
+                            className="text-sm font-semibold text-black hover:text-[#47701E] truncate block"
+                          >
+                            {t.author_name}
+                          </Link>
+                        ) : (
+                          <span className="text-sm font-semibold text-black truncate block">
+                            {t.author_name}
+                          </span>
+                        )}
                         {t.author_role && (
                           <p className="text-xs text-[#6B7280] truncate">{t.author_role}</p>
                         )}
@@ -304,19 +354,31 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
                   </div>
                   <p className="text-xs text-[#4B5563] line-clamp-2">&ldquo;{t.message}&rdquo;</p>
                   <div className="flex items-center justify-end gap-4 pt-1">
-                    <Link
-                      href={`/admin/testimonials/${t.id}`}
-                      className="text-xs font-semibold text-[#47701E] hover:underline"
+                    <button
+                      type="button"
+                      onClick={() => setPreviewItem(t)}
+                      className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
                     >
-                      Edit
-                    </Link>
-                    <DeleteButton
-                      itemName={`Testimonial from ${t.author_name}`}
-                      onDelete={async () => {
-                        await deleteTestimonial(t.id);
-                        router.refresh();
-                      }}
-                    />
+                      Preview
+                    </button>
+                    {canEdit && (
+                      <Link
+                        href={`/admin/testimonials/${t.id}`}
+                        className="text-xs font-semibold text-[#47701E] hover:underline"
+                      >
+                        Edit
+                      </Link>
+                    )}
+                    {canDelete && (
+                      <DeleteButton
+                        itemName={`Testimonial from ${t.author_name}`}
+                        onDelete={async () => {
+                          const res = await deleteTestimonial(t.id);
+                          if (res.error) throw new Error(res.error);
+                          router.refresh();
+                        }}
+                      />
+                    )}
                   </div>
                 </div>
               ))}
@@ -332,6 +394,117 @@ export function TestimonialsList({ testimonials }: { testimonials: Testimonial[]
           </>
         )}
       </div>
+
+      {/* Centered Quick-View Modal inspired by Screenshot 2 */}
+      <Dialog
+        open={Boolean(previewItem)}
+        onClose={() => setPreviewItem(null)}
+        title="Testimonial Detail"
+        subtitle="Customer review metadata and public display text."
+        size="lg"
+        headerActions={
+          previewItem ? (
+            <div className="flex items-center gap-2">
+              {canEdit && (
+                <Link
+                  href={`/admin/testimonials/${previewItem.id}`}
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E5E7EB] bg-white text-black hover:bg-[#F9FAFB]"
+                >
+                  <Edit2 size={12} /> Edit
+                </Link>
+              )}
+              {canDelete && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(previewItem)}
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] cursor-pointer"
+                >
+                  <Trash2 size={12} /> Delete
+                </button>
+              )}
+            </div>
+          ) : undefined
+        }
+      >
+        {previewItem && (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+            <div className="md:col-span-5 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4 flex flex-col items-center text-center space-y-3">
+              <AdminThumbnail
+                src={previewItem.photo_url}
+                alt={previewItem.author_name}
+                imgClassName="w-20 h-20 rounded-full object-cover border border-[#E5E7EB]"
+                fallback={
+                  <div className="w-20 h-20 rounded-full bg-[#F1F7EA] border border-[#D4E8BE] flex items-center justify-center text-[#23410C] font-bold text-xl">
+                    {previewItem.author_name.charAt(0).toUpperCase()}
+                  </div>
+                }
+              />
+              <div>
+                <p className="text-sm font-bold text-black">{previewItem.author_name}</p>
+                {previewItem.author_role && (
+                  <p className="text-xs text-[#6B7280] mt-0.5">{previewItem.author_role}</p>
+                )}
+              </div>
+              <StatusBadge status={previewItem.status} />
+            </div>
+
+            <div className="md:col-span-7 space-y-4">
+              <div>
+                <p className="text-xs font-semibold text-black mb-1.5">Customer Quote</p>
+                <div className="rounded-xl border border-[#E5E7EB] bg-white p-3.5 text-xs sm:text-sm text-[#333333] leading-relaxed">
+                  &ldquo;{previewItem.message}&rdquo;
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-[#E5E7EB] p-3">
+                  <p className="text-[11px] text-[#6B7280]">Visibility</p>
+                  <p className="text-xs font-semibold text-black mt-0.5 capitalize">
+                    {previewItem.status}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#E5E7EB] p-3">
+                  <p className="text-[11px] text-[#6B7280]">Updated</p>
+                  <p className="text-xs font-semibold text-black mt-0.5">
+                    {previewItem.updated_at || previewItem.created_at
+                      ? new Date(
+                          previewItem.updated_at || previewItem.created_at || ""
+                        ).toLocaleDateString("en-NG", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : "—"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </Dialog>
+
+      <ConfirmActionDialog
+        open={Boolean(confirmDelete)}
+        onClose={() => setConfirmDelete(null)}
+        title={`Delete testimonial from ${confirmDelete?.author_name ?? ""}?`}
+        description="This permanently deletes the testimonial from public showcase and records."
+        confirmLabel="Delete Testimonial"
+        variant="danger"
+        onConfirm={async () => {
+          if (!confirmDelete) return;
+          const res = await deleteTestimonial(confirmDelete.id);
+          if (res.error) {
+            showToast(res.error, "error");
+            return;
+          }
+          showToast("Testimonial deleted.", "success");
+          setConfirmDelete(null);
+          setPreviewItem(null);
+          router.refresh();
+        }}
+      />
+
+      {!canCreate && <span className="hidden" aria-hidden="true" />}
     </div>
   );
 }

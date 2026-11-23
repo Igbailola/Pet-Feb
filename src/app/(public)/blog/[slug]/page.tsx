@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getPublishedBanner } from "@/lib/banner-queries";
+import { BannerActionLink, BannerPicture } from "@/components/public/BannerPicture";
 import { Check } from "lucide-react";
 import {
   getBlogPostBySlug,
@@ -42,7 +44,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function BlogPostPage({ params }: PageProps) {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
+  const [post, trainingBanner] = await Promise.all([
+    getBlogPostBySlug(slug),
+    getPublishedBanner("blog.training_cta"),
+  ]);
 
   if (!post) {
     notFound();
@@ -229,10 +234,8 @@ export default async function BlogPostPage({ params }: PageProps) {
         <div className="bg-[#F5B82E] rounded-[24px] sm:rounded-[32px] overflow-hidden flex flex-col lg:flex-row items-stretch">
           {/* Left Column: Technician Photo */}
           <div className="lg:w-[586px] relative min-h-[220px] sm:min-h-[280px] lg:min-h-[426px] shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="https://framerusercontent.com/images/3nbXbY6KeeNsRkGhg0TmSY1jlU.png?width=3906&height=1656"
-              alt="Pet-Feb hands-on solar training"
+            <BannerPicture
+              banner={trainingBanner}
               className="absolute inset-0 w-full h-full object-cover rounded-t-[22px] lg:rounded-t-none lg:rounded-l-[22px]"
             />
             {/* Location tag */}
@@ -264,12 +267,12 @@ export default async function BlogPostPage({ params }: PageProps) {
               </p>
             </div>
 
-            <Link
-              href="/training"
+            <BannerActionLink
+              href={trainingBanner.ctaUrl || "/training"}
               className="inline-flex items-center justify-center w-full sm:w-[165px] px-[16px] py-3.5 sm:py-[16px] rounded-[12px] bg-black border-2 border-[#7BB042] text-[#7BB042] font-heading font-bold text-base sm:text-[18px] hover:bg-gray-900 transition"
             >
-              Join Training
-            </Link>
+              {trainingBanner.ctaLabel || "Join Training"}
+            </BannerActionLink>
           </div>
         </div>
       </div>

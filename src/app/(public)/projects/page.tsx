@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getPublishedBanner } from "@/lib/banner-queries";
+import { BannerActionLink, BannerPicture } from "@/components/public/BannerPicture";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { ProjectsCatalog } from "@/components/public/ProjectsCatalog";
 import { getAllProjects } from "@/lib/projects-data";
@@ -17,7 +19,10 @@ interface ProjectsPageProps {
 }
 
 export default async function ProjectsPage({ searchParams }: ProjectsPageProps) {
-  const { category, region } = await searchParams;
+  const [{ category, region }, trainingBanner] = await Promise.all([
+    searchParams,
+    getPublishedBanner("projects.training_cta"),
+  ]);
   const projects = getAllProjects();
 
   // Featured flagship project + "Top Projects" sidebar (same pattern as Blog)
@@ -152,10 +157,8 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
         <div data-reveal className="pt-4">
           <div className="rounded-[32px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[426px]">
             <div className="lg:col-span-5 relative min-h-[280px] lg:min-h-[426px]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://framerusercontent.com/images/3nbXbY6KeeNsRkGhg0TmSY1jlU.png?width=3906&height=1656"
-                alt="Pet-Feb hands-on solar training lab"
+              <BannerPicture
+                banner={trainingBanner}
                 className="absolute inset-0 w-full h-full object-cover"
               />
               <div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur-sm text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-2">
@@ -181,12 +184,12 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
               </div>
 
               <div className="pt-2">
-                <Link
-                  href="/training"
+                <BannerActionLink
+                  href={trainingBanner.ctaUrl || "/training"}
                   className="inline-flex items-center justify-center px-8 py-4 rounded-[12px] text-base sm:text-lg font-bold font-heading bg-black text-white hover:bg-gray-900 transition shadow-sm"
                 >
-                  Join Training
-                </Link>
+                  {trainingBanner.ctaLabel || "Join Training"}
+                </BannerActionLink>
               </div>
             </div>
           </div>

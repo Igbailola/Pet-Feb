@@ -1,4 +1,5 @@
 import { getPublishedProducts } from "@/lib/public-data";
+import { getPublishedBanner } from "@/lib/banner-queries";
 import { getBuySmallPolicyConfig } from "@/services/buy-small/policy";
 import { BuySmallCalculatorClient } from "@/components/public/BuySmallCalculatorClient";
 
@@ -10,15 +11,17 @@ interface BuySmallPageProps {
 
 export default async function BuySmallPage({ searchParams }: BuySmallPageProps) {
   const resolved = await searchParams;
-  const [products, policy] = await Promise.all([
+  const [products, policy, heroBanner] = await Promise.all([
     getPublishedProducts(),
     getBuySmallPolicyConfig(),
+    getPublishedBanner("buy_small.hero"),
   ]);
 
   return (
     <BuySmallCalculatorClient
       products={products}
       policy={policy}
+      heroBanner={heroBanner}
       initialProductSlug={resolved?.product}
       initialDeposit={resolved?.deposit ? Number(resolved.deposit) : undefined}
     />

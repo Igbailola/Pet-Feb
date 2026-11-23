@@ -13,13 +13,18 @@ import {
   SortSelect,
 } from "./ui";
 import { deleteBlogPost } from "@/app/actions/blog";
-import { Plus, Search, FileText, CheckCircle2, FilePen } from "lucide-react";
+import { Sheet } from "@/components/ui/sheet";
+import { ConfirmActionDialog } from "./confirm-action-dialog";
+import { useToast } from "./toast";
+import { Plus, Search, FileText, CheckCircle2, FilePen, Edit2, Trash2 } from "lucide-react";
 
 type Post = {
   id: string;
   title: string;
   slug: string;
   category: string | null;
+  body?: string | null;
+  cover_image?: string | null;
   status: string;
   published_at: string | null;
   created_at: string;
@@ -28,12 +33,25 @@ type Post = {
 
 type SortOption = "updated_desc" | "updated_asc" | "title_asc" | "title_desc";
 
-export function BlogList({ posts }: { posts: Post[] }) {
+export function BlogList({
+  posts,
+  canCreate = true,
+  canEdit = true,
+  canDelete = true,
+}: {
+  posts: Post[];
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+}) {
   const router = useRouter();
+  const { showToast } = useToast();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<SortOption>("updated_desc");
   const [page, setPage] = useState(1);
+  const [drawerPost, setDrawerPost] = useState<Post | null>(null);
+  const [confirmDeletePost, setConfirmDeletePost] = useState<Post | null>(null);
   const pageSize = 10;
 
   const publishedCount = posts.filter((p) => p.status === "published").length;
@@ -79,13 +97,15 @@ export function BlogList({ posts }: { posts: Post[] }) {
         title="Journal"
         description="Write, edit, and publish technical guides and company updates."
         action={
-          <Link
-            href="/admin/blog/new"
-            className="no-btn-slide inline-flex items-center justify-center gap-2 bg-[#47701E] text-white font-semibold rounded-lg px-4 py-2 min-h-[38px] text-xs sm:text-sm hover:bg-[#3B5E18] transition"
-          >
-            <Plus size={16} />
-            <span>New Journal Post</span>
-          </Link>
+          canCreate ? (
+            <Link
+              href="/admin/blog/new"
+              className="no-btn-slide inline-flex items-center justify-center gap-2 bg-[#47701E] text-white font-semibold rounded-lg px-4 py-2 min-h-[38px] text-xs sm:text-sm hover:bg-[#3B5E18] transition"
+            >
+              <Plus size={16} />
+              <span>New Journal Post</span>
+            </Link>
+          ) : undefined
         }
       />
 
@@ -188,7 +208,7 @@ export function BlogList({ posts }: { posts: Post[] }) {
                 : "No journal posts published yet."
             }
             action={
-              !search && statusFilter === "all" ? (
+              canCreate && !search && statusFilter === "all" ? (
                 <Link
                   href="/admin/blog/new"
                   className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition"
@@ -213,14 +233,25 @@ export function BlogList({ posts }: { posts: Post[] }) {
                 </thead>
                 <tbody className="divide-y divide-[#F3F4F6]">
                   {paginated.map((p) => (
-                    <tr key={p.id} className="hover:bg-[#F9FAFB] transition">
+                    <tr
+                      key={p.id}
+                      onClick={() => setDrawerPost(p)}
+                      className="hover:bg-[#F9FAFB] transition cursor-pointer"
+                    >
                       <td className="px-5 py-3.5">
-                        <Link
-                          href={`/admin/blog/${p.id}`}
-                          className="font-semibold text-black hover:text-[#47701E] transition block truncate max-w-md"
-                        >
-                          {p.title}
-                        </Link>
+                        {canEdit ? (
+                          <Link
+                            href={`/admin/blog/${p.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="font-semibold text-black hover:text-[#47701E] transition block truncate max-w-md"
+                          >
+                            {p.title}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold text-black block truncate max-w-md">
+                            {p.title}
+                          </span>
+                        )}
                         <span className="text-[11px] text-[#6B7280] block truncate">{p.slug}</span>
                       </td>
                       <td className="px-5 py-3.5 text-[#4B5563] whitespace-nowrap">
@@ -239,21 +270,36 @@ export function BlogList({ posts }: { posts: Post[] }) {
                             })
                           : "—"}
                       </td>
-                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <td
+                        className="px-5 py-3.5 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex items-center justify-end gap-3">
-                          <Link
-                            href={`/admin/blog/${p.id}`}
-                            className="text-xs font-semibold text-[#47701E] hover:underline"
+                          <button
+                            type="button"
+                            onClick={() => setDrawerPost(p)}
+                            className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
                           >
-                            Edit
-                          </Link>
-                          <DeleteButton
-                            itemName={p.title}
-                            onDelete={async () => {
-                              await deleteBlogPost(p.id);
-                              router.refresh();
-                            }}
-                          />
+                            Quick View
+                          </button>
+                          {canEdit && (
+                            <Link
+                              href={`/admin/blog/${p.id}`}
+                              className="text-xs font-semibold text-[#47701E] hover:underline"
+                            >
+                              Edit
+                            </Link>
+                          )}
+                          {canDelete && (
+                            <DeleteButton
+                              itemName={p.title}
+                              onDelete={async () => {
+                                const res = await deleteBlogPost(p.id);
+                                if (res.error) throw new Error(res.error);
+                                router.refresh();
+                              }}
+                            />
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -267,12 +313,18 @@ export function BlogList({ posts }: { posts: Post[] }) {
                 <div key={p.id} className="p-4 space-y-2 hover:bg-[#FAFAFA] transition">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <Link
-                        href={`/admin/blog/${p.id}`}
-                        className="text-sm font-semibold text-black hover:text-[#47701E] transition block truncate"
-                      >
-                        {p.title}
-                      </Link>
+                      {canEdit ? (
+                        <Link
+                          href={`/admin/blog/${p.id}`}
+                          className="text-sm font-semibold text-black hover:text-[#47701E] transition block truncate"
+                        >
+                          {p.title}
+                        </Link>
+                      ) : (
+                        <span className="text-sm font-semibold text-black block truncate">
+                          {p.title}
+                        </span>
+                      )}
                       <p className="text-xs text-[#6B7280]">{p.category ?? "General"}</p>
                     </div>
                     <StatusBadge status={p.status} />
@@ -290,19 +342,31 @@ export function BlogList({ posts }: { posts: Post[] }) {
                         : "Not published"}
                     </span>
                     <div className="flex items-center gap-4">
-                      <Link
-                        href={`/admin/blog/${p.id}`}
-                        className="text-xs font-semibold text-[#47701E] hover:underline"
+                      <button
+                        type="button"
+                        onClick={() => setDrawerPost(p)}
+                        className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
                       >
-                        Edit
-                      </Link>
-                      <DeleteButton
-                        itemName={p.title}
-                        onDelete={async () => {
-                          await deleteBlogPost(p.id);
-                          router.refresh();
-                        }}
-                      />
+                        Quick View
+                      </button>
+                      {canEdit && (
+                        <Link
+                          href={`/admin/blog/${p.id}`}
+                          className="text-xs font-semibold text-[#47701E] hover:underline"
+                        >
+                          Edit
+                        </Link>
+                      )}
+                      {canDelete && (
+                        <DeleteButton
+                          itemName={p.title}
+                          onDelete={async () => {
+                            const res = await deleteBlogPost(p.id);
+                            if (res.error) throw new Error(res.error);
+                            router.refresh();
+                          }}
+                        />
+                      )}
                     </div>
                   </div>
                 </div>
@@ -319,6 +383,128 @@ export function BlogList({ posts }: { posts: Post[] }) {
           </>
         )}
       </div>
+
+      {/* Article Quick-View Side Drawer */}
+      <Sheet
+        open={Boolean(drawerPost)}
+        onClose={() => setDrawerPost(null)}
+        title="Article Overview"
+        fullViewHref={canEdit && drawerPost ? `/admin/blog/${drawerPost.id}` : undefined}
+        fullViewLabel="Open in full view"
+        size="lg"
+        footer={
+          drawerPost ? (
+            <div className="flex flex-wrap items-center justify-between w-full gap-2">
+              <div>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeletePost(drawerPost)}
+                    className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] cursor-pointer"
+                  >
+                    <Trash2 size={13} /> Delete Article
+                  </button>
+                )}
+              </div>
+              {canEdit && (
+                <Link
+                  href={`/admin/blog/${drawerPost.id}`}
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18]"
+                >
+                  <Edit2 size={13} /> Edit Article
+                </Link>
+              )}
+            </div>
+          ) : undefined
+        }
+      >
+        {drawerPost && (
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3
+                  className="text-base font-bold text-black"
+                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                >
+                  {drawerPost.title}
+                </h3>
+                <p className="text-xs text-[#6B7280] font-mono mt-0.5">/blog/{drawerPost.slug}</p>
+              </div>
+              <StatusBadge status={drawerPost.status} />
+            </div>
+
+            {drawerPost.cover_image && (
+              <div className="aspect-video rounded-xl border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={drawerPost.cover_image}
+                  alt={drawerPost.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#E5E7EB] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] bg-[#F9FAFB]">
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Category</p>
+                <p className="text-xs font-semibold text-black mt-0.5">
+                  {drawerPost.category ?? "General"}
+                </p>
+              </div>
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Status</p>
+                <p className="text-xs font-semibold text-black mt-0.5 capitalize">
+                  {drawerPost.status}
+                </p>
+              </div>
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Published</p>
+                <p className="text-xs font-semibold text-black mt-0.5">
+                  {drawerPost.published_at
+                    ? new Date(drawerPost.published_at).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "Not published"}
+                </p>
+              </div>
+            </div>
+
+            {drawerPost.body && (
+              <div>
+                <h4 className="text-xs font-semibold text-black mb-1">Content Preview</h4>
+                <p className="text-xs text-[#4B5563] leading-relaxed line-clamp-6">
+                  {drawerPost.body}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </Sheet>
+
+      <ConfirmActionDialog
+        open={Boolean(confirmDeletePost)}
+        onClose={() => setConfirmDeletePost(null)}
+        title={`Delete "${confirmDeletePost?.title ?? ""}"?`}
+        description="This permanently removes the journal post and cannot be undone."
+        confirmLabel="Delete Article"
+        variant="danger"
+        onConfirm={async () => {
+          if (!confirmDeletePost) return;
+          const res = await deleteBlogPost(confirmDeletePost.id);
+          if (res.error) {
+            showToast(res.error, "error");
+            return;
+          }
+          showToast("Journal post deleted.", "success");
+          setConfirmDeletePost(null);
+          setDrawerPost(null);
+          router.refresh();
+        }}
+      />
+
+      {!canCreate && <span className="hidden" aria-hidden="true" />}
     </div>
   );
 }

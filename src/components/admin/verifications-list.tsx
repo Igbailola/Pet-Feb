@@ -17,20 +17,20 @@ import {
 import { reviewVerificationAction, deleteVerificationAction } from "@/app/actions/verifications";
 import { useToast } from "./toast";
 import { MetricStrip, StatusBadge } from "./ui";
+import { Sheet } from "@/components/ui/sheet";
 import {
-  AUTHENTICITY_STATUS_LABELS,
-  DOCUMENT_TYPE_STATUS_LABELS,
-  formatDocumentTypeLabel,
   isAuthenticityFailed,
   requiresManualOverrideForApproval,
   requiresManualReviewForPendingAuthenticity,
-  type AuthenticityStatus,
-  type DocumentTypeStatus,
+  resolveKycLifecyclePresentation,
+  resolveSelectedDocumentLabel,
+  type KycUiTone,
 } from "@/services/kyc/types";
 
 export type VerificationSubmissionItem = {
   id: string;
   user_id: string;
+  id_type?: string | null;
   id_document_path: string;
   submitted_at: string;
   decision: "pending" | "approved" | "rejected";
@@ -47,6 +47,9 @@ export type VerificationSubmissionItem = {
   replacement_requested?: boolean | null;
   manual_override_used?: boolean | null;
   is_superseded?: boolean | null;
+  reviewer_name_snapshot?: string | null;
+  reviewer_email_snapshot?: string | null;
+  reviewer_role_snapshot?: string | null;
   profiles?: {
     id: string;
     full_name: string | null;
@@ -59,17 +62,49 @@ export type VerificationSubmissionItem = {
 
 interface VerificationsListProps {
   initialSubmissions: VerificationSubmissionItem[];
+  hasExtendedSchema?: boolean;
+  canApprove?: boolean;
+  canReject?: boolean;
+  canDelete?: boolean;
 }
 
-export function VerificationsList({ initialSubmissions }: VerificationsListProps) {
+function pillToneClasses(tone: KycUiTone): string {
+  switch (tone) {
+    case "success":
+      return "bg-[#E8F3DA] text-[#23410C] border-[#C5E0A0]";
+    case "legacy":
+      return "bg-[#EEF2F6] text-[#334155] border-[#CBD5E1]";
+    case "danger":
+      return "bg-rose-50 text-rose-700 border-rose-200";
+    case "warning":
+      return "bg-amber-50 text-amber-800 border-amber-200";
+    default:
+      return "bg-[#F9FAFB] text-[#4B5563] border-[#E5E7EB]";
+  }
+}
+
+export function VerificationsList({
+  initialSubmissions,
+  hasExtendedSchema = true,
+  canApprove = true,
+  canReject = true,
+  canDelete = true,
+}: VerificationsListProps) {
   const { showToast } = useToast();
   const [submissions, setSubmissions] = useState<VerificationSubmissionItem[]>(initialSubmissions);
+  const [drawerItem, setDrawerItem] = useState<VerificationSubmissionItem | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">(
     "all"
   );
   const [docCheckFilter, setDocCheckFilter] = useState<
-    "all" | "matched" | "mismatch" | "manual_review"
+    | "all"
+    | "legacy_approved"
+    | "awaiting_detection"
+    | "pending_authenticity"
+    | "manual_review_required"
+    | "document_quality_concerns"
+    | "document_mismatch"
   >("all");
   const [overridingItem, setOverridingItem] = useState<VerificationSubmissionItem | null>(
     null
@@ -87,6 +122,14 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
   const [isPending, startTransition] = useTransition();
 
   const handleApprove = (item: VerificationSubmissionItem) => {
+    if (item.decision === "approved") {
+      showToast(
+        "This submission is already approved and locked to preserve attribution.",
+        "info"
+      );
+      return;
+    }
+
     if (isAuthenticityFailed(item)) {
       showToast(
         "Approval is blocked because identity authenticity verification failed.",
@@ -95,7 +138,12 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
       return;
     }
 
-    if (requiresManualOverrideForApproval(item)) {
+    if (
+      requiresManualOverrideForApproval({
+        ...item,
+        hasExtendedSchema,
+      })
+    ) {
       setOverridingItem(item);
       setOverrideConfirmed(false);
       setOverrideReason("");
@@ -304,21 +352,27 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
     });
   };
 
+  const getPresentation = (item: VerificationSubmissionItem) =>
+    resolveKycLifecyclePresentation({
+      decision: item.decision,
+      hasExtendedSchema,
+      id_type: item.id_type ?? null,
+      selected_document_type: item.selected_document_type ?? null,
+      detected_document_type: item.detected_document_type ?? null,
+      document_type_status: item.document_type_status ?? null,
+      document_detection_reason: item.document_detection_reason ?? null,
+      document_quality_status: item.document_quality_status ?? null,
+      authenticity_status: item.authenticity_status ?? null,
+      manual_override_used: item.manual_override_used ?? null,
+    });
+
   const filtered = submissions.filter((item) => {
     if (statusFilter !== "all" && item.decision !== statusFilter) {
       return false;
     }
     if (docCheckFilter !== "all") {
-      const ds = item.document_type_status || "not_checked";
-      if (docCheckFilter === "matched" && ds !== "matched") return false;
-      if (docCheckFilter === "mismatch" && ds !== "mismatch") return false;
-      if (
-        docCheckFilter === "manual_review" &&
-        ds !== "manual_review" &&
-        ds !== "unreadable"
-      ) {
-        return false;
-      }
+      const pres = getPresentation(item);
+      if (pres.state !== docCheckFilter) return false;
     }
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -334,40 +388,27 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
   });
 
   const renderDocCheckBadge = (item: VerificationSubmissionItem) => {
-    const ds = (item.document_type_status || "not_checked") as DocumentTypeStatus;
-    const label = DOCUMENT_TYPE_STATUS_LABELS[ds] || ds;
-    const style =
-      ds === "matched"
-        ? "bg-[#E8F3DA] text-[#23410C] border-[#C5E0A0]"
-        : ds === "mismatch"
-          ? "bg-rose-50 text-rose-700 border-rose-200"
-          : ds === "manual_review" || ds === "unreadable"
-            ? "bg-amber-50 text-amber-800 border-amber-200"
-            : "bg-[#F9FAFB] text-[#6B7280] border-[#E5E7EB]";
+    const pres = getPresentation(item);
     return (
       <span
-        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${style}`}
+        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${pillToneClasses(
+          pres.docStageTone
+        )}`}
       >
-        {label}
+        {pres.docStageLabel}
       </span>
     );
   };
 
   const renderAuthBadge = (item: VerificationSubmissionItem) => {
-    const auth = (item.authenticity_status ||
-      "pending_authenticity_check") as AuthenticityStatus;
-    const label = AUTHENTICITY_STATUS_LABELS[auth] || auth;
-    const style =
-      auth === "authenticity_verified"
-        ? "bg-[#E8F3DA] text-[#23410C] border-[#C5E0A0]"
-        : auth === "authenticity_failed"
-          ? "bg-rose-50 text-rose-700 border-rose-200"
-          : "bg-[#F9FAFB] text-[#6B7280] border-[#E5E7EB]";
+    const pres = getPresentation(item);
     return (
       <span
-        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${style}`}
+        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${pillToneClasses(
+          pres.authStageTone
+        )}`}
       >
-        {label}
+        {pres.authStageLabel}
       </span>
     );
   };
@@ -455,19 +496,29 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <select
-              aria-label="Filter by document check status"
+              aria-label="Filter by lifecycle state"
               value={docCheckFilter}
               onChange={(e) =>
                 setDocCheckFilter(
-                  e.target.value as "all" | "matched" | "mismatch" | "manual_review"
+                  e.target.value as
+                    | "all"
+                    | "legacy_approved"
+                    | "awaiting_detection"
+                    | "pending_authenticity"
+                    | "manual_review_required"
+                    | "document_quality_concerns"
+                    | "document_mismatch"
                 )
               }
               className="h-9 px-2.5 rounded-lg border border-[#D1D5DB] bg-white text-xs text-[#374151] focus:outline-none focus:ring-2 focus:ring-[#47701E]/20 focus:border-[#47701E]"
             >
-              <option value="all">All Doc Checks</option>
-              <option value="matched">Matched Only</option>
-              <option value="mismatch">Mismatches</option>
-              <option value="manual_review">Manual Review / Unreadable</option>
+              <option value="all">All Lifecycle States</option>
+              <option value="awaiting_detection">Awaiting Document Detection</option>
+              <option value="pending_authenticity">Pending Authenticity</option>
+              <option value="manual_review_required">Manual Review Required</option>
+              <option value="document_quality_concerns">Document Quality Concerns</option>
+              <option value="document_mismatch">Document Mismatches</option>
+              <option value="legacy_approved">Legacy Approved</option>
             </select>
 
             <div className="relative sm:w-64">
@@ -514,7 +565,8 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                 <tbody className="divide-y divide-[#F3F4F6]">
                   {filtered.map((item) => {
                     const profile = item.profiles;
-                    const docInfo = item.id_document_path.split("/").pop() || item.id_document_path;
+                    const pres = getPresentation(item);
+                    const selectedLabel = resolveSelectedDocumentLabel(item);
                     const submittedDate = new Date(item.submitted_at).toLocaleDateString("en-NG", {
                       day: "numeric",
                       month: "short",
@@ -522,7 +574,11 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                     });
 
                     return (
-                      <tr key={item.id} className="hover:bg-[#F9FAFB] transition">
+                      <tr
+                        key={item.id}
+                        onClick={() => setDrawerItem(item)}
+                        className="hover:bg-[#F9FAFB] transition cursor-pointer"
+                      >
                         <td className="px-5 py-3.5">
                           <Link
                             href={`/admin/verifications/${item.id}`}
@@ -560,17 +616,9 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                               )}
                             </div>
                             <p className="text-[11px] text-[#4B5563]">
-                              {item.selected_document_type
-                                ? `${formatDocumentTypeLabel(
-                                    item.selected_document_type
-                                  )} → ${
-                                    item.detected_document_type
-                                      ? formatDocumentTypeLabel(
-                                          item.detected_document_type
-                                        )
-                                      : "Pending"
-                                  }`
-                                : docInfo}
+                              {pres.isLegacy
+                                ? `${selectedLabel} · Previous workflow`
+                                : `${selectedLabel} → ${pres.detectedTypeLabel}`}
                             </p>
                           </div>
                         </td>
@@ -581,15 +629,20 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                           <StatusBadge
                             status={item.decision}
                             label={
-                              item.decision === "approved"
-                                ? "Verified"
-                                : item.decision === "rejected"
-                                  ? "Rejected"
-                                  : "Pending"
+                              pres.state === "legacy_approved"
+                                ? "Legacy Approved"
+                                : item.decision === "approved"
+                                  ? "Verified"
+                                  : item.decision === "rejected"
+                                    ? "Rejected"
+                                    : pres.overallLabel
                             }
                           />
                         </td>
-                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <td
+                          className="px-5 py-3.5 text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <div className="flex items-center justify-end gap-2">
                             <Link
                               href={`/admin/verifications/${item.id}`}
@@ -598,7 +651,7 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                               View
                             </Link>
 
-                            {item.decision !== "approved" && !isAuthenticityFailed(item) && (
+                            {canApprove && item.decision !== "approved" && !isAuthenticityFailed(item) && (
                               <button
                                 type="button"
                                 disabled={isPending}
@@ -610,7 +663,7 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                               </button>
                             )}
 
-                            {item.decision !== "rejected" && (
+                            {canReject && item.decision === "pending" && (
                               <button
                                 type="button"
                                 disabled={isPending}
@@ -624,14 +677,16 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                               </button>
                             )}
 
-                            <button
-                              type="button"
-                              disabled={isPending}
-                              onClick={() => setDeletingItem(item)}
-                              className="no-btn-slide text-xs font-medium text-[#6B7280] hover:text-rose-600 px-1.5 py-1 transition cursor-pointer disabled:opacity-50"
-                            >
-                              Delete
-                            </button>
+                            {canDelete && item.decision !== "approved" && (
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => setDeletingItem(item)}
+                                className="no-btn-slide text-xs font-medium text-[#6B7280] hover:text-rose-600 px-1.5 py-1 transition cursor-pointer disabled:opacity-50"
+                              >
+                                Delete
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -645,6 +700,7 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
             <div className="lg:hidden divide-y divide-[#F3F4F6]">
               {filtered.map((item) => {
                 const profile = item.profiles;
+                const pres = getPresentation(item);
                 const submittedDate = new Date(item.submitted_at).toLocaleDateString("en-NG", {
                   day: "numeric",
                   month: "short",
@@ -668,11 +724,13 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                       <StatusBadge
                         status={item.decision}
                         label={
-                          item.decision === "approved"
-                            ? "Verified"
-                            : item.decision === "rejected"
-                              ? "Rejected"
-                              : "Pending"
+                          pres.state === "legacy_approved"
+                            ? "Legacy Approved"
+                            : item.decision === "approved"
+                              ? "Verified"
+                              : item.decision === "rejected"
+                                ? "Rejected"
+                                : pres.overallLabel
                         }
                       />
                     </div>
@@ -700,7 +758,7 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                       >
                         View details
                       </Link>
-                      {item.decision !== "approved" && !isAuthenticityFailed(item) && (
+                      {canApprove && item.decision !== "approved" && !isAuthenticityFailed(item) && (
                         <button
                           type="button"
                           disabled={isPending}
@@ -710,7 +768,7 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                           <CheckCircle2 size={13} /> Approve
                         </button>
                       )}
-                      {item.decision !== "rejected" && (
+                      {canReject && item.decision === "pending" && (
                         <button
                           type="button"
                           disabled={isPending}
@@ -733,14 +791,16 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
                           <ExternalLink size={12} /> Contact
                         </a>
                       )}
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => setDeletingItem(item)}
-                        className="no-btn-slide ml-auto text-xs font-medium text-rose-600 hover:underline cursor-pointer disabled:opacity-50"
-                      >
-                        Delete
-                      </button>
+                      {canDelete && item.decision !== "approved" && (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => setDeletingItem(item)}
+                          className="no-btn-slide ml-auto text-xs font-medium text-rose-600 hover:underline cursor-pointer disabled:opacity-50"
+                        >
+                          Delete
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -1070,6 +1130,147 @@ export function VerificationsList({ initialSubmissions }: VerificationsListProps
           </div>
         </div>
       )}
+
+      {/* KYC Verification Quick-Summary Drawer (sensitive document preview stays inside full review) */}
+      <Sheet
+        open={Boolean(drawerItem)}
+        onClose={() => setDrawerItem(null)}
+        title="Verification Summary"
+        subtitle={
+          drawerItem
+            ? `PET-BSV-2026-${drawerItem.id.slice(0, 6).toUpperCase()}`
+            : undefined
+        }
+        fullViewHref={drawerItem ? `/admin/verifications/${drawerItem.id}` : undefined}
+        fullViewLabel="Open Full Review"
+        size="lg"
+        footer={
+          drawerItem ? (
+            <div className="flex flex-wrap items-center justify-between w-full gap-2">
+              <div className="flex items-center gap-2">
+                {canReject && drawerItem.decision === "pending" && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      const target = drawerItem;
+                      setDrawerItem(null);
+                      setRejectingItem(target);
+                      setRejectionReason("");
+                    }}
+                    className="no-btn-slide px-3 py-2 rounded-lg text-xs font-semibold bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] cursor-pointer"
+                  >
+                    Reject
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {canApprove && drawerItem.decision !== "approved" && !isAuthenticityFailed(drawerItem) && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      const target = drawerItem;
+                      setDrawerItem(null);
+                      handleApprove(target);
+                    }}
+                    className="no-btn-slide inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] cursor-pointer"
+                  >
+                    <CheckCircle2 size={13} /> Approve
+                  </button>
+                )}
+                <Link
+                  href={`/admin/verifications/${drawerItem.id}`}
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-[#E5E7EB] bg-white text-black hover:bg-[#F9FAFB]"
+                >
+                  Open Full Review
+                </Link>
+              </div>
+            </div>
+          ) : undefined
+        }
+      >
+        {drawerItem && (() => {
+          const pres = getPresentation(drawerItem);
+          const submittedStr = new Date(drawerItem.submitted_at).toLocaleDateString("en-NG", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          });
+          return (
+            <div className="space-y-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3
+                    className="text-base font-bold text-black"
+                    style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                  >
+                    {drawerItem.profiles?.full_name || "Applicant"}
+                  </h3>
+                  <p className="text-xs text-[#6B7280] mt-0.5">
+                    {drawerItem.profiles?.email || "No email on record"}
+                  </p>
+                </div>
+                <StatusBadge
+                  status={drawerItem.decision}
+                  label={
+                    pres.state === "legacy_approved"
+                      ? "Legacy Approved"
+                      : drawerItem.decision === "approved"
+                        ? "Verified"
+                        : drawerItem.decision === "rejected"
+                          ? "Rejected"
+                          : pres.overallLabel
+                  }
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#E5E7EB] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] bg-[#F9FAFB]">
+                <div className="p-3">
+                  <p className="text-[11px] text-[#6B7280]">Submitted</p>
+                  <p className="text-xs font-semibold text-black mt-0.5">{submittedStr}</p>
+                </div>
+                <div className="p-3">
+                  <p className="text-[11px] text-[#6B7280]">Selected Document</p>
+                  <p className="text-xs font-semibold text-black mt-0.5">
+                    {resolveSelectedDocumentLabel(drawerItem)}
+                  </p>
+                </div>
+                <div className="p-3">
+                  <p className="text-[11px] text-[#6B7280]">Authenticity</p>
+                  <p className="text-xs font-semibold text-black mt-0.5">
+                    {pres.authStageLabel}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {renderDocCheckBadge(drawerItem)}
+                {renderAuthBadge(drawerItem)}
+              </div>
+
+              {drawerItem.decision !== "pending" && (
+                <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3.5 text-xs space-y-1">
+                  <p className="font-semibold text-black">Reviewer Attribution</p>
+                  <p className="text-[#374151]">
+                    {drawerItem.reviewer_name_snapshot ||
+                      "Reviewed by an administrator (legacy record)"}
+                  </p>
+                  {drawerItem.reviewer_role_snapshot && (
+                    <p className="text-[#6B7280]">Role: {drawerItem.reviewer_role_snapshot}</p>
+                  )}
+                </div>
+              )}
+
+              <div className="rounded-xl border border-[#E5E7EB] p-3.5 text-xs text-[#4B5563]">
+                Signed private identity files and override controls open exclusively inside the
+                dedicated KYC inspection workspace via &ldquo;Open Full Review&rdquo;.
+              </div>
+            </div>
+          );
+        })()}
+      </Sheet>
     </div>
   );
 }

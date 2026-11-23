@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getPublishedBlogPosts } from "@/lib/public-data";
+import { getPublishedBanner } from "@/lib/banner-queries";
+import { BannerActionLink, BannerPicture } from "@/components/public/BannerPicture";
 import { BlogCatalog } from "@/components/public/BlogCatalog";
 import { ScrollReveal } from "@/components/motion";
 
@@ -15,9 +16,10 @@ interface BlogPageProps {
 }
 
 export default async function BlogPage({ searchParams }: BlogPageProps) {
-  const [{ category }, posts] = await Promise.all([
+  const [{ category }, posts, trainingBanner] = await Promise.all([
     searchParams,
     getPublishedBlogPosts(),
+    getPublishedBanner("blog.training_cta"),
   ]);
 
   return (
@@ -49,10 +51,8 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
       <section className="max-w-[1400px] mx-auto px-3 sm:px-4 lg:px-6">
         <div className="rounded-[24px] sm:rounded-[32px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[380px] sm:min-h-[426px]">
           <div className="lg:col-span-5 relative min-h-[220px] sm:min-h-[280px] lg:min-h-[426px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="https://framerusercontent.com/images/3nbXbY6KeeNsRkGhg0TmSY1jlU.png?width=3906&height=1656"
-              alt="Pet-Feb hands-on solar training lab"
+            <BannerPicture
+              banner={trainingBanner}
               className="absolute inset-0 w-full h-full object-cover"
             />
             <div className="absolute bottom-4 left-4 bg-black/75 backdrop-blur-sm text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-2">
@@ -77,12 +77,12 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
             </div>
 
             <div className="pt-1 sm:pt-2">
-              <Link
-                href="/training"
+              <BannerActionLink
+                href={trainingBanner.ctaUrl || "/training"}
                 className="w-full sm:w-auto inline-flex items-center justify-center px-6 sm:px-8 py-3.5 sm:py-4 rounded-[12px] text-sm sm:text-lg font-bold font-heading bg-black text-white hover:bg-gray-900 transition shadow-sm min-h-[44px]"
               >
-                Join Training
-              </Link>
+                {trainingBanner.ctaLabel || "Join Training"}
+              </BannerActionLink>
             </div>
           </div>
         </div>

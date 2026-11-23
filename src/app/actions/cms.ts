@@ -1,13 +1,9 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireSectionAction } from "@/lib/require-section";
+import { requirePermissionAction } from "@/lib/require-section";
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity-log";
-
-async function guardCms() {
-  return requireSectionAction("cms");
-}
 
 export type ActionResult = { success?: boolean; error?: string };
 
@@ -25,7 +21,7 @@ function revalidateCmsPages() {
 export async function updateSiteContent(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   let user;
   try {
-    user = await guardCms();
+    user = await requirePermissionAction("cms.edit");
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Access denied" };
   }
@@ -63,7 +59,7 @@ export async function updateSiteContent(_prev: ActionResult, formData: FormData)
 export async function createSiteContent(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   let user;
   try {
-    user = await guardCms();
+    user = await requirePermissionAction("cms.edit");
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Access denied" };
   }
@@ -72,9 +68,8 @@ export async function createSiteContent(_prev: ActionResult, formData: FormData)
   const value = formData.get("value") as string;
 
   if (!key?.trim()) return { error: "Key is required" };
-  let parsedVal;
   try {
-    parsedVal = JSON.parse(value);
+    JSON.parse(value);
   } catch {
     return { error: "Value must be valid JSON" };
   }
@@ -99,7 +94,12 @@ export async function createSiteContent(_prev: ActionResult, formData: FormData)
 }
 
 export async function deleteSiteContent(key: string): Promise<ActionResult> {
-  const user = await guardCms();
+  let user;
+  try {
+    user = await requirePermissionAction("cms.publish");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const supabase = await createClient();
   const { error } = await supabase.from("site_content").delete().eq("key", key);
   if (error) return { error: error.message };

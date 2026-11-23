@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/session";
-import { hasAnyBuySmallPermission, type AdminSection } from "@/lib/rbac";
+import { hasAnyBuySmallPermission, hasAnyPermission, type AdminSection } from "@/lib/rbac";
+import { canAccessAnyBannerPlacement } from "@/services/banners/placements";
 import { logoutAction } from "@/app/actions/auth";
 import {
   LayoutDashboard,
@@ -21,6 +22,11 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
+  Image as ImageIcon,
+  Users,
+  UserCog,
+  Inbox,
+  Shield,
 } from "lucide-react";
 
 type NavItem = {
@@ -44,9 +50,17 @@ interface AdminSidebarProps {
   onToggleDesktopCollapse: () => void;
 }
 
-function getRoleSubtitle(sections: AdminSection[]): string {
-  if (sections.length === 6) return "Super Admin";
-  if (sections.length === 0) return "Unassigned Staff";
+function getRoleSubtitle(user: SessionUser): string {
+  if (user.isSuperAdmin) return "Super Admin";
+  if (user.roleNames && user.roleNames.length > 0) {
+    return user.roleNames.slice(0, 2).join(" · ");
+  }
+  const sections = user.sections;
+  if (sections.length === 6) return "All Sections Staff";
+  if (sections.length === 0) {
+    if (user.permissions.length > 0) return user.department || "Authorised Staff";
+    return "Unassigned Staff";
+  }
   if (sections.length === 1) {
     switch (sections[0]) {
       case "products":
@@ -90,11 +104,22 @@ export function AdminSidebar({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen, onCloseMobile]);
 
-  const hasSection = (s: AdminSection) => user.sections.includes(s);
-  const hasAnySection = user.sections.length > 0;
+  const hasSection = (s: AdminSection) => {
+    if (user.isSuperAdmin || user.sections.includes(s)) return true;
+    const map: Record<AdminSection, string[]> = {
+      products: ["products.view", "products.create", "products.edit", "products.publish", "inventory.view", "inventory.update"],
+      blog: ["blog.view", "blog.create", "blog.edit", "blog.publish"],
+      testimonials: ["testimonials.view", "testimonials.create", "testimonials.edit", "testimonials.publish"],
+      cms: ["cms.view", "cms.edit", "cms.publish"],
+      verifications: ["verifications.view", "verifications.review", "verifications.approve", "verifications.reject"],
+      other_updates: ["projects.view", "projects.create", "projects.edit", "projects.publish", "training.view", "training.manage"],
+    };
+    return hasAnyPermission(user.permissions, map[s], user.isSuperAdmin);
+  };
+  const hasAnySection = user.sections.length > 0 || user.permissions.length > 0 || user.isSuperAdmin;
 
   const displayName = user.fullName ?? user.email.split("@")[0];
-  const roleSubtitle = getRoleSubtitle(user.sections);
+  const roleSubtitle = getRoleSubtitle(user);
   const initials = displayName
     .split(" ")
     .filter(Boolean)
@@ -104,7 +129,7 @@ export function AdminSidebar({
     .toUpperCase();
 
   const isRouteActive = (path: string) => {
-    if (path === "/admin") return pathname === "/admin";
+    if (path === "/admin" || path === "/admin/team") return pathname === path;
     return pathname === path || pathname.startsWith(`${path}/`);
   };
 
@@ -148,7 +173,8 @@ export function AdminSidebar({
         ]
       : [];
 
-    const canAccessBuySmall = hasAnyBuySmallPermission(user.permissions);
+    const canAccessBuySmall = hasAnyBuySmallPermission(user.permissions, user.isSuperAdmin);
+    const canManageBanners = canAccessAnyBannerPlacement(user);
 
     const customersItems: NavItem[] = [
       ...(hasSection("verifications")
@@ -187,6 +213,15 @@ export function AdminSidebar({
       ...(hasSection("cms")
         ? [{ href: "/admin/cms", label: "Website Content", icon: <Layers size={17} strokeWidth={1.85} /> }]
         : []),
+      ...(canManageBanners
+        ? [
+            {
+              href: "/admin/banners",
+              label: "Banners & Promotions",
+              icon: <ImageIcon size={17} strokeWidth={1.85} />,
+            },
+          ]
+        : []),
       ...(hasSection("other_updates")
         ? [
             {
@@ -198,16 +233,86 @@ export function AdminSidebar({
         : []),
     ];
 
-    const managementItems: NavItem[] = hasAnySection
-      ? [{ href: "/admin/activity", label: "Audit Logs", icon: <Activity size={17} strokeWidth={1.85} /> }]
-      : [];
+    const canTeamOverview = hasAnyPermission(
+      user.permissions,
+      ["team.view", "team.invite", "team.manage", "team.requests.review", "team.roles.view", "team.roles.manage"],
+      user.isSuperAdmin
+    );
+    const canViewStaff = hasAnyPermission(
+      user.permissions,
+      ["team.view", "team.invite", "team.manage"],
+      user.isSuperAdmin
+    );
+    const canViewRequests = user.isSuperAdmin;
+    const canViewRoles = hasAnyPermission(
+      user.permissions,
+      ["team.roles.view", "team.roles.manage", "team.view", "team.manage"],
+      user.isSuperAdmin
+    );
+    const canViewActivity =
+      hasAnySection ||
+      hasAnyPermission(user.permissions, ["activity_logs.view", "activity_logs.view_all"], user.isSuperAdmin);
+
+    const teamAndPermissionsItems: NavItem[] = [
+      ...(canTeamOverview
+        ? [
+            {
+              href: "/admin/team",
+              label: "Team Overview",
+              icon: <Users size={17} strokeWidth={1.85} />,
+            },
+          ]
+        : []),
+      ...(canViewStaff
+        ? [
+            {
+              href: "/admin/team/staff",
+              label: "All Staff",
+              icon: <UserCog size={17} strokeWidth={1.85} />,
+            },
+          ]
+        : []),
+      ...(canViewRequests
+        ? [
+            {
+              href: "/admin/team/requests",
+              label: "Access Requests",
+              icon: <Inbox size={17} strokeWidth={1.85} />,
+            },
+          ]
+        : []),
+      ...(canViewRoles
+        ? [
+            {
+              href: "/admin/team/roles",
+              label: "Roles & Permissions",
+              icon: <Shield size={17} strokeWidth={1.85} />,
+            },
+          ]
+        : []),
+      ...(canViewActivity
+        ? [
+            {
+              href: "/admin/activity",
+              label: "Staff Activity",
+              icon: <Activity size={17} strokeWidth={1.85} />,
+            },
+          ]
+        : []),
+    ];
 
     return [
       { title: "Overview", items: overviewItems },
       { title: "Commerce", items: commerceItems },
       { title: "Customers & Operations", items: customersItems },
       { title: "Content", items: contentItems },
-      { title: "Management", items: managementItems },
+      {
+        title:
+          canTeamOverview || canViewStaff || canViewRequests || canViewRoles
+            ? "Team & Permissions"
+            : "Management",
+        items: teamAndPermissionsItems,
+      },
     ].filter((g) => g.items.length > 0);
   };
 

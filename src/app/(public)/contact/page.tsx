@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getPublishedBanner } from "@/lib/banner-queries";
+import { BannerPicture } from "@/components/public/BannerPicture";
 import {
   MapPin,
   PhoneCall,
@@ -67,7 +69,8 @@ const BRANCHES: BranchLocation[] = [
   },
 ];
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const heroBanner = await getPublishedBanner("contact.hero");
   return (
     <div className="bg-white min-h-screen text-[#333333] pb-20 font-sans">
       {/* ── 1. Page Header & Hero Band matching Pet-Feb Standard Design ────────────────── */}
@@ -99,10 +102,8 @@ export default function ContactPage() {
         <ScrollScale from={0.95} rise={28}>
           <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[220px] sm:h-[480px] lg:h-[580px] w-full shadow-lg mb-8 sm:mb-16 bg-black">
             <ParallaxLayer travel={16} scaleFrom={1.04} className="absolute inset-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://framerusercontent.com/images/ouN3rsXAKyw7PjwEu9a9id2jDhk.png?width=1524&height=764"
-                alt="Pet-Feb Solar Head Office Facility"
+              <BannerPicture
+                banner={heroBanner}
                 className="w-full h-full object-cover"
               />
             </ParallaxLayer>

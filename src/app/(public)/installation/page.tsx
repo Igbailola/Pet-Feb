@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getPublishedBanner } from "@/lib/banner-queries";
+import { BannerPicture } from "@/components/public/BannerPicture";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -152,7 +154,8 @@ const FAQS = [
   },
 ];
 
-export default function InstallationPage() {
+export default async function InstallationPage() {
+  const heroBanner = await getPublishedBanner("installation.hero");
   return (
     <div className="bg-[#FBF9F8] pb-20 overflow-x-clip font-sans">
       <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 pt-4 sm:pt-10 space-y-8 sm:space-y-16">
@@ -205,10 +208,8 @@ export default function InstallationPage() {
                 scaleFrom={1.05}
                 className="absolute -inset-x-0 -top-5 -bottom-5"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="https://framerusercontent.com/images/T17xko4xI33fpTlQYYKXJeZJwk.png?width=3906&height=1656"
-                  alt="Pet-Feb Certified Solar Installation Engineers"
+                <BannerPicture
+                  banner={heroBanner}
                   className="w-full h-full object-cover"
                 />
               </ParallaxLayer>

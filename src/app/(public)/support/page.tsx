@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getPublishedBanner } from "@/lib/banner-queries";
+import { BannerPicture } from "@/components/public/BannerPicture";
 import {
   HelpCircle,
   Cpu,
@@ -194,7 +196,8 @@ const SUGGESTED_FAQS: FaqItem[] = [
   },
 ];
 
-export default function SupportPage() {
+export default async function SupportPage() {
+  const heroBanner = await getPublishedBanner("support.hero");
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -244,10 +247,8 @@ export default function SupportPage() {
         <ScrollScale from={0.95} rise={28}>
           <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[220px] sm:h-[480px] lg:h-[580px] w-full shadow-lg mb-8 sm:mb-16 bg-black">
             <ParallaxLayer travel={16} scaleFrom={1.04} className="absolute inset-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://framerusercontent.com/images/CWkdJA2gAFDbAqRSfKsMSs3EJU.png?width=3906&height=1656"
-                alt="Pet-Feb Solar Customer Support & Operations Desk"
+              <BannerPicture
+                banner={heroBanner}
                 className="w-full h-full object-cover"
               />
             </ParallaxLayer>

@@ -2,13 +2,12 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireSectionAction } from "@/lib/require-section";
+import {
+  requireAnyPermissionAction,
+  requirePermissionAction,
+} from "@/lib/require-section";
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity-log";
-
-async function guardOtherUpdates() {
-  return requireSectionAction("other_updates");
-}
 
 export type OtherUpdateActionResult = {
   success?: boolean;
@@ -20,9 +19,14 @@ export type OtherUpdateActionResult = {
  * Publish / update a showcase project on the website
  */
 export async function publishProjectAction(formData: FormData): Promise<OtherUpdateActionResult> {
+  const status = (formData.get("status") as string) || "published";
   let user;
   try {
-    user = await guardOtherUpdates();
+    user = await requireAnyPermissionAction(
+      status === "published"
+        ? ["projects.publish"]
+        : ["projects.create", "projects.edit", "projects.publish"]
+    );
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Access denied" };
   }
@@ -34,7 +38,6 @@ export async function publishProjectAction(formData: FormData): Promise<OtherUpd
   const summary = (formData.get("summary") as string)?.trim();
   const impact = (formData.get("impact") as string)?.trim();
   let imageUrl = (formData.get("imageUrl") as string)?.trim() || "";
-  const status = (formData.get("status") as string) || "published";
 
   if (!title || !capacity || !location) {
     return { error: "Please provide the project title, capacity, and location." };
@@ -118,7 +121,7 @@ export async function publishProjectAction(formData: FormData): Promise<OtherUpd
 export async function publishTrainingAction(formData: FormData): Promise<OtherUpdateActionResult> {
   let user;
   try {
-    user = await guardOtherUpdates();
+    user = await requirePermissionAction("training.manage");
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Access denied" };
   }

@@ -1,10 +1,10 @@
-import { requireSection } from "@/lib/require-section";
+import { requirePermission } from "@/lib/require-section";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { ProductForm } from "@/components/admin/product-form";
 
 export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireSection("products");
+  await requirePermission("products.edit");
   const { id } = await params;
   const supabase = await createClient();
 

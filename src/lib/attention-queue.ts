@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { SessionUser } from "@/lib/session";
+import { hasAnyPermission } from "@/lib/rbac";
 
 export type AttentionTask = {
   id: string;
@@ -20,13 +21,17 @@ export type AttentionTask = {
 };
 
 export async function getAttentionQueue(user: SessionUser): Promise<AttentionTask[]> {
-  if (user.sections.length === 0) return [];
+  if (!user.isSuperAdmin && user.sections.length === 0 && user.permissions.length === 0) return [];
 
   const supabase = await createClient();
   const tasks: AttentionTask[] = [];
 
   // 1. Pending Verifications
-  if (user.sections.includes("verifications")) {
+  if (
+    user.isSuperAdmin ||
+    user.sections.includes("verifications") ||
+    hasAnyPermission(user.permissions, ["verifications.view", "verifications.review"], user.isSuperAdmin)
+  ) {
     try {
       const { data: verifs } = await supabase
         .from("verification_submissions")
@@ -56,7 +61,11 @@ export async function getAttentionQueue(user: SessionUser): Promise<AttentionTas
   }
 
   // 2. Products Attention
-  if (user.sections.includes("products")) {
+  if (
+    user.isSuperAdmin ||
+    user.sections.includes("products") ||
+    hasAnyPermission(user.permissions, ["products.view", "inventory.view"], user.isSuperAdmin)
+  ) {
     try {
       const { data: prods } = await supabase
         .from("products")
@@ -118,7 +127,11 @@ export async function getAttentionQueue(user: SessionUser): Promise<AttentionTas
   }
 
   // 3. Blog Attention
-  if (user.sections.includes("blog")) {
+  if (
+    user.isSuperAdmin ||
+    user.sections.includes("blog") ||
+    hasAnyPermission(user.permissions, ["blog.view"], user.isSuperAdmin)
+  ) {
     try {
       const { data: posts } = await supabase
         .from("blog_posts")
@@ -157,7 +170,11 @@ export async function getAttentionQueue(user: SessionUser): Promise<AttentionTas
   }
 
   // 4. Testimonials Attention
-  if (user.sections.includes("testimonials")) {
+  if (
+    user.isSuperAdmin ||
+    user.sections.includes("testimonials") ||
+    hasAnyPermission(user.permissions, ["testimonials.view"], user.isSuperAdmin)
+  ) {
     try {
       const { data: tests } = await supabase
         .from("testimonials")

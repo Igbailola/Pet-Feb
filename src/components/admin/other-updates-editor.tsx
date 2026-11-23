@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { publishProjectAction, publishTrainingAction } from "@/app/actions/other-updates";
+import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "./toast";
 import { StatusBadge } from "./ui";
 import { Select } from "@/components/ui/select";
@@ -25,6 +26,7 @@ interface OtherUpdatesEditorProps {
 export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<"projects" | "training">("projects");
+  const [previewItem, setPreviewItem] = useState<PublishedItem | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // Project state
@@ -384,7 +386,11 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
                 {projectItems.map((item) => {
                   const val = item.value as Record<string, string>;
                   return (
-                    <li key={item.key} className="p-4 flex items-start gap-3">
+                    <li
+                      key={item.key}
+                      onClick={() => setPreviewItem(item)}
+                      className="p-4 flex items-start gap-3 hover:bg-[#F9FAFB] transition cursor-pointer"
+                    >
                       {val.imageUrl && (
                         <div className="w-11 h-11 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] overflow-hidden shrink-0">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -603,7 +609,11 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
                 {trainingItems.map((item) => {
                   const val = item.value as Record<string, string>;
                   return (
-                    <li key={item.key} className="p-4 flex items-start gap-3">
+                    <li
+                      key={item.key}
+                      onClick={() => setPreviewItem(item)}
+                      className="p-4 flex items-start gap-3 hover:bg-[#F9FAFB] transition cursor-pointer"
+                    >
                       {val.imageUrl && (
                         <div className="w-11 h-11 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] overflow-hidden shrink-0">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -629,6 +639,73 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
           </div>
         </div>
       )}
+
+      {/* Quick-View Modal for Projects & Training Items */}
+      <Dialog
+        open={Boolean(previewItem)}
+        onClose={() => setPreviewItem(null)}
+        title={
+          previewItem?.key.startsWith("training.")
+            ? String((previewItem.value as Record<string, string>).cohortName || "Training Program")
+            : String((previewItem?.value as Record<string, string>)?.title || "Showcase Project")
+        }
+        subtitle={previewItem?.key}
+        size="lg"
+      >
+        {previewItem && (() => {
+          const val = previewItem.value as Record<string, string>;
+          const isTraining = previewItem.key.startsWith("training.");
+          return (
+            <div className="space-y-4">
+              {val.imageUrl && (
+                <div className="aspect-video rounded-xl border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={val.imageUrl}
+                    alt={val.title || val.cohortName || "Preview"}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#E5E7EB] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] bg-[#F9FAFB]">
+                <div className="p-3">
+                  <p className="text-[11px] text-[#6B7280]">
+                    {isTraining ? "Duration" : "Category"}
+                  </p>
+                  <p className="text-xs font-semibold text-black mt-0.5">
+                    {isTraining ? val.duration : val.category}
+                  </p>
+                </div>
+                <div className="p-3">
+                  <p className="text-[11px] text-[#6B7280]">
+                    {isTraining ? "Fee" : "Capacity"}
+                  </p>
+                  <p className="text-xs font-semibold text-black mt-0.5">
+                    {isTraining ? val.fee : val.capacity}
+                  </p>
+                </div>
+                <div className="p-3">
+                  <p className="text-[11px] text-[#6B7280]">Location</p>
+                  <p className="text-xs font-semibold text-black mt-0.5">{val.location || "—"}</p>
+                </div>
+              </div>
+
+              {(val.summary || val.curriculum) && (
+                <div className="rounded-xl border border-[#E5E7EB] p-3.5 text-xs text-[#374151] leading-relaxed">
+                  {val.summary || val.curriculum}
+                </div>
+              )}
+
+              {val.impact && (
+                <div className="rounded-xl border border-[#D4E8BE] bg-[#F1F7EA] p-3.5 text-xs text-[#23410C]">
+                  <strong>Measured Impact:</strong> {val.impact}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </Dialog>
     </div>
   );
 }

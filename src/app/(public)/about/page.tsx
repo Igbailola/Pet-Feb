@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { getPublishedBanner } from "@/lib/banner-queries";
+import { BannerPicture } from "@/components/public/BannerPicture";
 import { Check } from "lucide-react";
 import {
   MilestoneCardDeck,
@@ -117,7 +119,8 @@ const TEAM_MEMBERS: TeamMember[] = [
   },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const heroBanner = await getPublishedBanner("about.hero");
   return (
     <main className="bg-white min-h-screen text-[#333333] pb-16">
       {/* ── 1. Hero Section ("● ABOUT PET-FEB") ── */}
@@ -143,13 +146,9 @@ export default function AboutPage() {
         {/* Hero installation banner */}
         <ScrollScale from={0.94} rise={36}>
           <div className="relative w-full h-[220px] sm:h-[460px] lg:h-[580px] rounded-[20px] sm:rounded-[31px] overflow-hidden shadow-sm">
-            <Image
-              src="/bannerimages/about-page-banner.jpg"
-              alt="Pet-Feb solar installations nationwide"
-              fill
-              priority
-              className="object-cover"
-              sizes="(max-width: 1440px) 100vw, 1440px"
+            <BannerPicture
+              banner={heroBanner}
+              className="w-full h-full object-cover"
             />
           </div>
         </ScrollScale>

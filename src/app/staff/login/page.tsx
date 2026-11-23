@@ -10,6 +10,21 @@ function LoginFormInner() {
   const searchParams = useSearchParams();
   const next = searchParams.get("next") ?? "/admin";
   const isLoggedOut = searchParams.get("logged_out") === "true";
+  const activated = searchParams.get("activated") === "1";
+  const reason = searchParams.get("reason");
+
+  const reasonBanner =
+    reason === "suspended"
+      ? "Your staff account has been suspended. Contact a Super Admin."
+      : reason === "inactive"
+      ? "Your staff account is inactive or awaiting activation."
+      : reason === "access_revoked"
+      ? "Staff dashboard access is not enabled for this account."
+      : reason === "session_expired"
+      ? "Your session was invalidated following a role, permission, or security update. Sign in again."
+      : reason === "session_config_error"
+      ? "Staff session verification could not be completed due to server session configuration. Contact your system administrator."
+      : null;
 
   const [emailInput, setEmailInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
@@ -60,6 +75,24 @@ function LoginFormInner() {
               <p className="text-xs text-gray-600">
                 You have been securely signed out of the Petfeb staff management portal.
               </p>
+            </div>
+          )}
+
+          {activated && (
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl p-4 text-left space-y-1">
+              <div className="flex items-center gap-2 font-semibold text-sm">
+                <CheckCircle2 className="w-4 h-4 text-[#3F6B1A] shrink-0" />
+                <span>Account Activated</span>
+              </div>
+              <p className="text-xs text-gray-700">
+                Sign in below using the staff password you just created.
+              </p>
+            </div>
+          )}
+
+          {reasonBanner && (
+            <div className="bg-[#FCE8E6] border border-rose-200 text-[#B3261E] rounded-xl px-4 py-3 text-xs sm:text-sm">
+              {reasonBanner}
             </div>
           )}
 
@@ -145,9 +178,17 @@ function LoginFormInner() {
             </button>
           </form>
 
-          <p className="text-[11px] text-center text-[#767676]">
-            Staff accounts and section permissions are provisioned by a system administrator.
-          </p>
+          <div className="pt-2 border-t border-[#F3F4F6] text-center space-y-2">
+            <p className="text-[11px] text-[#767676]">
+              Staff accounts and permissions require Super Admin approval.
+            </p>
+            <Link
+              href="/staff/access-request"
+              className="inline-flex items-center justify-center text-xs font-semibold text-[#47701E] hover:underline"
+            >
+              Need portal access? Request Staff Access
+            </Link>
+          </div>
         </div>
 
         <div className="text-center mt-6 space-y-2">

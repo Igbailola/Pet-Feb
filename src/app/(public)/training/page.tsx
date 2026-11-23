@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getPublishedBanner } from "@/lib/banner-queries";
+import { BannerActionLink, BannerPicture } from "@/components/public/BannerPicture";
 import {
   GraduationCap,
   Wrench,
@@ -194,7 +196,8 @@ const FAQS = [
   },
 ];
 
-export default function TrainingPage() {
+export default async function TrainingPage() {
+  const heroBanner = await getPublishedBanner("training.hero");
   return (
     <div className="bg-white min-h-screen text-[#333333] pb-20 font-sans">
       {/* ── 1. Page Header & Hero Band matching Pet-Feb Standard Design ────────────────── */}
@@ -226,10 +229,8 @@ export default function TrainingPage() {
         <ScrollScale from={0.95} rise={28}>
           <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[220px] sm:h-[500px] lg:h-[640px] w-full shadow-lg mb-8 sm:mb-16 bg-black">
             <ParallaxLayer travel={16} scaleFrom={1.04} className="absolute inset-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://framerusercontent.com/images/3nbXbY6KeeNsRkGhg0TmSY1jlU.png?width=3906&height=1656"
-                alt="Pet-Feb Practical Solar Training Workshop"
+              <BannerPicture
+                banner={heroBanner}
                 className="w-full h-full object-cover"
               />
             </ParallaxLayer>
@@ -253,13 +254,13 @@ export default function TrainingPage() {
             {/* Bottom Floating Content Container */}
             <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-10 lg:p-14 flex flex-col gap-3 sm:gap-6 max-w-[1280px] z-10">
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-4">
-                <Link
-                  href="/contact?service=training"
+                <BannerActionLink
+                  href={heroBanner.ctaUrl || "/contact?service=training"}
                   className="bg-[#47701E] text-white font-heading font-bold text-[14px] sm:text-[18px] px-5 sm:px-7 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-md inline-flex items-center justify-center gap-2"
                 >
-                  <span>Enquire for Next Cohort</span>
+                  <span>{heroBanner.ctaLabel || "Enquire for Next Cohort"}</span>
                   <ArrowRight className="w-4 h-4" />
-                </Link>
+                </BannerActionLink>
 
                 <a
                   href="#programs"

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useTransition, useMemo, useSyncExternalSto
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/session";
-import { SECTION_LABELS } from "@/lib/rbac";
+import { hasAnyPermission, SECTION_LABELS } from "@/lib/rbac";
 import { searchAdmin, type SearchResultItem } from "@/app/actions/search";
 import { logoutAction, changePasswordAction } from "@/app/actions/auth";
 import { useToast } from "./toast";
@@ -213,6 +213,12 @@ function getRouteMeta(pathname: string): RouteMeta {
       breadcrumbs: [{ label: "Content" }, { label: "Testimonials" }],
     };
   }
+  if (pathname.startsWith("/admin/banners")) {
+    return {
+      title: "Banners & Promotions",
+      breadcrumbs: [{ label: "Content" }, { label: "Banners & Promotions" }],
+    };
+  }
   if (pathname.startsWith("/admin/cms")) {
     return {
       title: "Website Content",
@@ -225,10 +231,53 @@ function getRouteMeta(pathname: string): RouteMeta {
       breadcrumbs: [{ label: "Content" }, { label: "Projects & Training" }],
     };
   }
+  if (pathname.startsWith("/admin/team")) {
+    if (pathname === "/admin/team/requests") {
+      return {
+        title: "Access Requests",
+        breadcrumbs: [
+          { label: "Team & Permissions", href: "/admin/team" },
+          { label: "Access Requests" },
+        ],
+      };
+    }
+    if (pathname === "/admin/team/roles") {
+      return {
+        title: "Roles & Permissions",
+        breadcrumbs: [
+          { label: "Team & Permissions", href: "/admin/team" },
+          { label: "Roles & Permissions" },
+        ],
+      };
+    }
+    if (pathname === "/admin/team/staff") {
+      return {
+        title: "All Staff",
+        breadcrumbs: [
+          { label: "Team & Permissions", href: "/admin/team" },
+          { label: "All Staff" },
+        ],
+      };
+    }
+    if (pathname.startsWith("/admin/team/staff/")) {
+      return {
+        title: "Staff Profile",
+        breadcrumbs: [
+          { label: "Team & Permissions", href: "/admin/team" },
+          { label: "All Staff", href: "/admin/team/staff" },
+          { label: "Staff Profile" },
+        ],
+      };
+    }
+    return {
+      title: "Team Overview",
+      breadcrumbs: [{ label: "Team & Permissions" }, { label: "Team Overview" }],
+    };
+  }
   if (pathname.startsWith("/admin/activity")) {
     return {
-      title: "Audit Logs",
-      breadcrumbs: [{ label: "Management" }, { label: "Audit Logs" }],
+      title: "Staff Activity & Audit Logs",
+      breadcrumbs: [{ label: "Team & Permissions", href: "/admin/team" }, { label: "Staff Activity" }],
     };
   }
   return {
@@ -288,10 +337,16 @@ export function AdminHeader({
   }, []);
 
   const routeMeta = getRouteMeta(pathname);
-  const hasNotificationsSource = user.sections.length > 0;
-  const hasSearchAccess = user.sections.some((s) =>
-    ["products", "blog", "testimonials"].includes(s)
-  );
+  const hasNotificationsSource =
+    user.isSuperAdmin || user.sections.length > 0 || user.permissions.length > 0;
+  const hasSearchAccess =
+    user.isSuperAdmin ||
+    user.sections.some((s) => ["products", "blog", "testimonials"].includes(s)) ||
+    hasAnyPermission(
+      user.permissions,
+      ["products.view", "blog.view", "testimonials.view"],
+      user.isSuperAdmin
+    );
 
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-[#E5E7EB]">
@@ -609,9 +664,14 @@ function HeaderSearch({
     testimonial: <MessageSquareQuote size={14} className="text-[#92400E]" />,
   };
 
-  const hasAccessToAny = user.sections.some((s) =>
-    ["products", "blog", "testimonials"].includes(s)
-  );
+  const hasAccessToAny =
+    user.isSuperAdmin ||
+    user.sections.some((s) => ["products", "blog", "testimonials"].includes(s)) ||
+    hasAnyPermission(
+      user.permissions,
+      ["products.view", "blog.view", "testimonials.view"],
+      user.isSuperAdmin
+    );
 
   if (!hasAccessToAny) {
     return null;
@@ -776,14 +836,25 @@ function AccountMenu({ user }: { user: SessionUser }) {
             </div>
 
             <div className="pb-3 mb-2 border-b border-[#F3F4F6]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B7280] mb-2">
-                Sections held ({user.sections.length})
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#6B7280] mb-1.5">
+                {user.isSuperAdmin
+                  ? "Super Admin · Full Governance"
+                  : user.roleNames && user.roleNames.length > 0
+                  ? `Assigned Roles (${user.roleNames.length})`
+                  : `Sections held (${user.sections.length})`}
               </p>
-              {user.sections.length === 0 ? (
-                <span className="text-xs font-semibold text-[#B3261E] bg-[#FCE8E6] px-2 py-0.5 rounded-md inline-block">
-                  No access assigned
-                </span>
-              ) : (
+              {user.roleNames && user.roleNames.length > 0 ? (
+                <div className="flex flex-wrap gap-1">
+                  {user.roleNames.map((r) => (
+                    <span
+                      key={r}
+                      className="inline-flex items-center text-[10px] font-semibold bg-[#E8F3DA] text-[#1F3A0B] px-2 py-0.5 rounded-md"
+                    >
+                      {r}
+                    </span>
+                  ))}
+                </div>
+              ) : user.sections.length > 0 ? (
                 <div className="flex flex-wrap gap-1">
                   {user.sections.map((s) => (
                     <span
@@ -794,6 +865,14 @@ function AccountMenu({ user }: { user: SessionUser }) {
                     </span>
                   ))}
                 </div>
+              ) : user.permissions.length > 0 ? (
+                <span className="text-xs font-semibold text-[#1F3A0B] bg-[#E8F3DA] px-2 py-0.5 rounded-md inline-block">
+                  {user.permissions.length} granular permissions
+                </span>
+              ) : (
+                <span className="text-xs font-semibold text-[#B3261E] bg-[#FCE8E6] px-2 py-0.5 rounded-md inline-block">
+                  No access assigned
+                </span>
               )}
             </div>
 

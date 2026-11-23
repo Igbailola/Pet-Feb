@@ -11,9 +11,13 @@ import { PGlite } from "@electric-sql/pglite";
 import { DEMO_USERS } from "./demo-users";
 import { runKycDocumentAnalysis } from "../src/services/kyc/pipeline";
 import {
+  formatDocumentTypeLabel,
   isAuthenticityFailed,
+  isLegacyKycSubmission,
   requiresManualOverrideForApproval,
   requiresManualReviewForPendingAuthenticity,
+  resolveKycLifecyclePresentation,
+  resolveSelectedDocumentLabel,
 } from "../src/services/kyc/types";
 import type { KycOcrProvider } from "../src/services/kyc/ocr";
 import type { KycAuthenticityProvider } from "../src/services/kyc/authenticity";
@@ -724,7 +728,224 @@ async function main() {
         document_type_status: "mismatch",
         document_quality_status: "passed",
         authenticity_status: "pending_authenticity_check",
+      }) === true &&
+      requiresManualOverrideForApproval({
+        document_type_status: "not_checked",
+        document_quality_status: "not_checked",
+      }) === true &&
+      requiresManualOverrideForApproval({
+        hasExtendedSchema: false,
+        document_type_status: "matched",
+        document_quality_status: "passed",
       }) === true
+  );
+
+  // Scenario 17: Legacy approval reconciliation & 8-state presentation helper
+  const legacyPreMigration = resolveKycLifecyclePresentation({
+    decision: "approved",
+    hasExtendedSchema: false,
+    id_type: "NIN",
+    selected_document_type: null,
+  });
+  const legacyPostMigration = resolveKycLifecyclePresentation({
+    decision: "approved",
+    hasExtendedSchema: true,
+    id_type: "International Passport",
+    selected_document_type: "international_passport",
+    detected_document_type: null,
+    document_type_status: "not_checked",
+    document_quality_status: "not_checked",
+    authenticity_status: "pending_authenticity_check",
+    authenticity_provider: "none",
+  });
+  const awaitingState = resolveKycLifecyclePresentation({
+    decision: "pending",
+    hasExtendedSchema: true,
+    id_type: "NIN",
+    selected_document_type: "nin_slip",
+    document_type_status: "not_checked",
+    document_quality_status: "not_checked",
+  });
+  const manualReviewState = resolveKycLifecyclePresentation({
+    decision: "pending",
+    hasExtendedSchema: true,
+    selected_document_type: "nin_card",
+    document_type_status: "manual_review",
+    document_quality_status: "passed",
+    authenticity_status: "pending_authenticity_check",
+  });
+  const mismatchState = resolveKycLifecyclePresentation({
+    decision: "pending",
+    hasExtendedSchema: true,
+    selected_document_type: "international_passport",
+    detected_document_type: "nin_slip",
+    document_type_status: "mismatch",
+    document_quality_status: "passed",
+  });
+  const qualityState = resolveKycLifecyclePresentation({
+    decision: "pending",
+    hasExtendedSchema: true,
+    selected_document_type: "nin_slip",
+    detected_document_type: "nin_slip",
+    document_type_status: "matched",
+    document_quality_status: "blurry",
+  });
+  const pendingAuthState = resolveKycLifecyclePresentation({
+    decision: "pending",
+    hasExtendedSchema: true,
+    selected_document_type: "nin_slip",
+    detected_document_type: "nin_slip",
+    document_type_status: "matched",
+    document_quality_status: "passed",
+    authenticity_status: "pending_authenticity_check",
+    authenticity_provider: "none",
+  });
+  const failedAuthState = resolveKycLifecyclePresentation({
+    decision: "pending",
+    hasExtendedSchema: true,
+    selected_document_type: "nin_slip",
+    detected_document_type: "nin_slip",
+    document_type_status: "matched",
+    document_quality_status: "passed",
+    authenticity_status: "authenticity_failed",
+    authenticity_provider: "sandbox_registry",
+  });
+  const approvedNewState = resolveKycLifecyclePresentation({
+    decision: "approved",
+    hasExtendedSchema: true,
+    selected_document_type: "international_passport",
+    detected_document_type: "international_passport",
+    document_type_status: "matched",
+    document_quality_status: "passed",
+    authenticity_status: "pending_authenticity_check",
+  });
+  const rejectedState = resolveKycLifecyclePresentation({
+    decision: "rejected",
+    hasExtendedSchema: true,
+    selected_document_type: "nin_slip",
+    document_type_status: "mismatch",
+    document_quality_status: "passed",
+  });
+
+  assert(
+    "Scenario 17: Legacy approved fallback labels, unconfigured authenticity distinction, and all 8 lifecycle states render accurately",
+    resolveSelectedDocumentLabel({ id_type: "Drivers License", selected_document_type: null }) ===
+      "Driver's Licence" &&
+      resolveSelectedDocumentLabel({
+        id_type: "NIN",
+        selected_document_type: "international_passport",
+      }) === formatDocumentTypeLabel("international_passport") &&
+      isLegacyKycSubmission({
+        decision: "approved",
+        hasExtendedSchema: false,
+      }) === true &&
+      isLegacyKycSubmission({
+        decision: "pending",
+        hasExtendedSchema: false,
+      }) === false &&
+      legacyPreMigration.state === "legacy_approved" &&
+      legacyPreMigration.overallLabel === "Legacy Approved" &&
+      legacyPreMigration.selectedMethodLabel === "NIN" &&
+      legacyPreMigration.authStageLabel === "Not Run (Previous Workflow)" &&
+      legacyPreMigration.authStageTone === "legacy" &&
+      legacyPostMigration.state === "legacy_approved" &&
+      legacyPostMigration.overallLabel === "Legacy Approved" &&
+      legacyPostMigration.selectedMethodLabel === "International Passport" &&
+      legacyPostMigration.authStageTone !== "danger" &&
+      awaitingState.state === "awaiting_detection" &&
+      awaitingState.overallLabel === "Awaiting Document Detection" &&
+      awaitingState.hasIncompleteChecks === true &&
+      manualReviewState.state === "manual_review_required" &&
+      mismatchState.state === "document_mismatch" &&
+      qualityState.state === "document_quality_concerns" &&
+      pendingAuthState.state === "pending_authenticity" &&
+      pendingAuthState.overallLabel === "Pending Authenticity Verification" &&
+      pendingAuthState.authStageTone !== "danger" &&
+      failedAuthState.overallLabel === "Authenticity Failed" &&
+      failedAuthState.overallTone === "danger" &&
+      approvedNewState.state === "approved" &&
+      approvedNewState.isLegacy === false &&
+      rejectedState.state === "rejected"
+  );
+
+  // Scenario 18: View-only KYC PII restriction (M-1), orphan cleanup (M-2), and approved authenticity lock (M-3)
+  const kycDetailPageSrc = readFileSync(
+    join(process.cwd(), "src/app/(admin)/admin/verifications/[id]/page.tsx"),
+    "utf8"
+  );
+  const kycActionsSrc = readFileSync(
+    join(process.cwd(), "src/app/actions/verifications.ts"),
+    "utf8"
+  );
+  const kycDetailComponentSrc = readFileSync(
+    join(process.cwd(), "src/components/admin/verification-detail-review.tsx"),
+    "utf8"
+  );
+
+  // Also test PGlite storage.objects RLS blocks verifications.view-only from reading private kyc-documents
+  const dbPii = new PGlite();
+  await dbPii.exec(`
+    create schema auth;
+    create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}'::jsonb);
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    create role anon; create role authenticated; create role service_role bypassrls;
+    grant usage on schema auth to anon, authenticated, service_role;
+    grant execute on function auth.uid() to anon, authenticated, service_role;
+    create schema storage;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+    create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
+    alter table storage.objects enable row level security;
+    grant usage on schema storage to anon, authenticated;
+    grant select, insert, update, delete on storage.objects to anon, authenticated;
+    grant execute on function storage.foldername(text) to anon, authenticated;
+  `);
+  for (const m of [
+    "20261006000001_data_model_and_admin_sections.sql",
+    "20261006000002_media_storage.sql",
+    "20261006000003_activity_log_and_product_availability.sql",
+    "20261008000001_verification_submission_details.sql",
+    "20261113000001_product_compatibility_bundle.sql",
+    "20261118000001_customer_verification_and_kyc_storage.sql",
+    "20261121000001_least_privilege_grants_and_hardening.sql",
+    "20261122000001_buy_small_agreements_payments_and_rbac.sql",
+    "20261122000002_kyc_document_detection_and_authenticity.sql",
+    "20261123000001_banner_placements_and_versions.sql",
+    "20261124000001_staff_rbac_invitations_and_accountability.sql",
+  ]) {
+    await dbPii.exec(readFileSync(join(process.cwd(), "supabase/migrations", m), "utf8"));
+  }
+  const piiCustId = "00000000-0000-0000-0000-0000000000d1";
+  const viewOnlyOfficerId = "00000000-0000-0000-0000-0000000000d2";
+  await dbPii.query(`insert into auth.users(id, email) values('${piiCustId}', 'kyc.cust@test'), ('${viewOnlyOfficerId}', 'kyc.viewer@test')`);
+  await dbPii.query(`
+    insert into public.profiles(id, email, full_name, is_staff, account_status)
+    values('${piiCustId}', 'kyc.cust@test', 'KYC Cust', false, 'active'),
+          ('${viewOnlyOfficerId}', 'kyc.viewer@test', 'KYC Viewer', true, 'active')
+  `);
+  const [{ id: viewerRoleId }] = (
+    await dbPii.query<{ id: string }>(
+      `insert into public.staff_roles(slug, name, department, is_system, is_super_admin, is_active)
+       values('kyc_viewer_only', 'KYC Viewer Only', 'Compliance', false, false, true) returning id`
+    )
+  ).rows;
+  await dbPii.query(`insert into public.staff_role_permissions(role_id, permission) values('${viewerRoleId}', 'verifications.view')`);
+  await dbPii.query(`insert into public.staff_user_roles(user_id, role_id) values('${viewOnlyOfficerId}', '${viewerRoleId}')`);
+  await dbPii.query(`insert into storage.objects(bucket_id, name, owner) values('kyc-documents', '${piiCustId}/secret-nin.png', '${piiCustId}')`);
+
+  await dbPii.exec(`select set_config('request.jwt.claim.sub', '${viewOnlyOfficerId}', false); set role authenticated;`);
+  const kycObjCount = (await dbPii.query(`select name from storage.objects where bucket_id = 'kyc-documents'`)).rows.length;
+  await dbPii.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`);
+
+  assert(
+    "Scenario 18: View-only KYC cannot access private kyc-documents storage or signed URLs/raw NIN, approved records block authenticity overwrite, and failed submissions clean up uploads",
+    kycObjCount === 0 &&
+      kycDetailPageSrc.includes("canInspectSensitiveKyc") &&
+      kycDetailPageSrc.includes("(Restricted)") &&
+      kycDetailComponentSrc.includes("kyc-preview-restricted") &&
+      kycActionsSrc.includes("cleanupUploadedDoc") &&
+      kycActionsSrc.includes('if (sub.decision === "approved")') &&
+      kycActionsSrc.includes('.neq("decision", "approved")')
   );
 
   console.log(`\n${failures === 0 ? "ALL KYC DETECTION & SECURITY SCENARIOS PASSED" : `${failures} FAILURE(S)`}`);

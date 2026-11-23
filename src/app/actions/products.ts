@@ -1,15 +1,15 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireSectionAction } from "@/lib/require-section";
+import {
+  requireAnyPermissionAction,
+  requirePermissionAction,
+} from "@/lib/require-section";
+import { hasPermission } from "@/lib/rbac";
 import { revalidatePath } from "next/cache";
 import { productSchema, accessorySchema, productImageSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
 import { isShsCategory } from "@/lib/products-store";
-
-async function guardSection(section: "products" | "blog" | "testimonials" | "cms") {
-  return requireSectionAction(section);
-}
 
 export type ActionResult = { success?: boolean; error?: string; id?: string };
 
@@ -57,9 +57,17 @@ function revalidateProductPages(productId?: string, slug?: string) {
 export async function createProduct(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   let user;
   try {
-    user = await guardSection("products");
+    user = await requirePermissionAction("products.create");
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Access denied" };
+  }
+
+  const desiredStatus = (formData.get("status") as string) || "draft";
+  if (
+    desiredStatus === "published" &&
+    !hasPermission(user.permissions, "products.publish", user.isSuperAdmin)
+  ) {
+    return { error: "Forbidden: creating an immediately published product requires products.publish permission." };
   }
 
   const inStockVal = formData.get("in_stock");
@@ -123,7 +131,7 @@ export async function createProduct(_prev: ActionResult, formData: FormData): Pr
 export async function updateProduct(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   let user;
   try {
-    user = await guardSection("products");
+    user = await requirePermissionAction("products.edit");
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Access denied" };
   }
@@ -170,6 +178,23 @@ export async function updateProduct(_prev: ActionResult, formData: FormData): Pr
   const supabase = await createClient();
   const { data: existing } = await supabase.from("products").select("status, in_stock, name").eq("id", id).single();
 
+  if (
+    existing &&
+    existing.status !== parsed.data.status &&
+    !hasPermission(user.permissions, "products.publish", user.isSuperAdmin)
+  ) {
+    return { error: "Forbidden: changing publication status requires products.publish permission." };
+  }
+
+  if (
+    existing &&
+    existing.in_stock !== parsed.data.in_stock &&
+    !hasPermission(user.permissions, "inventory.update", user.isSuperAdmin) &&
+    !hasPermission(user.permissions, "inventory.manage", user.isSuperAdmin)
+  ) {
+    return { error: "Forbidden: changing product stock availability requires inventory.update permission." };
+  }
+
   let { error } = await supabase.from("products").update(parsed.data).eq("id", id);
   if (error && isMissingBundleColumnOrTypeError(error.message)) {
     const { [BUNDLE_COLUMN]: _omit, ...withoutBundle } = parsed.data;
@@ -201,7 +226,12 @@ export async function updateProduct(_prev: ActionResult, formData: FormData): Pr
 }
 
 export async function toggleProductStock(id: string, inStock: boolean): Promise<ActionResult> {
-  const user = await guardSection("products");
+  let user;
+  try {
+    user = await requireAnyPermissionAction(["inventory.update", "inventory.manage", "products.edit"]);
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const supabase = await createClient();
   const { data: prod } = await supabase.from("products").select("name, slug").eq("id", id).single();
   const prodName = prod?.name ?? "Product";
@@ -223,7 +253,12 @@ export async function toggleProductStock(id: string, inStock: boolean): Promise<
 }
 
 export async function deleteProduct(id: string): Promise<ActionResult> {
-  const user = await guardSection("products");
+  let user;
+  try {
+    user = await requirePermissionAction("products.delete");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const supabase = await createClient();
   const { data: prod } = await supabase.from("products").select("name, slug").eq("id", id).single();
   const prodName = prod?.name ?? "Product";
@@ -249,7 +284,7 @@ export async function deleteProduct(id: string): Promise<ActionResult> {
 export async function addProductImage(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   let user;
   try {
-    user = await guardSection("products");
+    user = await requireAnyPermissionAction(["products.create", "products.edit"]);
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Access denied" };
   }
@@ -328,7 +363,12 @@ export async function addProductImage(_prev: ActionResult, formData: FormData): 
 export const uploadProductImages = addProductImage;
 
 export async function deleteProductImage(id: string): Promise<ActionResult> {
-  const user = await guardSection("products");
+  let user;
+  try {
+    user = await requirePermissionAction("products.edit");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const supabase = await createClient();
   const { data: img } = await supabase.from("product_images").select("product_id").eq("id", id).single();
   const { error } = await supabase.from("product_images").delete().eq("id", id);
@@ -348,7 +388,12 @@ export async function deleteProductImage(id: string): Promise<ActionResult> {
 }
 
 export async function setMainImage(imageId: string, productId: string): Promise<ActionResult> {
-  const user = await guardSection("products");
+  let user;
+  try {
+    user = await requirePermissionAction("products.edit");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const supabase = await createClient();
   await supabase.from("product_images").update({ is_main: false }).eq("product_id", productId).eq("is_main", true);
   const { error } = await supabase.from("product_images").update({ is_main: true }).eq("id", imageId);
@@ -372,7 +417,12 @@ export async function setMainImage(imageId: string, productId: string): Promise<
 // ─── Accessories ────────────────────────────────────────────
 
 export async function createAccessory(_prev: ActionResult, formData: FormData): Promise<ActionResult & { accessory?: Record<string, unknown> }> {
-  const user = await guardSection("products");
+  let user;
+  try {
+    user = await requireAnyPermissionAction(["products.create", "products.edit"]);
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const supabase = await createClient();
 
   let imageUrl = (formData.get("image_url") as string) || undefined;
@@ -423,7 +473,12 @@ export async function createAccessory(_prev: ActionResult, formData: FormData): 
 }
 
 export async function updateAccessory(_prev: ActionResult, formData: FormData): Promise<ActionResult & { accessory?: Record<string, unknown> }> {
-  const user = await guardSection("products");
+  let user;
+  try {
+    user = await requirePermissionAction("products.edit");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const id = formData.get("id") as string;
   const supabase = await createClient();
 
@@ -470,7 +525,12 @@ export async function updateAccessory(_prev: ActionResult, formData: FormData): 
 }
 
 export async function deleteAccessory(id: string): Promise<ActionResult> {
-  const user = await guardSection("products");
+  let user;
+  try {
+    user = await requirePermissionAction("products.delete");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const supabase = await createClient();
   const { data: acc } = await supabase.from("accessories").select("name").eq("id", id).single();
   const accName = acc?.name ?? "Accessory";
@@ -492,7 +552,12 @@ export async function deleteAccessory(id: string): Promise<ActionResult> {
 }
 
 export async function attachAccessory(productId: string, accessoryId: string): Promise<ActionResult> {
-  const user = await guardSection("products");
+  let user;
+  try {
+    user = await requirePermissionAction("products.edit");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const supabase = await createClient();
   const { error } = await supabase.from("product_accessories").insert({ product_id: productId, accessory_id: accessoryId });
   if (error) return { error: error.message };
@@ -514,7 +579,12 @@ export async function attachAccessory(productId: string, accessoryId: string): P
 }
 
 export async function detachAccessory(productId: string, accessoryId: string): Promise<ActionResult> {
-  const user = await guardSection("products");
+  let user;
+  try {
+    user = await requirePermissionAction("products.edit");
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : "Access denied" };
+  }
   const supabase = await createClient();
   const { error } = await supabase.from("product_accessories").delete().eq("product_id", productId).eq("accessory_id", accessoryId);
   if (error) return { error: error.message };

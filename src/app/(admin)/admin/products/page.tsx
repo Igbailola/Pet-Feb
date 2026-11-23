@@ -1,9 +1,10 @@
 import { requireSection } from "@/lib/require-section";
+import { hasAnyPermission, hasPermission } from "@/lib/rbac";
 import { createClient } from "@/lib/supabase/server";
 import { ProductsList } from "@/components/admin/products-list";
 
 export default async function ProductsPage() {
-  await requireSection("products");
+  const viewer = await requireSection("products");
   const supabase = await createClient();
 
   const { data: products } = await supabase
@@ -20,6 +21,14 @@ export default async function ProductsPage() {
     <ProductsList
       products={products ?? []}
       accessories={accessories ?? []}
+      canCreate={hasPermission(viewer.permissions, "products.create", viewer.isSuperAdmin)}
+      canEdit={hasPermission(viewer.permissions, "products.edit", viewer.isSuperAdmin)}
+      canDelete={hasPermission(viewer.permissions, "products.delete", viewer.isSuperAdmin)}
+      canUpdateStock={hasAnyPermission(
+        viewer.permissions,
+        ["inventory.update", "inventory.manage", "products.edit"],
+        viewer.isSuperAdmin
+      )}
     />
   );
 }

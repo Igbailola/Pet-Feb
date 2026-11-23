@@ -12,6 +12,7 @@ import {
   SortSelect,
   type DataTableColumn,
 } from "@/components/admin/ui";
+import { Sheet } from "@/components/ui/sheet";
 import { BuySmallStatusPill } from "./status-pill";
 
 const PAGE_SIZE = 10;
@@ -35,6 +36,7 @@ export function ActiveCustomersTable({
     mode === "repaying" ? "balance_desc" : "activated_desc"
   );
   const [page, setPage] = useState(1);
+  const [drawerCustomer, setDrawerCustomer] = useState<AdminAgreementWithCustomer | null>(null);
 
   const filtered = agreements
     .filter((row) => {
@@ -256,6 +258,7 @@ export function ActiveCustomersTable({
         columns={columns}
         data={paginated}
         rowKey={(r) => r.id}
+        onRowClick={(r) => setDrawerCustomer(r)}
         emptyTitle={
           mode === "completed"
             ? "No completed Buy Small plans yet"
@@ -295,6 +298,97 @@ export function ActiveCustomersTable({
         totalItems={filtered.length}
         pageSize={PAGE_SIZE}
       />
+
+      <Sheet
+        open={Boolean(drawerCustomer)}
+        onClose={() => setDrawerCustomer(null)}
+        title="Financing Plan Summary"
+        subtitle={drawerCustomer?.agreement_ref}
+        fullViewHref={drawerCustomer ? `/admin/buy-small/customers/${drawerCustomer.id}` : undefined}
+        fullViewLabel="Open Customer Profile"
+        size="lg"
+      >
+        {drawerCustomer && (
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3
+                  className="text-base font-bold text-black"
+                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                >
+                  {drawerCustomer.customerName}
+                </h3>
+                <p className="text-xs text-[#6B7280]">
+                  {drawerCustomer.customerEmail}
+                  {drawerCustomer.customerPhone ? ` · ${drawerCustomer.customerPhone}` : ""}
+                </p>
+              </div>
+              <BuySmallStatusPill status={drawerCustomer.status} />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#E5E7EB] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] bg-[#F9FAFB]">
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Plan Total</p>
+                <p className="text-xs font-bold text-black mt-0.5">
+                  {formatNaira(drawerCustomer.total_plan_amount)}
+                </p>
+              </div>
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Paid So Far</p>
+                <p className="text-xs font-bold text-[#3F6B1A] mt-0.5">
+                  {formatNaira(drawerCustomer.amount_paid)}
+                </p>
+              </div>
+              <div className="p-3">
+                <p className="text-[11px] text-[#6B7280]">Outstanding</p>
+                <p className="text-xs font-bold text-black mt-0.5">
+                  {formatNaira(drawerCustomer.outstanding_balance)}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs font-medium">
+                <span className="text-[#6B7280]">Repayment Progress</span>
+                <span className="text-black">{drawerCustomer.progressPercent}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-[#E5E7EB] overflow-hidden">
+                <div
+                  className="h-full bg-[#47701E]"
+                  style={{ width: `${drawerCustomer.progressPercent}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#E5E7EB] p-4 space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Product</span>
+                <span className="font-semibold text-black">{drawerCustomer.product_name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Frequency</span>
+                <span className="font-semibold text-black">
+                  {formatBuySmallFrequencyLabel(drawerCustomer.repayment_frequency)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Remaining Installments</span>
+                <span className="font-semibold text-black">
+                  {drawerCustomer.remainingInstallments}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#6B7280]">Next Payment Due</span>
+                <span className="font-semibold text-black">
+                  {drawerCustomer.next_payment_date
+                    ? new Date(drawerCustomer.next_payment_date).toLocaleDateString("en-NG")
+                    : "Completed / Settled"}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 }

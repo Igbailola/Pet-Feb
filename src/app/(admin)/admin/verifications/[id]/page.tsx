@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
-import { requireSection } from "@/lib/require-section";
+import { requireAnyPermission } from "@/lib/require-section";
+import { hasPermission } from "@/lib/rbac";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatNaira } from "@/lib/public-types";
 import { StatusBadge } from "@/components/admin/ui";
@@ -10,7 +11,10 @@ import {
   VerificationDetailReview,
   type VerificationEventRow,
 } from "@/components/admin/verification-detail-review";
-import { isKycDetectionSchemaPendingError } from "@/services/kyc/types";
+import {
+  isKycDetectionSchemaPendingError,
+  resolveKycLifecyclePresentation,
+} from "@/services/kyc/types";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +55,9 @@ type DetailRow = {
   manual_override_used?: boolean | null;
   manual_override_reason?: string | null;
   previous_submission_id?: string | null;
+  reviewer_name_snapshot?: string | null;
+  reviewer_email_snapshot?: string | null;
+  reviewer_role_snapshot?: string | null;
   profiles?: {
     id: string;
     full_name: string | null;
@@ -66,8 +73,62 @@ type DetailRow = {
     verification_status: string;
     created_at?: string | null;
   }[];
-  reviewer?: { full_name: string | null } | { full_name: string | null }[];
+  reviewer?: { full_name: string | null; email?: string | null } | { full_name: string | null; email?: string | null }[];
 };
+
+const DETECTION_WITH_ATTRIBUTION_SELECT = `
+  id,
+  user_id,
+  id_document_path,
+  submitted_at,
+  decision,
+  reviewer_id,
+  decided_at,
+  rejection_reason,
+  id_type,
+  id_number,
+  employment_status,
+  monthly_income,
+  address,
+  state,
+  system_name,
+  down_payment,
+  monthly_repayment,
+  selected_document_type,
+  detected_document_type,
+  document_type_status,
+  document_detection_confidence,
+  document_detection_reason,
+  document_detection_signals,
+  document_quality_status,
+  document_quality_issues,
+  authenticity_status,
+  authenticity_provider,
+  authenticity_reference,
+  authenticity_checked_at,
+  authenticity_notes,
+  replacement_requested,
+  replacement_request_reason,
+  review_notes,
+  manual_override_used,
+  manual_override_reason,
+  previous_submission_id,
+  reviewer_name_snapshot,
+  reviewer_email_snapshot,
+  reviewer_role_snapshot,
+  profiles:user_id (
+    id,
+    full_name,
+    email,
+    phone,
+    verification_status,
+    created_at
+  ),
+  reviewer:reviewer_id (
+    full_name,
+    email
+  )
+`;
 
 const DETECTION_EXTENDED_SELECT = `
   id,
@@ -173,39 +234,54 @@ const SAFE_SELECT = `
 `;
 
 async function VerificationDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireSection("verifications");
+  const viewer = await requireAnyPermission([
+    "verifications.view",
+    "verifications.review",
+    "verifications.approve",
+    "verifications.reject",
+  ]);
   const { id } = await params;
-  // Service-role client: this is an admin-only page (gated by requireSection),
+  // Service-role client: this is an admin-only page (gated by granular permissions),
   // and it guarantees the profiles/reviewer joins are never filtered by RLS.
   const supabase = createAdminClient();
 
   let hasExtendedSchema = true;
   let data: unknown = null;
 
-  const extended = await supabase
+  const withAttribution = await supabase
     .from("verification_submissions")
-    .select(DETECTION_EXTENDED_SELECT)
+    .select(DETECTION_WITH_ATTRIBUTION_SELECT)
     .eq("id", id)
     .maybeSingle();
 
-  if (!extended.error) {
-    data = extended.data;
+  if (!withAttribution.error) {
+    data = withAttribution.data;
   } else {
-    hasExtendedSchema = !isKycDetectionSchemaPendingError(extended.error);
-    const full = await supabase
+    const extended = await supabase
       .from("verification_submissions")
-      .select(FULL_SELECT)
+      .select(DETECTION_EXTENDED_SELECT)
       .eq("id", id)
       .maybeSingle();
-    data =
-      full.data ??
-      (
-        await supabase
-          .from("verification_submissions")
-          .select(SAFE_SELECT)
-          .eq("id", id)
-          .maybeSingle()
-      ).data;
+
+    if (!extended.error) {
+      data = extended.data;
+    } else {
+      hasExtendedSchema = !isKycDetectionSchemaPendingError(extended.error);
+      const full = await supabase
+        .from("verification_submissions")
+        .select(FULL_SELECT)
+        .eq("id", id)
+        .maybeSingle();
+      data =
+        full.data ??
+        (
+          await supabase
+            .from("verification_submissions")
+            .select(SAFE_SELECT)
+            .eq("id", id)
+            .maybeSingle()
+        ).data;
+    }
   }
 
   if (!data) notFound();
@@ -213,6 +289,19 @@ async function VerificationDetailPage({ params }: { params: Promise<{ id: string
   const row = data as DetailRow;
   const profile = Array.isArray(row.profiles) ? row.profiles[0] ?? null : (row.profiles ?? null);
   const reviewer = Array.isArray(row.reviewer) ? row.reviewer[0] ?? null : (row.reviewer ?? null);
+  const resolvedReviewerName =
+    row.reviewer_name_snapshot ||
+    reviewer?.full_name ||
+    (row.decision !== "pending" ? "Reviewed by an administrator (legacy record)" : null);
+  const resolvedReviewerEmail = row.reviewer_email_snapshot || reviewer?.email || null;
+  const resolvedReviewerRole =
+    row.reviewer_role_snapshot ||
+    (row.decision !== "pending" ? "Not recorded in legacy workflow" : null);
+
+  const canReviewKyc = hasPermission(viewer.permissions, "verifications.review", viewer.isSuperAdmin);
+  const canApproveKyc = hasPermission(viewer.permissions, "verifications.approve", viewer.isSuperAdmin);
+  const canRejectKyc = hasPermission(viewer.permissions, "verifications.reject", viewer.isSuperAdmin);
+
   const refCode = `PET-BSV-2026-${row.id.slice(0, 6).toUpperCase()}`;
   const docInfo = row.id_document_path.split("/").pop() || row.id_document_path;
 
@@ -244,8 +333,13 @@ async function VerificationDetailPage({ params }: { params: Promise<{ id: string
     }
   }
 
+  const canInspectSensitiveKyc = canReviewKyc || canApproveKyc || canRejectKyc;
   let signedDocumentUrl: string | null = null;
-  if (row.id_document_path && !row.id_document_path.startsWith("verification/")) {
+  if (
+    canInspectSensitiveKyc &&
+    row.id_document_path &&
+    !row.id_document_path.startsWith("verification/")
+  ) {
     try {
       const { data: signed } = await supabase.storage
         .from("kyc-documents")
@@ -282,6 +376,20 @@ async function VerificationDetailPage({ params }: { params: Promise<{ id: string
     </div>
   );
 
+  const lifecycle = resolveKycLifecyclePresentation({
+    decision: row.decision,
+    hasExtendedSchema,
+    id_type: row.id_type ?? null,
+    selected_document_type: row.selected_document_type ?? null,
+    detected_document_type: row.detected_document_type ?? null,
+    document_type_status: row.document_type_status ?? null,
+    document_detection_reason: row.document_detection_reason ?? null,
+    document_quality_status: row.document_quality_status ?? null,
+    authenticity_status: row.authenticity_status ?? null,
+    authenticity_notes: row.authenticity_notes ?? null,
+    manual_override_used: row.manual_override_used ?? null,
+  });
+
   return (
     <div className="space-y-6 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -303,11 +411,13 @@ async function VerificationDetailPage({ params }: { params: Promise<{ id: string
             <StatusBadge
               status={row.decision}
               label={
-                row.decision === "approved"
-                  ? "Verified"
-                  : row.decision === "rejected"
-                    ? "Rejected"
-                    : "Pending Review"
+                lifecycle.state === "legacy_approved"
+                  ? "Legacy Approved"
+                  : row.decision === "approved"
+                    ? "Verified"
+                    : row.decision === "rejected"
+                      ? "Rejected"
+                      : lifecycle.overallLabel
               }
             />
           </div>
@@ -335,6 +445,7 @@ async function VerificationDetailPage({ params }: { params: Promise<{ id: string
           <VerificationDetailReview
             submission={{
               id: row.id,
+              id_type: row.id_type ?? null,
               id_document_path: row.id_document_path,
               decision: row.decision,
               rejection_reason: row.rejection_reason ?? null,
@@ -366,6 +477,13 @@ async function VerificationDetailPage({ params }: { params: Promise<{ id: string
             events={events}
             hasExtendedSchema={hasExtendedSchema}
             supersededById={supersededById}
+            reviewerName={resolvedReviewerName}
+            reviewerEmail={resolvedReviewerEmail}
+            reviewerRole={resolvedReviewerRole}
+            decidedDate={decidedDate}
+            canReview={canReviewKyc}
+            canApprove={canApproveKyc}
+            canReject={canRejectKyc}
           />
 
           <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
@@ -418,7 +536,14 @@ async function VerificationDetailPage({ params }: { params: Promise<{ id: string
               KYC Identity Document
             </h2>
             {detailField("ID Document Type", row.id_type)}
-            {detailField("ID / NIN Number", row.id_number)}
+            {detailField(
+              "ID / NIN Number",
+              canReviewKyc || canApproveKyc || canRejectKyc
+                ? row.id_number
+                : row.id_number
+                ? `${"•".repeat(Math.max(4, String(row.id_number).trim().length - 4))}${String(row.id_number).trim().slice(-4)} (Restricted)`
+                : "Restricted"
+            )}
             {detailField(
               "Document Reference",
               <code className="text-[11px] px-2 py-0.5 rounded bg-[#F9FAFB] border border-[#E5E7EB] break-all">
@@ -449,11 +574,14 @@ async function VerificationDetailPage({ params }: { params: Promise<{ id: string
             {detailField("Reference", <span className="font-mono text-xs">{refCode}</span>)}
             {detailField(
               "Reviewed By",
-              row.decision === "pending"
-                ? "Awaiting review"
-                : reviewer?.full_name || "Unknown reviewer"
+              row.decision === "pending" ? "Awaiting review" : resolvedReviewerName
             )}
+            {row.decision !== "pending" &&
+              detailField("Reviewer Email", resolvedReviewerEmail || "Not recorded")}
+            {row.decision !== "pending" &&
+              detailField("Assigned Role", resolvedReviewerRole || "Not recorded")}
             {detailField("Decided At", decidedDate || "Pending")}
+            {row.review_notes && detailField("Review Notes", row.review_notes)}
 
             {row.decision === "rejected" && row.rejection_reason && (
               <div className="mt-3 p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B3261E]">
