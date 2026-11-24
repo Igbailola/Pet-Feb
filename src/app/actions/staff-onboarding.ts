@@ -1,13 +1,11 @@
 "use server";
 
-import crypto from "node:crypto";
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logActivity } from "@/lib/activity-log";
-import { sendTransactionalEmail } from "@/services/resend";
+import { sendTransactionalEmail, isResendConfigured } from "@/services/resend";
 import type { EmailDeliveryStatus } from "@/services/buy-small/types";
 import { buildStaffInvitationEmail, buildStaffRequestDecisionEmail } from "@/emails/staff-onboarding";
 import {
@@ -19,6 +17,12 @@ import {
 } from "@/services/staff/invitations";
 import { requireSuperAdminAction } from "@/lib/require-section";
 import { isValidGranularPermission } from "@/lib/rbac";
+import {
+  checkSlidingWindowRateLimit,
+  hashRateLimitIdentifier,
+  releaseSlidingWindowRateLimitHit,
+  resolveRequestIdentityKey,
+} from "@/lib/rate-limit";
 
 const accessRequestSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name (min 2 characters).").max(120),
@@ -40,50 +44,9 @@ export type OnboardingActionResult = {
   emailStatus?: EmailDeliveryStatus;
 };
 
-// Best-effort single-instance in-memory sliding-window limiter for public access requests.
-// Note: serverless runtimes without shared Redis only enforce per-isolate limits; DB partial
-// unique indexes also prevent duplicate pending requests across all instances.
 const ACCESS_REQUEST_WINDOW_MS = 15 * 60 * 1000;
-const ACCESS_REQUEST_MAX_PER_IP = 5;
-const ACCESS_REQUEST_MAX_PER_EMAIL = 2;
-
-const globalLimiterStore = globalThis as unknown as {
-  __petfebAccessRequestHits?: Map<string, number[]>;
-};
-
-function isAccessRequestRateLimited(key: string, maxHits: number, now = Date.now()): boolean {
-  if (!globalLimiterStore.__petfebAccessRequestHits) {
-    globalLimiterStore.__petfebAccessRequestHits = new Map<string, number[]>();
-  }
-  const store = globalLimiterStore.__petfebAccessRequestHits;
-  if (store.size > 2000) {
-    for (const [k, stamps] of store.entries()) {
-      if (stamps.every((ts) => now - ts > ACCESS_REQUEST_WINDOW_MS)) {
-        store.delete(k);
-      }
-    }
-  }
-  const recent = (store.get(key) ?? []).filter((ts) => now - ts <= ACCESS_REQUEST_WINDOW_MS);
-  if (recent.length >= maxHits) {
-    store.set(key, recent);
-    return true;
-  }
-  recent.push(now);
-  store.set(key, recent);
-  return false;
-}
-
-async function resolveRequesterKey(): Promise<string> {
-  try {
-    const h = await headers();
-    const fwd = h.get("x-forwarded-for") || h.get("x-real-ip") || "unknown-ip";
-    const ip = fwd.split(",")[0]?.trim() || "unknown-ip";
-    const ua = h.get("user-agent") || "unknown-ua";
-    return crypto.createHash("sha256").update(`${ip}|${ua}`).digest("hex");
-  } catch {
-    return "local-invocation";
-  }
-}
+const ACCESS_REQUEST_MAX_PER_IP = 15;
+const ACCESS_REQUEST_MAX_PER_EMAIL = 5;
 
 const NEUTRAL_ACCESS_REQUEST_SUCCESS_MESSAGE =
   "Your access request has been recorded for Super Admin review. Qualified requests receive an activation link by email; no administrator access is granted automatically.";
@@ -107,44 +70,99 @@ export async function submitStaffAccessRequestAction(input: {
   }
 
   const normalizedEmail = parsed.data.email.toLowerCase();
-  const requesterKey = await resolveRequesterKey();
-  const emailHash = crypto.createHash("sha256").update(normalizedEmail).digest("hex");
+  const requesterKey = await resolveRequestIdentityKey();
+  const emailHash = hashRateLimitIdentifier(normalizedEmail);
+  const attemptTimestamp = Date.now();
 
-  if (
-    isAccessRequestRateLimited(`ip:${requesterKey}`, ACCESS_REQUEST_MAX_PER_IP) ||
-    isAccessRequestRateLimited(`email:${emailHash}`, ACCESS_REQUEST_MAX_PER_EMAIL)
-  ) {
+  const ipCheck = checkSlidingWindowRateLimit({
+    namespace: "staff-access-req-ip",
+    key: requesterKey,
+    maxHits: ACCESS_REQUEST_MAX_PER_IP,
+    windowMs: ACCESS_REQUEST_WINDOW_MS,
+    now: attemptTimestamp,
+  });
+  const emailCheck = checkSlidingWindowRateLimit({
+    namespace: "staff-access-req-email",
+    key: emailHash,
+    maxHits: ACCESS_REQUEST_MAX_PER_EMAIL,
+    windowMs: ACCESS_REQUEST_WINDOW_MS,
+    now: attemptTimestamp,
+  });
+
+  if (!ipCheck.allowed || !emailCheck.allowed) {
+    if (ipCheck.allowed) {
+      releaseSlidingWindowRateLimitHit({
+        namespace: "staff-access-req-ip",
+        key: requesterKey,
+        hitTimestamp: ipCheck.hitTimestamp,
+      });
+    }
+    if (emailCheck.allowed) {
+      releaseSlidingWindowRateLimitHit({
+        namespace: "staff-access-req-email",
+        key: emailHash,
+        hitTimestamp: emailCheck.hitTimestamp,
+      });
+    }
+    const retrySeconds = Math.max(ipCheck.retryAfterSeconds, emailCheck.retryAfterSeconds);
+    const retryMinutes = Math.max(1, Math.ceil(retrySeconds / 60));
     return {
-      error: "Too many access request attempts detected. Please wait several minutes before trying again.",
+      error: `Too many access request attempts detected. Please wait about ${retryMinutes} minute${retryMinutes === 1 ? "" : "s"} before trying again.`,
     };
   }
 
-  const supabase = await createClient();
+  const releaseAttemptHits = () => {
+    releaseSlidingWindowRateLimitHit({
+      namespace: "staff-access-req-ip",
+      key: requesterKey,
+      hitTimestamp: ipCheck.hitTimestamp,
+    });
+    releaseSlidingWindowRateLimitHit({
+      namespace: "staff-access-req-email",
+      key: emailHash,
+      hitTimestamp: emailCheck.hitTimestamp,
+    });
+  };
 
-  const { error } = await supabase.from("staff_access_requests").insert({
-    full_name: parsed.data.fullName,
-    email: normalizedEmail,
-    phone: parsed.data.phone?.trim() || null,
-    department: parsed.data.department,
-    requested_responsibilities: parsed.data.requestedResponsibilities,
-    message: parsed.data.message?.trim() || null,
-    status: "pending",
-  });
+  try {
+    const supabase = await createClient();
 
-  if (error) {
-    if (/does not exist|schema cache/i.test(error.message)) {
-      return {
-        error:
-          "Staff access requests database table is pending migration approval. Contact Pet-Feb Administration directly.",
-      };
+    const { error } = await supabase.from("staff_access_requests").insert({
+      full_name: parsed.data.fullName,
+      email: normalizedEmail,
+      phone: parsed.data.phone?.trim() || null,
+      department: parsed.data.department,
+      requested_responsibilities: parsed.data.requestedResponsibilities,
+      message: parsed.data.message?.trim() || null,
+      status: "pending",
+    });
+
+    if (error) {
+      // Unique pending email index (23505): return identical neutral response to prevent email enumeration
+      if (error.code === "23505" || /duplicate key/i.test(error.message)) {
+        return {
+          success: true,
+          message: NEUTRAL_ACCESS_REQUEST_SUCCESS_MESSAGE,
+        };
+      }
+
+      // Do not burn the requester's rate-limit quota on pending-migration or transient backend errors
+      releaseAttemptHits();
+
+      if (
+        error.code === "42P01" ||
+        error.code === "PGRST205" ||
+        /does not exist|schema cache/i.test(error.message)
+      ) {
+        return {
+          error:
+            "Staff access requests database table is pending migration approval. Contact Pet-Feb Administration directly.",
+        };
+      }
+      return { error: "Unable to submit access request right now. Please try again." };
     }
-    // Unique pending email index (23505): return identical neutral response to prevent email enumeration
-    if (error.code === "23505" || /duplicate key/i.test(error.message)) {
-      return {
-        success: true,
-        message: NEUTRAL_ACCESS_REQUEST_SUCCESS_MESSAGE,
-      };
-    }
+  } catch {
+    releaseAttemptHits();
     return { error: "Unable to submit access request right now. Please try again." };
   }
 
@@ -353,6 +371,7 @@ export async function reviewStaffAccessRequestAction(input: {
     roleNames: roleNames.length > 0 ? roleNames : ["Custom Permission Set"],
     activationUrl,
     expiresHours,
+    expiresAtIso,
     invitedByName: actorName,
   });
 
@@ -371,12 +390,13 @@ export async function reviewStaffAccessRequestAction(input: {
     actorName: superAdmin.fullName,
     actorEmail: superAdmin.email,
     department: superAdmin.department,
-    outcome: "success",
+    outcome: emailRes.status === "failed" ? "failed" : "success",
     metadata: {
       requestId: reqRow.id,
       roleNames,
       directPermissionCount: directPerms.length,
       emailStatus: emailRes.status,
+      providerId: emailRes.providerId ?? null,
     },
   });
 
@@ -388,12 +408,17 @@ export async function reviewStaffAccessRequestAction(input: {
     success: true,
     invitationId: inv.id,
     emailStatus: emailRes.status,
-    // Expose link ONLY to authenticated Super Admin when Resend is not configured for local dev/testing
-    emailPreviewUrl: emailRes.status !== "sent" ? activationUrl : undefined,
+    // Expose link ONLY to authenticated Super Admin when Resend is unconfigured for local dev/testing
+    emailPreviewUrl:
+      emailRes.status === "not_configured" && !isResendConfigured()
+        ? activationUrl
+        : undefined,
     message:
       emailRes.status === "sent"
         ? `Approved request and sent single-use invitation email to ${reqRow.email}.`
-        : `Approved request and created single-use invitation. Email provider status: ${emailRes.status}. Share the single-use activation link shown below in local/dev mode.`,
+        : emailRes.status === "not_configured"
+        ? `Approved request and created single-use invitation. Email delivery is disabled in this environment — share the single-use activation link shown below in local/dev mode.`
+        : `Approved request and recorded pending invitation, but email delivery failed via Resend (${emailRes.error || "provider error"}). Open Team & Permissions -> Invitations to resend once email settings are verified.`,
   };
 }
 
@@ -515,16 +540,23 @@ export async function activateStaffInvitationAction(input: {
     }
     authUserId = existingProfile.id;
   } else {
+    // Provision Auth user unconfirmed first so `on_auth_user_verified` does not pre-insert a customer (is_staff = false) profile
     const { data: createdAuth, error: createAuthErr } =
       await adminClient.auth.admin.createUser({
         email: emailLower,
         password: input.password,
-        email_confirm: true,
+        email_confirm: false,
         user_metadata: { full_name: inv.full_name, phone: inv.phone },
       });
 
     if (createAuthErr) {
       await rollbackClaimedInvitation();
+      if (/already|registered|exists/i.test(createAuthErr.message)) {
+        return {
+          error:
+            "An authentication account with this email already exists and cannot be converted via invitation activation. Ask a Super Admin to use a dedicated work email.",
+        };
+      }
       return { error: createAuthErr.message };
     }
     authUserId = createdAuth.user?.id ?? null;
@@ -580,6 +612,19 @@ export async function activateStaffInvitationAction(input: {
     }
     await rollbackClaimedInvitation();
     return { error: activateRpcErr.message };
+  }
+
+  // Confirm email now that profiles.is_staff = true is committed
+  if (createdNewAuthUser) {
+    const { error: confirmErr } = await adminClient.auth.admin.updateUserById(
+      authUserId,
+      { email_confirm: true }
+    );
+    if (confirmErr) {
+      await adminClient.auth.admin.deleteUser(authUserId).catch(() => {});
+      await rollbackClaimedInvitation();
+      return { error: confirmErr.message || "Unable to finalize staff email confirmation." };
+    }
   }
 
   try {

@@ -16,6 +16,7 @@ import {
 import type { Product } from "@/lib/public-types";
 import { formatNaira, resolveMediaUrl } from "@/lib/public-types";
 import { ProductCardButton } from "@/components/public/ProductCardButton";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { SHOP_CATEGORIES, matchesShopCategory } from "@/lib/products-store";
 
 interface ShopCatalogProps {
@@ -419,10 +420,14 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
                       className="h-[300px] sm:h-[340px] lg:h-[360px] rounded-[16px] sm:rounded-[18px] bg-[#F4F6F3] overflow-hidden relative flex items-center justify-center p-2"
                       aria-label={`View ${product.name}`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <ResponsiveMediaImage
                         src={imgUrl}
                         alt={product.name}
+                        variantRole="card"
+                        thumbnailUrl={mainImg?.thumbnail_url}
+                        mobileUrl={mainImg?.mobile_url}
+                        width={mainImg?.width}
+                        height={mainImg?.height}
                         className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
                       />
                       <span

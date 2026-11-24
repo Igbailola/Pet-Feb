@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 
 interface ProjectHeroSliderProps {
   images: string[];
@@ -96,13 +97,13 @@ export function ProjectHeroSlider({
             aria-roledescription="slide"
             aria-label={`Slide ${idx + 1} of ${total}`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <ResponsiveMediaImage
               src={src}
               alt={`${title} — slide ${idx + 1}`}
-              className="w-full h-full object-cover"
+              variantRole="hero"
               loading={idx === 0 ? "eager" : "lazy"}
               decoding="async"
+              className="w-full h-full object-cover"
             />
           </div>
         ))}

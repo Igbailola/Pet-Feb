@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Maximize2, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { resolveMediaUrl, type ProductImage } from "@/lib/public-types";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 
 interface ProductMediaGalleryProps {
   productName: string;
@@ -18,6 +19,10 @@ export function ProductMediaGallery({
   const rawImages = images.map((img, idx) => ({
     id: img.id || String(idx),
     resolvedUrl: resolveMediaUrl(img.url) || img.url,
+    thumbnailUrl: resolveMediaUrl(img.thumbnail_url ?? null) ?? img.thumbnail_url ?? null,
+    mobileUrl: resolveMediaUrl(img.mobile_url ?? null) ?? img.mobile_url ?? null,
+    width: img.width ?? null,
+    height: img.height ?? null,
     altText: img.alt_text || `${productName} photo ${idx + 1}`,
   }));
 
@@ -28,7 +33,17 @@ export function ProductMediaGallery({
         index === self.findIndex((t) => t.resolvedUrl === img.resolvedUrl)
     );
     if (filtered.length === 0 && defaultMainUrl) {
-      return [{ id: "main-0", resolvedUrl: defaultMainUrl, altText: productName }];
+      return [
+        {
+          id: "main-0",
+          resolvedUrl: defaultMainUrl,
+          thumbnailUrl: null,
+          mobileUrl: null,
+          width: null,
+          height: null,
+          altText: productName,
+        },
+      ];
     }
     return filtered;
   })();
@@ -42,6 +57,10 @@ export function ProductMediaGallery({
   const activeImage = uniqueImages[activeIndex] || {
     id: "main",
     resolvedUrl: defaultMainUrl,
+    thumbnailUrl: null,
+    mobileUrl: null,
+    width: null,
+    height: null,
     altText: productName,
   };
   const hasMultipleImages = uniqueImages.length > 1;
@@ -59,10 +78,16 @@ export function ProductMediaGallery({
       {/* ── Main Product Image Stage ──────────────────────────────────────── */}
       <div className="bg-white rounded-[20px] sm:rounded-[24px] p-2.5 sm:p-3.5 border border-gray-200/90 shadow-xs w-full relative group">
         <div className="relative w-full h-[380px] sm:h-[480px] lg:h-[540px] rounded-[16px] sm:rounded-[20px] bg-[#F4F6F3] overflow-hidden flex items-center justify-center p-2 sm:p-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <ResponsiveMediaImage
             src={activeImage.resolvedUrl}
             alt={activeImage.altText}
+            variantRole="hero"
+            sizes="(max-width: 1024px) 95vw, 680px"
+            thumbnailUrl={activeImage.thumbnailUrl}
+            mobileUrl={activeImage.mobileUrl}
+            width={activeImage.width}
+            height={activeImage.height}
+            loading="eager"
             onClick={() => setIsLightboxOpen(true)}
             className="w-full h-full object-contain cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.02]"
           />
@@ -136,10 +161,14 @@ export function ProductMediaGallery({
                 aria-label={`Select product image ${idx + 1}`}
               >
                 <div className="h-full w-full overflow-hidden rounded-[10px] bg-[#F4F6F3] flex items-center justify-center p-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <ResponsiveMediaImage
                     src={thumb.resolvedUrl}
                     alt={thumb.altText}
+                    variantRole="thumbnail"
+                    thumbnailUrl={thumb.thumbnailUrl}
+                    mobileUrl={thumb.mobileUrl}
+                    width={thumb.width}
+                    height={thumb.height}
                     className="w-full h-full object-contain pointer-events-none"
                   />
                 </div>
@@ -184,10 +213,16 @@ export function ProductMediaGallery({
             </div>
 
             <div className="relative flex-1 overflow-auto bg-[#F4F6F3] p-3 sm:p-6 flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <ResponsiveMediaImage
                 src={activeImage.resolvedUrl}
                 alt={activeImage.altText}
+                variantRole="hero"
+                sizes="90vw"
+                thumbnailUrl={activeImage.thumbnailUrl}
+                mobileUrl={activeImage.mobileUrl}
+                width={activeImage.width}
+                height={activeImage.height}
+                loading="eager"
                 className="max-h-[76vh] w-auto object-contain rounded-xl"
               />
               {hasMultipleImages && (

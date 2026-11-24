@@ -372,3 +372,82 @@ The admin role is divided into sections, each with its own access:
 3. Public pages reading from it, including the hero modal, the new nav and the footer.
 4. Sign-up and identity verification, then Buy Small gated behind it.
 5. Missing screens from the blueprint checklist, starting with order confirmation and payment failure/retry.
+
+---
+
+## 17. Email Verification & Resend Delivery Architecture
+
+Pet-Feb Solar uses **Resend** across both public customer onboarding and internal staff invitation workflows, keeping authentication responsibilities strictly separated:
+
+### 1. Customer Registration, Verification & Recovery (Native Supabase Auth + Resend SMTP)
+- Customer accounts remain isolated from staff access (`profiles.is_staff = false`).
+- **Registration & Resend:** Handled via native Supabase Auth (`signUp`, `resend({ type: "signup" })`, and `resetPasswordForEmail`) routed through Resend SMTP configured in the Supabase project (`smtp.resend.com`, port `465`, user `resend`, password `<RESEND_API_KEY>`).
+- **Callback Handler (`/auth/confirm`):** Validates both `token_hash` + `type` (`verifyOtp`) and PKCE `?code=` (`exchangeCodeForSession`), blocks open redirects (`/admin`, `/staff`, `//`, external URLs), rejects staff accounts attempting to enter customer flows, and surfaces clear states for expired, invalid, or already-verified links.
+- **Anti-Enumeration & Abuse Protection:** Registration, verification resend, and password reset endpoints use server-side sliding-window rate limits, per-email cooldowns (`60s`), and neutral non-enumerating confirmation messages.
+- **Buy Small Gate Preserved:** Confirming an email activates the customer dashboard (`email_confirmed_at`) only; Buy Small financing still enforces approved staff-reviewed KYC separately.
+- **Dev Bypass Flag:** `PETFEB_ENABLE_DEV_EMAIL_VERIFICATION_BYPASS` is unconditionally ignored when `NODE_ENV=production` and must remain unset in production deployments.
+
+### 2. Staff Account Invitation, Resend & Activation (Hashed CSPRNG Flow + Resend REST API)
+- Staff access is strictly invitation-only (`staff_invitations` stores SHA-256 hashes of 32-byte CSPRNG tokens, never plaintext tokens).
+- **Invitation & Controlled Resend / Reissue:** Active Super Admins can issue, revoke, resend (`pending`), or reissue (`expired`) invitations from **Admin -> Team & Permissions**.
+- Every resend/reissue generates a fresh CSPRNG token hash, immediately supersedes previous unused links, re-checks customer/active-staff isolation, preserves assigned roles without privilege escalation, enforces rate limits/cooldowns, rolls back cleanly if Resend returns a delivery failure, and writes an immutable entry to `activity_logs`.
+- Branded HTML & plaintext invitation templates live in `src/emails/staff-onboarding.ts` (shared layout `src/emails/layout.ts`) and send via `src/services/resend/index.ts`.
+
+### 3. Staging & Production Supabase Auth SMTP Checklist
+- **Required Server & Public Environment Variables (`.env.local` for staging; never commit):**
+  - `RESEND_API_KEY`: server-only Resend API key
+  - `RESEND_FROM_EMAIL`: verified domain sender address (e.g., `noreply@petfebsolar.com`; legacy `EMAIL_FROM` supported as fallback)
+  - `RESEND_FROM_NAME`: sender display name (e.g., `Pet-Feb Solar`)
+  - `NEXT_PUBLIC_APP_URL`: active origin (`https://staging.petfebsolar.com` in staging or `http://localhost:3000` locally; `NEXT_PUBLIC_SITE_URL` supported as fallback)
+  - `STAFF_SESSION_SECRET`: 32+ character HMAC secret required for staff portal login cookies
+- **Supabase Dashboard -> Authentication -> SMTP Settings (Custom SMTP):**
+  - Enable Custom SMTP: **ON**
+  - SMTP Host: `smtp.resend.com`
+  - SMTP Port: `465` (SSL/TLS) *(or `587` STARTTLS if required)*
+  - SMTP Username: `resend`
+  - SMTP Password: `<RESEND_API_KEY>`
+  - Sender Email: matches `RESEND_FROM_EMAIL` on a verified Resend domain
+  - Sender Name: `Pet-Feb Solar` (matches `RESEND_FROM_NAME`)
+  - Minimum interval per user: at least `60` seconds
+- **Supabase Dashboard -> Authentication -> Providers -> Email:**
+  - **Confirm email:** Enabled
+  - OTP expiry: `3600` seconds (1 hour) recommended; rate limits aligned with app cooldown (`60s` per user, capped hourly email sends)
+- **Supabase Dashboard -> Authentication -> URL Configuration:**
+  - **Site URL:** `<NEXT_PUBLIC_APP_URL>` with **no trailing slash** (e.g., `https://staging.petfebsolar.com`)
+  - **Redirect URLs (allowlist):**
+    - `<NEXT_PUBLIC_APP_URL>/auth/confirm`
+    - `<NEXT_PUBLIC_APP_URL>/auth/confirm?*`
+    - `<NEXT_PUBLIC_APP_URL>/account`
+    - `<NEXT_PUBLIC_APP_URL>/account?*`
+    - `<NEXT_PUBLIC_APP_URL>/buy-small`
+    *(Staff routes `/staff/activate`, `/staff/login`, `/staff/access-request` use custom CSPRNG tokens / Resend REST API and stay isolated from Supabase customer confirmation callbacks.)*
+- **Supabase Dashboard -> Authentication -> Email Templates:**
+  - Use the branded templates saved in [`supabase/templates/confirm-signup.html`](supabase/templates/confirm-signup.html) and [`supabase/templates/reset-password.html`](supabase/templates/reset-password.html):
+  - **Confirm signup (`type=signup`):** link directly to
+    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/account`
+    and display `{{ .Token }}` for the 6-digit code fallback on `/account?mode=verify`. *(Do not pass full-URL `{{ .RedirectTo }}` into `next=`, and do not use Sprig filters like `| default`, which are unsupported in Go `html/template`.)*
+  - **Reset password (`type=recovery`):** link directly to
+    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/account`
+- **Detailed Staging Runbook & Preflight:** See [`docs/RESEND_SUPABASE_STAGING_GUIDE.md`](docs/RESEND_SUPABASE_STAGING_GUIDE.md) and run `npx tsx --env-file=.env.local scripts/check-staging-email-readiness.ts`.
+
+---
+
+## 18. Comprehensive Image Format Support & Media Optimisation (M13)
+
+All admin & staff media upload workflows (**Products**, **Accessories**, **Website Banners**, **Blog**, **Testimonials**, **Projects**, and **Training**) accept photos and graphics across modern and legacy devices without manual pre-conversion:
+
+### 1. Approved Image Formats vs Blocked Inputs
+- **Supported Upload Formats (9):** **JPEG** (`.jpg`, `.jpeg`), **PNG** (`.png`), **WebP** (`.webp`), **GIF** (`.gif`, static and animated), **HEIC** (`.heic`), **HEIF** (`.heif`), **AVIF** (`.avif`), **TIFF** (`.tif`, `.tiff`), and **BMP** (`.bmp`).
+- **Strictly Blocked (Security):** **SVG** (`.svg`/`.svgz`), HTML/XML scripts, PDFs, ZIP/JAR/OOXML archives, Windows PE / Linux ELF / Mach-O executables, spoofed extensions/MIME types, empty/corrupt streams, and decompression bombs (`> 40 MP` or out-of-bounds dimensions).
+- **Private KYC Isolation Unchanged:** Customer verification uploads (`kyc-documents` private bucket) keep their dedicated security policy (`JPG`, `PNG`, `WebP`, and `PDF` only, max `5 MB`).
+
+### 2. Server-Side Validation, Conversion & Responsive Variants
+- **Unified Processing Pipeline ([`src/services/media/image-processor.ts`](src/services/media/image-processor.ts)):** Inspects binary magic signatures & container brands (`ftyp` for ISOBMFF HEIC/HEIF/AVIF), verifies header dimensions before pixel decode, normalizes EXIF & ISOBMFF (`irot`) orientation upright, preserves PNG/HEIC/BMP/WebP alpha transparency, decodes Apple HEIC/HEIF via bundled `libheif-js` WASM and uncompressed BMP via a bomb-safe parser, keeps multi-frame animated GIFs intact, and converts HEIC/HEIF/TIFF/BMP/large static uploads cleanly to **WebP**.
+- **Pre-Generated Variants ([`src/services/media/storage-upload.ts`](src/services/media/storage-upload.ts)):** Uploads primary asset (`-opt.webp` or original compact web asset) along with lightweight `-sm.webp` (`<= 960 px` / `760 px`) and `-thumb.webp` (`<= 480 px` / `360 px`) siblings under immutable cache headers (`Cache-Control: max-age=31536000`) with automatic storage rollback if any sibling upload or DB insert fails.
+- **Public & Admin Renderers:** `<ResponsiveMediaImage>` and `<BannerPicture>` serve `srcSet`/`sizes` and thumbnail variants for `-opt.*` uploads while leaving legacy Supabase, `/api/websitepic/*`, and `framerusercontent.com` URLs untouched.
+- **Unified Admin Upload Endpoint & UI:** `/api/admin/media/upload` + `/api/admin/banners/upload` handle multipart uploads with XHR progress feedback, drag-and-drop dropzones (`<AdminImageDropzone>` & `<BannersManager>`), sequential multi-file product uploads, and M13 metadata tracking in `public.media_assets` & `public.product_images`.
+
+### 3. Next.js & Database Configuration
+- [`next.config.ts`](next.config.ts): Configures `experimental.serverActions.bodySizeLimit: "20mb"` and `serverExternalPackages: ["sharp", "libheif-js"]` (`images.dangerouslyAllowSVG` stays `false`).
+- **Additive Migration M13 ([`supabase/migrations/20261124000003_media_format_support_and_variants.sql`](supabase/migrations/20261124000003_media_format_support_and_variants.sql)):** Expands `media` bucket allowlist to the 9 raster MIME types (`15 MB` raw upload ceiling), aligns `can_manage_media_folder_action('cms', ...)` with `projects.publish` so Server Actions no longer bypass Storage RLS, extends `product_images` with optional variant/dimension columns, and creates `public.media_assets` under strict RBAC & least-privilege grants while preserving M1–M12 untouched.
+- **Verification:** Run `npx tsx scripts/test-image-upload.ts`, `npx tsx scripts/test-banner-management.ts`, and `npm run db:check`.

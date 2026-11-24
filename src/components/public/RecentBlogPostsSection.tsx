@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Check, Search, ChevronRight } from "lucide-react";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 
 interface BlogPostItem {
   id: string | number;
@@ -110,10 +111,10 @@ export function RecentBlogPostsSection({
             >
               {/* Card Image */}
               <div className="w-full h-[180px] sm:h-[260px] rounded-[14px] sm:rounded-[20px] overflow-hidden bg-[#333] relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <ResponsiveMediaImage
                   src={coverUrl}
                   alt={post.title}
+                  variantRole="card"
                   className="w-full h-full object-cover"
                 />
               </div>

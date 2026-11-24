@@ -13,6 +13,7 @@ import {
   SortSelect,
   AdminThumbnail,
 } from "./ui";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { deleteProduct, toggleProductStock } from "@/app/actions/products";
 import { useToast } from "./toast";
 import { Sheet } from "@/components/ui/sheet";
@@ -654,10 +655,10 @@ export function ProductsList({
                         key={img.id}
                         className="aspect-square rounded-lg border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB]"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <ResponsiveMediaImage
                           src={img.url}
                           alt={img.alt_text || drawerProduct.name}
+                          variantRole="thumbnail"
                           className="w-full h-full object-cover"
                         />
                       </div>

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { BannerPicture } from "@/components/public/BannerPicture";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import type { ResolvedPublicBanner } from "@/services/banners/types";
 import {
   ShoppingCart,
@@ -359,10 +360,10 @@ export function CartClient({ heroBanner }: { heroBanner: ResolvedPublicBanner })
                     >
                       {/* Product Thumbnail */}
                       <div className="bg-[#F0EDED] border border-[#D9D9D9] rounded-[10px] p-2 sm:p-[9px] size-[85px] sm:size-[128px] shrink-0 flex items-center justify-center overflow-hidden">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <ResponsiveMediaImage
                           src={displayImg}
                           alt={item.name}
+                          variantRole="thumbnail"
                           className="max-h-full max-w-full object-contain"
                         />
                       </div>

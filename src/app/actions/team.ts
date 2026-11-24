@@ -19,6 +19,10 @@ import {
   generateInvitationToken,
   getStaffPortalBaseUrl,
 } from "@/services/staff/invitations";
+import {
+  resendOrReissueStaffInvitationCore,
+  type StaffInvitationRecordRow,
+} from "@/services/staff/invitation-service";
 import { isStaffSchemaPendingError } from "@/lib/staff-queries";
 import { ALL_GRANULAR_PERMISSIONS, type StaffAccountStatus } from "@/services/staff/permissions";
 
@@ -204,6 +208,9 @@ export async function inviteStaffMemberAction(input: {
       .eq("status", "pending")
       .maybeSingle();
 
+    let replacedExistingPending: { id: string; previousStatus: "pending" | "expired" } | null =
+      null;
+
     if (existingPending) {
       const stillValid = new Date(existingPending.expires_at).getTime() > Date.now();
       if (stillValid && !parsed.data.replaceExisting) {
@@ -219,6 +226,10 @@ export async function inviteStaffMemberAction(input: {
           revoked_at: new Date().toISOString(),
         })
         .eq("id", existingPending.id);
+      replacedExistingPending = {
+        id: existingPending.id,
+        previousStatus: stillValid ? "pending" : "expired",
+      };
     }
 
     const ttlHours = parsed.data.expiresInHours ?? DEFAULT_INVITATION_TTL_HOURS;
@@ -247,7 +258,9 @@ export async function inviteStaffMemberAction(input: {
       return { error: invErr?.message ?? "Failed to create invitation." };
     }
 
-    const activationUrl = `${getStaffPortalBaseUrl()}/staff/activate?token=${rawToken}`;
+    const activationUrl = `${getStaffPortalBaseUrl()}/staff/activate?token=${encodeURIComponent(
+      rawToken
+    )}`;
     const emailPayload = buildStaffInvitationEmail({
       recipientName: parsed.data.fullName,
       recipientEmail: normalizedEmail,
@@ -255,6 +268,7 @@ export async function inviteStaffMemberAction(input: {
       roleNames: roleNames.length > 0 ? roleNames : ["Custom Permission Set"],
       activationUrl,
       expiresHours: ttlHours,
+      expiresAtIso,
       invitedByName: actor.fullName || actor.email,
     });
 
@@ -264,6 +278,47 @@ export async function inviteStaffMemberAction(input: {
       html: emailPayload.html,
       text: emailPayload.text,
     });
+
+    if (emailRes.status === "failed") {
+      // Remove unsent invitation and restore any replaced prior invite cleanly
+      await adminClient.from("staff_invitations").delete().eq("id", inv.id);
+      if (replacedExistingPending) {
+        await adminClient
+          .from("staff_invitations")
+          .update({
+            status: replacedExistingPending.previousStatus,
+            revoked_at: null,
+          })
+          .eq("id", replacedExistingPending.id);
+      }
+
+      await logActivity({
+        userId: actor.id,
+        section: "cms",
+        action: "failed to deliver staff invitation",
+        entityType: "staff_invitation",
+        entityId: inv.id,
+        entityName: `${parsed.data.fullName} (${normalizedEmail})`,
+        actorName: actor.fullName,
+        actorEmail: actor.email,
+        department: actor.department,
+        outcome: "failed",
+        metadata: {
+          targetEmail: normalizedEmail,
+          targetDepartment: parsed.data.department,
+          roleNames,
+          emailStatus: "failed",
+          errorSummary: emailRes.error || "Resend provider error",
+        },
+      });
+
+      revalidateTeamPaths();
+      return {
+        error:
+          "Invitation email delivery failed via Resend. No pending invitation was committed — check Resend configuration and retry.",
+        emailStatus: "failed",
+      };
+    }
 
     await logActivity({
       userId: actor.id,
@@ -281,6 +336,7 @@ export async function inviteStaffMemberAction(input: {
         targetDepartment: parsed.data.department,
         roleNames,
         emailStatus: emailRes.status,
+        providerId: emailRes.providerId ?? null,
       },
     });
 
@@ -289,7 +345,10 @@ export async function inviteStaffMemberAction(input: {
     return {
       success: true,
       emailStatus: emailRes.status,
-      emailPreviewUrl: isResendConfigured() ? undefined : activationUrl,
+      emailPreviewUrl:
+        emailRes.status === "not_configured" && !isResendConfigured()
+          ? activationUrl
+          : undefined,
       message:
         emailRes.status === "sent"
           ? `Invitation sent to ${normalizedEmail}.`
@@ -297,6 +356,148 @@ export async function inviteStaffMemberAction(input: {
     };
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Failed to invite staff member." };
+  }
+}
+
+const resendInviteSchema = z.object({
+  invitationId: z.string().uuid("Invalid invitation ID."),
+  expiresInHours: z.number().int().min(1).max(336).optional(),
+});
+
+export async function resendStaffInvitationAction(input: {
+  invitationId: string;
+  expiresInHours?: number;
+}): Promise<TeamActionResult & { cooldownSeconds?: number }> {
+  let actor;
+  try {
+    actor = await requireSuperAdminAction();
+  } catch (err: unknown) {
+    return {
+      error:
+        err instanceof Error
+          ? err.message
+          : "Only an active Super Admin may resend staff invitations.",
+    };
+  }
+
+  const parsed = resendInviteSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message || "Invalid invitation details." };
+  }
+
+  try {
+    const adminClient = createAdminClient();
+    const res = await resendOrReissueStaffInvitationCore({
+      actor: {
+        id: actor.id,
+        email: actor.email,
+        fullName: actor.fullName,
+        department: actor.department,
+        isSuperAdmin: actor.isSuperAdmin,
+      },
+      invitationId: parsed.data.invitationId,
+      expiresInHours: parsed.data.expiresInHours,
+      sendEmail: sendTransactionalEmail,
+      isEmailProviderConfigured: isResendConfigured,
+      store: {
+        async getInvitationById(id) {
+          const { data } = await adminClient
+            .from("staff_invitations")
+            .select(
+              "id, email, full_name, phone, department, token_hash, assigned_role_ids, assigned_permissions, status, invited_by, invited_by_name, expires_at, accepted_at, revoked_at"
+            )
+            .eq("id", id)
+            .maybeSingle();
+          return (data as StaffInvitationRecordRow | null) ?? null;
+        },
+        async getProfileByEmail(email) {
+          const { data } = await adminClient
+            .from("profiles")
+            .select("id, is_staff, account_status")
+            .ilike("email", email)
+            .maybeSingle();
+          return data
+            ? {
+                id: String(data.id),
+                is_staff:
+                  typeof data.is_staff === "boolean" ? data.is_staff : null,
+                account_status: data.account_status
+                  ? String(data.account_status)
+                  : null,
+              }
+            : null;
+        },
+        async getActiveRolesByIds(roleIds) {
+          const { data } = await adminClient
+            .from("staff_roles")
+            .select("id, name, is_active")
+            .in("id", roleIds);
+          return (data ?? []).map((r) => ({
+            id: String(r.id),
+            name: String(r.name),
+            is_active: typeof r.is_active === "boolean" ? r.is_active : null,
+          }));
+        },
+        async updateInvitationPendingToken({
+          invitationId,
+          tokenHash,
+          expiresAtIso,
+          invitedById,
+          invitedByName,
+        }) {
+          const { data, error } = await adminClient
+            .from("staff_invitations")
+            .update({
+              status: "pending",
+              token_hash: tokenHash,
+              expires_at: expiresAtIso,
+              invited_by: invitedById,
+              invited_by_name: invitedByName,
+            })
+            .eq("id", invitationId)
+            .in("status", ["pending", "expired"])
+            .select("id")
+            .maybeSingle();
+          if (error) return { updated: false, error: error.message };
+          return { updated: Boolean(data) };
+        },
+        async restoreInvitationSnapshot(invitationId, snapshot) {
+          await adminClient
+            .from("staff_invitations")
+            .update({
+              status: snapshot.status,
+              token_hash: snapshot.token_hash,
+              expires_at: snapshot.expires_at,
+              invited_by: snapshot.invited_by,
+              invited_by_name: snapshot.invited_by_name,
+            })
+            .eq("id", invitationId);
+        },
+        async logActivity(entry) {
+          await logActivity({
+            userId: entry.userId,
+            section: "cms",
+            action: entry.action,
+            entityType: "staff_invitation",
+            entityId: entry.entityId,
+            entityName: entry.entityName,
+            actorName: entry.actorName,
+            actorEmail: entry.actorEmail,
+            department: entry.department,
+            outcome: entry.outcome,
+            metadata: entry.metadata,
+          });
+        },
+      },
+    });
+
+    revalidateTeamPaths();
+    return res;
+  } catch (err: unknown) {
+    return {
+      error:
+        err instanceof Error ? err.message : "Failed to resend staff invitation.",
+    };
   }
 }
 

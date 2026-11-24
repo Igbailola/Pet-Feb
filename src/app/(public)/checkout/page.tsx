@@ -20,6 +20,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { formatNaira } from "@/lib/public-types";
 import { trackEvent } from "@/lib/analytics";
 import { getCustomerProfileAction, type CustomerProfile } from "@/app/actions/customer-auth";
@@ -1035,10 +1036,10 @@ export default function CheckoutPage() {
                   return (
                     <div key={item.id} className="flex items-start gap-[12px]">
                       <div className="size-[56px] rounded-[8px] bg-[#F0EDED] border border-[#D9D9D9] p-[5px] shrink-0 flex items-center justify-center overflow-hidden">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <ResponsiveMediaImage
                           src={displayImg}
                           alt={item.name}
+                          variantRole="thumbnail"
                           className="max-h-full max-w-full object-contain"
                         />
                       </div>

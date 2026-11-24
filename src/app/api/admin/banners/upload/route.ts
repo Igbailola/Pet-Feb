@@ -1,24 +1,29 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/session";
-import { logActivity } from "@/lib/activity-log";
+import { revalidateBannerPaths } from "@/services/banners/server-helpers";
+import { formatBannerMutationError } from "@/services/banners/server-helpers";
 import {
   canManageBannerPlacement,
   canPerformBannerAction,
   getBannerPlacementDefinition,
 } from "@/services/banners/placements";
 import {
-  getBannerUploadLimits,
-  validateBannerMediaBuffer,
-} from "@/services/banners/media-validator";
-import {
   appendBannerVersionRecord,
   formatBannerActorName,
-  formatBannerMutationError,
   resolveEffectiveDraftSnapshot,
-  revalidateBannerPaths,
 } from "@/services/banners/server-helpers";
-import type { BannerSlot, BannerVersionRow, SiteBannerRow } from "@/services/banners/types";
+import type {
+  BannerSlot,
+  BannerVersionRow,
+  SiteBannerRow,
+} from "@/services/banners/types";
+import { getSessionUser } from "@/lib/session";
+import { logActivity } from "@/lib/activity-log";
+import {
+  MEDIA_CATEGORY_LIMITS,
+  validateClientImageSelection,
+} from "@/services/media/formats";
+import { validateProcessAndUploadMedia } from "@/services/media/storage-upload";
 
 export async function POST(request: Request) {
   try {
@@ -30,10 +35,8 @@ export async function POST(request: Request) {
       );
     }
 
-    let formData: FormData;
-    try {
-      formData = await request.formData();
-    } catch {
+    const formData = await request.formData().catch(() => null);
+    if (!formData) {
       return NextResponse.json(
         { error: "Invalid multipart upload request." },
         { status: 400 }
@@ -41,8 +44,8 @@ export async function POST(request: Request) {
     }
 
     const placementKey = String(formData.get("placementKey") ?? "").trim();
-    const slotRaw = String(formData.get("slot") ?? "desktop").trim();
-    const file = formData.get("file");
+    const slot = String(formData.get("slot") ?? "").trim() as BannerSlot;
+    const file = formData.get("file") as File | null;
 
     const def = getBannerPlacementDefinition(placementKey);
     if (!def) {
@@ -52,109 +55,83 @@ export async function POST(request: Request) {
       );
     }
 
-    if (
-      !canManageBannerPlacement(user, placementKey) ||
-      !canPerformBannerAction(user, placementKey, "create")
-    ) {
+    if (!canManageBannerPlacement(user, placementKey)) {
       return NextResponse.json(
         { error: "You do not have permission to upload banners for this placement." },
         { status: 403 }
       );
     }
 
-    if (slotRaw !== "desktop" && slotRaw !== "mobile") {
+    if (!canPerformBannerAction(user, placementKey, "create")) {
       return NextResponse.json(
-        { error: "Invalid banner asset slot. Must be 'desktop' or 'mobile'." },
+        { error: 'Forbidden: missing permission "banners.create" to upload banner assets.' },
+        { status: 403 }
+      );
+    }
+
+    if (slot !== "desktop" && slot !== "mobile") {
+      return NextResponse.json(
+        { error: "Invalid banner slot. Expected desktop or mobile." },
         { status: 400 }
       );
     }
-    const slot: BannerSlot = slotRaw;
 
     if (slot === "mobile" && !def.supports_mobile_asset) {
       return NextResponse.json(
-        { error: "This placement does not support a separate mobile banner asset." },
+        { error: "This banner placement does not support a separate mobile image." },
         { status: 400 }
       );
     }
 
-    if (!(file instanceof File)) {
+    if (!file || typeof file.arrayBuffer !== "function") {
       return NextResponse.json(
-        { error: "No image or GIF file was attached." },
+        { error: "No image file provided." },
         { status: 400 }
       );
     }
 
-    const limits = getBannerUploadLimits();
-    if (file.size <= 0) {
+    const mediaCategory = slot === "desktop" ? "banner_desktop" : "banner_mobile";
+    const categoryLimits = MEDIA_CATEGORY_LIMITS[mediaCategory];
+    const maxAllowedBytes = Math.max(categoryLimits.maxRawBytes, categoryLimits.maxGifBytes);
+    if (file.size > maxAllowedBytes) {
       return NextResponse.json(
-        { error: "Uploaded banner file is empty." },
-        { status: 400 }
-      );
-    }
-    if (file.size > limits.maxGifBytes) {
-      return NextResponse.json(
-        {
-          error: `Banner file exceeds maximum allowed size (${Math.round(
-            limits.maxGifBytes / (1024 * 1024)
-          )} MB).`,
-        },
-        { status: 400 }
-      );
-    }
-    const lowerFilename = (file.name || "").toLowerCase();
-    const isDeclaredGif = file.type === "image/gif" || lowerFilename.endsWith(".gif");
-    if (!isDeclaredGif && file.size > limits.maxImageBytes) {
-      return NextResponse.json(
-        {
-          error: `Static banner image exceeds maximum allowed size (${Math.round(
-            limits.maxImageBytes / (1024 * 1024)
-          )} MB).`,
-        },
-        { status: 400 }
+        { error: `File exceeds the maximum ${Math.round(maxAllowedBytes / (1024 * 1024))} MB upload limit.` },
+        { status: 413 }
       );
     }
 
-    const arrayBuffer = await file.arrayBuffer();
-    const buf = Buffer.from(arrayBuffer);
-
-    const validation = validateBannerMediaBuffer(buf, {
-      filename: file.name,
-      declaredMimeType: file.type,
-    });
-
-    if (!validation.valid || !validation.canonicalMimeType || !validation.canonicalExt) {
-      return NextResponse.json(
-        { error: validation.error || "Banner file validation failed." },
-        { status: 400 }
-      );
+    const preCheck = validateClientImageSelection(file, mediaCategory);
+    if (!preCheck.valid) {
+      return NextResponse.json({ error: preCheck.error }, { status: 400 });
     }
 
     // Authenticated SSR client — respects Postgres & Storage RLS (never service role)
     const supabase = await createClient();
-    const storagePath = `banners/${placementKey}/${slot}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${validation.canonicalExt}`;
 
-    const cleanupNewUpload = async () => {
-      await supabase.storage.from("media").remove([storagePath]).catch(() => {});
-    };
+    const uploadRes = await validateProcessAndUploadMedia({
+      supabase,
+      userId: user.id,
+      category: mediaCategory,
+      folder: `banners/${placementKey}`,
+      fixedStem: slot,
+      file,
+      entityType: "banner",
+      entityId: placementKey,
+    });
 
-    const { error: uploadErr } = await supabase.storage
-      .from("media")
-      .upload(storagePath, buf, {
-        contentType: validation.canonicalMimeType,
-        upsert: false,
-        cacheControl: "31536000",
-      });
-
-    if (uploadErr) {
+    if (!uploadRes.success) {
       return NextResponse.json(
-        { error: formatBannerMutationError(uploadErr.message) },
+        { error: formatBannerMutationError(uploadRes.error) },
         { status: 400 }
       );
     }
 
     const {
-      data: { publicUrl },
-    } = supabase.storage.from("media").getPublicUrl(storagePath);
+      storagePath,
+      publicUrl,
+      processed,
+      cleanup: cleanupNewUpload,
+    } = uploadRes.data;
 
     const { data: existingRowRaw, error: fetchErr } = await supabase
       .from("site_banners")
@@ -179,29 +156,29 @@ export async function POST(request: Request) {
       draft_desktop_storage_path:
         slot === "desktop" ? storagePath : effective.desktopStoragePath,
       draft_desktop_mime_type:
-        slot === "desktop" ? validation.canonicalMimeType : effective.desktopMimeType,
+        slot === "desktop" ? processed.outputMimeType : effective.desktopMimeType,
       draft_desktop_size_bytes:
-        slot === "desktop" ? validation.byteLength : effective.desktopSizeBytes,
+        slot === "desktop" ? processed.outputSizeBytes : effective.desktopSizeBytes,
       draft_desktop_width:
-        slot === "desktop" ? validation.width : effective.desktopWidth,
+        slot === "desktop" ? processed.width : effective.desktopWidth,
       draft_desktop_height:
-        slot === "desktop" ? validation.height : effective.desktopHeight,
+        slot === "desktop" ? processed.height : effective.desktopHeight,
       draft_desktop_is_animated:
-        slot === "desktop" ? validation.isAnimated : effective.desktopIsAnimated,
+        slot === "desktop" ? processed.isAnimated : effective.desktopIsAnimated,
 
       draft_mobile_url: slot === "mobile" ? publicUrl : effective.mobileUrl,
       draft_mobile_storage_path:
         slot === "mobile" ? storagePath : effective.mobileStoragePath,
       draft_mobile_mime_type:
-        slot === "mobile" ? validation.canonicalMimeType : effective.mobileMimeType,
+        slot === "mobile" ? processed.outputMimeType : effective.mobileMimeType,
       draft_mobile_size_bytes:
-        slot === "mobile" ? validation.byteLength : effective.mobileSizeBytes,
+        slot === "mobile" ? processed.outputSizeBytes : effective.mobileSizeBytes,
       draft_mobile_width:
-        slot === "mobile" ? validation.width : effective.mobileWidth,
+        slot === "mobile" ? processed.width : effective.mobileWidth,
       draft_mobile_height:
-        slot === "mobile" ? validation.height : effective.mobileHeight,
+        slot === "mobile" ? processed.height : effective.mobileHeight,
       draft_mobile_is_animated:
-        slot === "mobile" ? validation.isAnimated : effective.mobileIsAnimated,
+        slot === "mobile" ? processed.isAnimated : effective.mobileIsAnimated,
 
       draft_alt_text: effective.altText ?? def.default_alt_text,
       draft_cta_label: def.supports_cta_label
@@ -212,20 +189,28 @@ export async function POST(request: Request) {
         : null,
     };
 
-    const { data: savedRow, error: upsertErr } = await supabase
-      .from("site_banners")
-      .upsert(
-        {
-          placement_key: placementKey,
-          ...nextDraft,
-          has_unpublished_changes: true,
-          updated_by: user.id,
-          updated_by_name: actorName,
-        },
-        { onConflict: "placement_key" }
-      )
-      .select("*")
-      .single();
+    const draftPayload = {
+      ...nextDraft,
+      has_unpublished_changes: true,
+      updated_by: user.id,
+      updated_by_name: actorName,
+    };
+
+    const { data: savedRow, error: upsertErr } = existing
+      ? await supabase
+          .from("site_banners")
+          .update(draftPayload)
+          .eq("placement_key", placementKey)
+          .select("*")
+          .single()
+      : await supabase
+          .from("site_banners")
+          .insert({
+            placement_key: placementKey,
+            ...draftPayload,
+          })
+          .select("*")
+          .single();
 
     if (upsertErr) {
       await cleanupNewUpload();
@@ -236,11 +221,11 @@ export async function POST(request: Request) {
     }
 
     const kindLabel =
-      validation.format === "gif"
-        ? validation.isAnimated
-          ? `animated GIF (${validation.frameCount} frames)`
-          : "GIF"
-        : validation.format.toUpperCase();
+      processed.outputFormat === "gif" && processed.isAnimated
+        ? `animated GIF (${processed.frameCount} frames)`
+        : processed.wasConverted
+        ? `${processed.originalFormat.toUpperCase()} -> ${processed.outputFormat.toUpperCase()}`
+        : processed.outputFormat.toUpperCase();
 
     await appendBannerVersionRecord(supabase, {
       placementKey,
@@ -264,7 +249,7 @@ export async function POST(request: Request) {
       altText: nextDraft.draft_alt_text,
       ctaLabel: nextDraft.draft_cta_label,
       ctaUrl: nextDraft.draft_cta_url,
-      notes: `Uploaded ${slot} ${kindLabel} (${validation.width}x${validation.height}px)`,
+      notes: `Uploaded ${slot} ${kindLabel} (${processed.width}x${processed.height}px)`,
     });
 
     await logActivity({
@@ -289,13 +274,19 @@ export async function POST(request: Request) {
       success: true,
       slot,
       url: publicUrl,
+      thumbnailUrl: uploadRes.data.thumbnailUrl,
+      mobileVariantUrl: uploadRes.data.mobileUrl,
       storagePath,
-      mimeType: validation.canonicalMimeType,
-      byteLength: validation.byteLength,
-      width: validation.width,
-      height: validation.height,
-      isAnimated: validation.isAnimated,
-      frameCount: validation.frameCount,
+      mimeType: processed.outputMimeType,
+      byteLength: processed.outputSizeBytes,
+      width: processed.width,
+      height: processed.height,
+      isAnimated: processed.isAnimated,
+      frameCount: processed.frameCount,
+      originalFormat: processed.originalFormat,
+      outputFormat: processed.outputFormat,
+      wasConverted: processed.wasConverted,
+      wasOptimised: processed.wasOptimised,
       record: savedRow as SiteBannerRow,
       versions: (versions ?? []) as BannerVersionRow[],
     });

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ParallaxLayer } from "@/components/motion";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 
 interface ProjectItem {
   id: string;
@@ -119,10 +120,10 @@ export function HomeProjectAccordion() {
                           travel={14}
                           className="absolute -inset-x-0 -top-4 -bottom-4"
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <ResponsiveMediaImage
                             src={proj.image || "/figma-assets/about-event-china.png"}
                             alt={proj.title}
+                            variantRole="card"
                             className="w-full h-full object-cover"
                           />
                         </ParallaxLayer>

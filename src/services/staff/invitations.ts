@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { ADMIN_SECTIONS, type AdminSection } from "@/lib/rbac";
 import { LEGACY_SECTION_TO_PERMISSIONS } from "@/services/staff/permissions";
+import { getAppBaseUrl } from "@/lib/app-url";
 
 export const DEFAULT_INVITATION_TTL_HOURS = 48;
 
@@ -20,12 +21,7 @@ export function generateInvitationToken(): {
 }
 
 export function getStaffPortalBaseUrl(): string {
-  const explicit =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.VERCEL_URL ||
-    "http://localhost:3000";
-  const normalized = explicit.startsWith("http") ? explicit : `https://${explicit}`;
-  return normalized.replace(/\/+$/, "");
+  return getAppBaseUrl();
 }
 
 /**

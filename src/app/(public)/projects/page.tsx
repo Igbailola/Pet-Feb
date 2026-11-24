@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { ProjectsCatalog } from "@/components/public/ProjectsCatalog";
 import { getAllProjects } from "@/lib/projects-data";
 import { ProjectHeroSlider } from "@/components/public/ProjectHeroSlider";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { ScrollReveal } from "@/components/motion";
 
 export const metadata: Metadata = {
@@ -115,13 +116,13 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
                           <p className="text-[11px] text-gray-500 line-clamp-2">{item.summary}</p>
                         </div>
                         <div className="w-20 h-16 rounded-xl overflow-hidden shrink-0 bg-gray-200">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <ResponsiveMediaImage
                             src={
                               item.imageUrl ||
                               "https://framerusercontent.com/images/T17xko4xI33fpTlQYYKXJeZJwk.png?width=3906&height=1656"
                             }
                             alt={item.title}
+                            variantRole="thumbnail"
                             className="w-full h-full object-cover"
                           />
                         </div>

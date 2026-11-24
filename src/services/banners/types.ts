@@ -16,7 +16,16 @@ export type BannerPlacementKey =
   | "cart.hero"
   | "track_order.hero";
 
-export type BannerFormat = "jpeg" | "png" | "webp" | "gif";
+export type BannerFormat =
+  | "jpeg"
+  | "png"
+  | "webp"
+  | "gif"
+  | "heic"
+  | "heif"
+  | "avif"
+  | "tiff"
+  | "bmp";
 export type BannerStatus = "draft" | "published";
 export type BannerSlot = "desktop" | "mobile";
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { X, CheckCircle2, AlertCircle, Info, Zap, ArrowRight } from "lucide-react";
 import type { Product } from "@/lib/public-types";
 import { formatNaira, resolveMediaUrl } from "@/lib/public-types";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 
 interface HeroModalProps {
   product: Product | null;
@@ -97,10 +98,14 @@ export function HeroModal({ product }: HeroModalProps) {
             {/* Product Image */}
             <div className="my-5 rounded-xl overflow-hidden bg-gray-50 border border-gray-200 flex items-center justify-center min-h-[220px]">
               {imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <ResponsiveMediaImage
                   src={imageUrl}
                   alt={mainImage?.alt_text || product.name}
+                  variantRole="card"
+                  thumbnailUrl={mainImage?.thumbnail_url}
+                  mobileUrl={mainImage?.mobile_url}
+                  width={mainImage?.width}
+                  height={mainImage?.height}
                   className="w-full h-56 object-contain p-4"
                 />
               ) : (

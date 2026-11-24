@@ -3,7 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   experimental: {
     authInterrupts: true,
+    serverActions: {
+      bodySizeLimit: "20mb",
+    },
   },
+  serverExternalPackages: ["sharp", "libheif-js"],
   images: {
     dangerouslyAllowSVG: false,
     remotePatterns: [

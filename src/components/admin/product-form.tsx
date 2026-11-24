@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   createProduct,
   updateProduct,
-  addProductImage,
   deleteProductImage,
   setMainImage,
   attachAccessory,
@@ -16,11 +15,32 @@ import {
 } from "@/app/actions/products";
 import { PageHeader, FormField, useUnsavedChanges } from "./ui";
 import { useToast } from "./toast";
+import { AdminImageDropzone } from "./admin-image-dropzone";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { Select } from "@/components/ui/select";
 import { DEFAULT_ACCESSORIES, isShsCategory } from "@/lib/products-store";
-import { Upload, Star, X, LinkIcon, Unlink, ArrowLeft, Plus, CheckCircle2, ImageIcon, Loader2, AlertTriangle, PackagePlus } from "lucide-react";
+import {
+  ADMIN_IMAGE_ACCEPT_ATTR,
+  deriveProcessedImageVariants,
+  formatCategoryUploadHint,
+  validateClientImageSelection,
+} from "@/services/media/formats";
+import {
+  formatBytesCompact,
+  getExtensionLabel,
+  uploadAdminMediaFile,
+} from "@/lib/admin-media-upload";
+import { Upload, Star, X, LinkIcon, Unlink, ArrowLeft, Plus, CheckCircle2, ImageIcon, Loader2, AlertTriangle, PackagePlus, FileImage, AlertCircle } from "lucide-react";
 
-type ProductImage = { id: string; url: string; alt_text: string; sort_order: number; is_main: boolean };
+type ProductImage = {
+  id: string;
+  url: string;
+  thumbnail_url?: string | null;
+  mobile_url?: string | null;
+  alt_text: string;
+  sort_order: number;
+  is_main: boolean;
+};
 type Accessory = {
   id: string;
   name: string;
@@ -59,11 +79,70 @@ export function ProductForm({
   const [isDirty, setIsDirty] = useState(false);
   useUnsavedChanges(isDirty);
 
+  type StagedProductFile = {
+    file: File;
+    previewUrl: string;
+    name: string;
+    size: number;
+    ext: string;
+    previewFailed?: boolean;
+  };
+
   // Image upload previews & staged files (declared before useActionState callbacks)
   const fileRef = useRef<HTMLInputElement>(null);
-  const [previews, setPreviews] = useState<string[]>([]);
-  const [stagedFiles, setStagedFiles] = useState<File[]>([]);
-  const makeMainRef = useRef<HTMLInputElement>(null);
+  const [stagedImages, setStagedImages] = useState<StagedProductFile[]>([]);
+  const [makeMain, setMakeMain] = useState(false);
+  const [isDragOverGallery, setIsDragOverGallery] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadStatusText, setUploadStatusText] = useState<string | null>(null);
+
+  const clearAllStaged = () => {
+    setStagedImages((prev) => {
+      prev.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      return [];
+    });
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const uploadStagedSequentially = async (
+    targetProductId: string,
+    startingSortOrder: number
+  ): Promise<{ uploaded: number; failedErrors: string[] }> => {
+    let uploaded = 0;
+    const failedErrors: string[] = [];
+
+    setUploadingImages(true);
+    setUploadError(null);
+
+    for (let i = 0; i < stagedImages.length; i++) {
+      const item = stagedImages[i];
+      setUploadStatusText(
+        `Uploading photo ${i + 1} of ${stagedImages.length} (${item.name})…`
+      );
+      const res = await uploadAdminMediaFile({
+        category: "product",
+        entityId: targetProductId,
+        file: item.file,
+        sortOrder: startingSortOrder + i,
+        isMain: makeMain && i === 0,
+        onProgress: (pct) => {
+          setUploadStatusText(
+            `Uploading photo ${i + 1} of ${stagedImages.length} (${pct}%)…`
+          );
+        },
+      });
+      if (res.ok) {
+        uploaded += 1;
+      } else {
+        failedErrors.push(`${item.name}: ${res.error}`);
+      }
+    }
+
+    setUploadingImages(false);
+    setUploadStatusText(null);
+    return { uploaded, failedErrors };
+  };
 
   const action = isEdit ? updateProduct : createProduct;
   const [, formAction, pending] = useActionState<ActionResult, FormData>(async (prev, fd) => {
@@ -72,22 +151,24 @@ export function ProductForm({
       showToast(isEdit ? "Product updated successfully" : "Product created successfully", "success");
       setIsDirty(false);
       if (!isEdit) {
-        if (result.id && stagedFiles.length > 0) {
-          const imgFd = new FormData();
-          stagedFiles.forEach((f) => imgFd.append("files", f));
-          imgFd.append("product_id", result.id);
-          imgFd.append("alt_text", "");
-          imgFd.append("sort_order", "0");
-          if (makeMainRef.current?.checked) imgFd.append("is_main", "true");
-          const res = await addProductImage({}, imgFd);
-          if (res.error) {
-            showToast(`Product created, but image upload failed: ${res.error}`, "error");
+        if (result.id && stagedImages.length > 0) {
+          const { uploaded, failedErrors } = await uploadStagedSequentially(result.id, 0);
+          if (failedErrors.length > 0) {
+            const msg = failedErrors.join(" | ");
+            setUploadError(msg);
+            showToast(
+              uploaded > 0
+                ? `Product created; ${uploaded} uploaded, ${failedErrors.length} failed: ${msg}`
+                : `Product created, but image upload failed: ${msg}`,
+              "error"
+            );
           } else {
             showToast(
-              `${stagedFiles.length} product image${stagedFiles.length > 1 ? "s" : ""} uploaded`,
+              `${uploaded} product image${uploaded > 1 ? "s" : ""} optimised & uploaded`,
               "success"
             );
           }
+          clearAllStaged();
         }
         router.push("/admin/products");
       } else {
@@ -98,18 +179,34 @@ export function ProductForm({
     }
     return result;
   }, {});
-  const [, imgAction, imgPending] = useActionState<ActionResult, FormData>(async (prev, fd) => {
-    const result = await addProductImage(prev, fd);
-    if (result.success) {
-      showToast("Product image(s) uploaded successfully", "success");
-      setPreviews([]);
-      if (fileRef.current) fileRef.current.value = "";
-      router.refresh();
-    } else if (result.error) {
-      showToast(result.error, "error");
+
+  const handleUploadStagedToExistingProduct = async () => {
+    if (!product || stagedImages.length === 0 || uploadingImages) return;
+    const { uploaded, failedErrors } = await uploadStagedSequentially(
+      product.id,
+      product.product_images.length
+    );
+
+    if (failedErrors.length > 0) {
+      const msg = failedErrors.join(" | ");
+      setUploadError(msg);
+      showToast(
+        uploaded > 0
+          ? `${uploaded} uploaded; ${failedErrors.length} failed: ${msg}`
+          : msg,
+        "error"
+      );
+      if (uploaded > 0) router.refresh();
+      return;
     }
-    return result;
-  }, {});
+
+    showToast(
+      `${uploaded} product photo${uploaded > 1 ? "s" : ""} converted, optimised & saved`,
+      "success"
+    );
+    clearAllStaged();
+    router.refresh();
+  };
   const [attached, setAttached] = useState<string[]>(attachedIds);
 
   // Merge DB accessories with DEFAULT_ACCESSORIES so admin always has full catalogue options
@@ -145,72 +242,176 @@ export function ProductForm({
   const [accPrice, setAccPrice] = useState("");
   const [accDesc, setAccDesc] = useState("");
   const [accStatus, setAccStatus] = useState<"published" | "draft">("published");
-  const [accImageFile, setAccImageFile] = useState<File | null>(null);
-  const [accImagePreview, setAccImagePreview] = useState<string | null>(null);
+  const [accImageUrl, setAccImageUrl] = useState("");
+  const [isUploadingAccImg, setIsUploadingAccImg] = useState(false);
   const [isSavingAcc, setIsSavingAcc] = useState(false);
-  const accFileRef = useRef<HTMLInputElement>(null);
+
+  const stageSelectedFiles = (rawList: FileList | File[]) => {
+    setUploadError(null);
+    const incoming = Array.from(rawList);
+    if (incoming.length === 0) return;
+
+    const accepted: StagedProductFile[] = [];
+    const rejected: string[] = [];
+
+    for (const f of incoming) {
+      const check = validateClientImageSelection(f, "product");
+      if (check.valid) {
+        accepted.push({
+          file: f,
+          previewUrl: URL.createObjectURL(f),
+          name: f.name,
+          size: f.size,
+          ext: getExtensionLabel(f.name),
+        });
+      } else {
+        rejected.push(`${f.name}: ${check.error}`);
+      }
+    }
+
+    if (rejected.length > 0) {
+      const msg = rejected.join(" · ");
+      setUploadError(msg);
+      showToast(rejected[0], "error");
+    }
+
+    if (accepted.length > 0) {
+      setStagedImages((prev) => [...prev, ...accepted]);
+    }
+  };
 
   const handleFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith("image/"));
-    if (files.length > 0) {
-      setStagedFiles(files);
-      setPreviews(files.map((f) => URL.createObjectURL(f)));
-    } else {
-      setStagedFiles([]);
-      setPreviews([]);
-      if (fileRef.current) fileRef.current.value = "";
+    if (e.target.files) {
+      stageSelectedFiles(e.target.files);
+      e.target.value = "";
     }
   };
 
   const imageControls = (
     <>
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-        <div className="flex-1 w-full">
-          <input
-            ref={fileRef}
-            type="file"
-            name="files"
-            accept="image/*"
-            multiple
-            onChange={handleFilesChange}
-            className="block w-full text-xs text-[#333] file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-white file:border file:border-[#D9D9D9] file:text-[#333] hover:file:bg-[#F2F2F2] file:cursor-pointer"
-          />
-        </div>
+      <label
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!uploadingImages) setIsDragOverGallery(true);
+        }}
+        onDragLeave={() => setIsDragOverGallery(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragOverGallery(false);
+          if (uploadingImages) return;
+          if (e.dataTransfer.files?.length) {
+            stageSelectedFiles(e.dataTransfer.files);
+          }
+        }}
+        className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-5 text-center transition cursor-pointer ${
+          isDragOverGallery
+            ? "border-[#47701E] bg-[#E8F3DA]/60"
+            : "border-[#D1D5DB] bg-white hover:border-[#7BB042]"
+        } ${uploadingImages ? "opacity-60 pointer-events-none" : ""}`}
+      >
+        <Upload size={18} className="text-[#47701E] mb-1.5" />
+        <p className="text-xs font-semibold text-[#111827]">
+          Click to select or drag &amp; drop product photos
+        </p>
+        <p className="text-[11px] text-[#6B7280] mt-1">
+          {formatCategoryUploadHint("product")}
+        </p>
+        <input
+          ref={fileRef}
+          type="file"
+          name="files"
+          disabled={uploadingImages}
+          accept={ADMIN_IMAGE_ACCEPT_ATTR}
+          multiple
+          onChange={handleFilesChange}
+          className="sr-only"
+        />
+      </label>
+
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-xs font-medium text-[#333] cursor-pointer whitespace-nowrap">
           <input
             type="checkbox"
-            name="is_main"
-            value="true"
-            ref={isEdit ? undefined : makeMainRef}
+            checked={makeMain}
+            onChange={(e) => setMakeMain(e.target.checked)}
             className="rounded text-[#7BB042] focus:ring-[#7BB042]"
           />
-          Make primary thumbnail
+          Make first uploaded photo the primary thumbnail
         </label>
         <button
-          type="submit"
+          type={isEdit ? "button" : "submit"}
           form={isEdit ? undefined : "product-form"}
-          disabled={isEdit ? imgPending || previews.length === 0 : pending || stagedFiles.length === 0}
-          className="inline-flex items-center gap-1.5 bg-[#333] hover:bg-black text-white font-semibold rounded-xl px-5 py-2.5 text-xs disabled:opacity-50 transition shadow-sm whitespace-nowrap"
+          onClick={isEdit ? handleUploadStagedToExistingProduct : undefined}
+          disabled={isEdit ? uploadingImages || stagedImages.length === 0 : pending || uploadingImages || stagedImages.length === 0}
+          className="inline-flex items-center gap-1.5 bg-[#333] hover:bg-black text-white font-semibold rounded-xl px-5 py-2.5 text-xs disabled:opacity-50 transition shadow-sm whitespace-nowrap cursor-pointer"
         >
-          <Upload size={14} />{" "}
+          {uploadingImages ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}{" "}
           {isEdit
-            ? imgPending
-              ? "Uploading…"
-              : `Upload ${previews.length > 1 ? `${previews.length} photos` : "photo"}`
-            : pending
-              ? "Saving…"
-              : stagedFiles.length > 1
-                ? `Upload ${stagedFiles.length} photos`
-                : "Upload photo"}
+            ? uploadingImages
+              ? uploadStatusText || "Uploading…"
+              : `Upload ${stagedImages.length > 1 ? `${stagedImages.length} photos` : "photo"}`
+            : pending || uploadingImages
+              ? uploadStatusText || "Saving…"
+              : stagedImages.length > 1
+                ? `Create & upload ${stagedImages.length} photos`
+                : "Create & upload photo"}
         </button>
       </div>
 
+      {uploadStatusText && (
+        <div className="rounded-lg border border-[#C3E49E] bg-[#F2F7EC] px-3 py-2 text-xs font-medium text-[#2F5212]">
+          {uploadStatusText}
+        </div>
+      )}
+
+      {uploadError && (
+        <div className="flex items-start gap-2 rounded-lg border border-[#F2B8B5] bg-[#FCE8E6] px-3 py-2 text-xs text-[#8C1D18]">
+          <AlertCircle size={14} className="shrink-0 mt-0.5" />
+          <span>{uploadError}</span>
+        </div>
+      )}
+
       {/* Multi-image preview grid */}
-      {previews.length > 0 && (
+      {stagedImages.length > 0 && (
         <div className="pt-2 border-t border-[#E5E5E5]/60 flex flex-wrap gap-2.5">
-          {previews.map((src, i) => (
-            <div key={i} className="relative group rounded-lg overflow-hidden border border-[#D9D9D9] bg-white">
-              <img src={src} alt={`Preview ${i + 1}`} className="w-16 h-16 sm:w-20 sm:h-20 object-cover" />
+          {stagedImages.map((item, i) => (
+            <div
+              key={`${item.name}-${i}`}
+              className="relative group rounded-lg overflow-hidden border border-[#D9D9D9] bg-white w-20 h-20 flex items-center justify-center"
+            >
+              {!item.previewFailed ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={item.previewUrl}
+                  alt={`Preview ${i + 1}`}
+                  onError={() => {
+                    setStagedImages((prev) =>
+                      prev.map((x, idx) => (idx === i ? { ...x, previewFailed: true } : x))
+                    );
+                  }}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center p-1 text-center bg-[#F2F7EC] w-full h-full">
+                  <FileImage size={16} className="text-[#47701E]" />
+                  <span className="text-[10px] font-bold text-[#2F5212]">{item.ext}</span>
+                  <span className="text-[9px] text-[#5C5C5C]">
+                    {formatBytesCompact(item.size)}
+                  </span>
+                </div>
+              )}
+              <button
+                type="button"
+                disabled={uploadingImages}
+                onClick={() => {
+                  URL.revokeObjectURL(item.previewUrl);
+                  setStagedImages((prev) => prev.filter((_, idx) => idx !== i));
+                }}
+                aria-label={`Remove staged image ${item.name}`}
+                className="no-btn-slide absolute top-0.5 right-0.5 bg-white/95 text-[#B3261E] rounded-full p-0.5 shadow-xs hover:bg-[#FCE8E6] cursor-pointer"
+              >
+                <X size={11} />
+              </button>
               <span className="absolute bottom-0 right-0 bg-black/70 text-white text-[9px] px-1 font-bold">
                 #{i + 1}
               </span>
@@ -221,7 +422,7 @@ export function ProductForm({
 
       {!isEdit && (
         <p className="text-[11px] text-[#767676]">
-          Selected images are uploaded automatically right after the product is created.
+          Selected images are uploaded and auto-optimised one by one right after the product is created.
         </p>
       )}
     </>
@@ -475,8 +676,8 @@ export function ProductForm({
             </p>
           </div>
           <span className="text-xs text-[#5C5C5C] font-semibold bg-[#F8F8F8] border border-[#D9D9D9] px-2.5 py-1 rounded-lg">
-            {(isEdit ? product.product_images.length : stagedFiles.length)} image
-            {(isEdit ? product.product_images.length : stagedFiles.length) !== 1 ? "s" : ""}
+            {(isEdit ? product.product_images.length : stagedImages.length)} image
+            {(isEdit ? product.product_images.length : stagedImages.length) !== 1 ? "s" : ""}
           </span>
         </div>
 
@@ -485,9 +686,15 @@ export function ProductForm({
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 mb-6">
               {product.product_images
                 .sort((a, b) => a.sort_order - b.sort_order)
-                .map((img) => (
+                .map((img) => {
+                  const thumbSrc =
+                    img.thumbnail_url ||
+                    deriveProcessedImageVariants(img.url).thumbnailUrl ||
+                    img.url;
+                  return (
                   <div key={img.id} className="relative group rounded-xl overflow-hidden border border-[#D9D9D9] shadow-xs">
-                    <img src={img.url} alt={img.alt_text} className="w-full h-36 object-cover bg-[#F2F2F2]" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={thumbSrc} alt={img.alt_text} className="w-full h-36 object-cover bg-[#F2F2F2]" />
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-end justify-between p-2">
                       <button
                         type="button"
@@ -520,30 +727,22 @@ export function ProductForm({
                       </span>
                     )}
                   </div>
-                ))}
+                  );
+                })}
             </div>
           )}
 
           {/* Upload new images (supports multiple) */}
-          <div className="bg-[#F8F8F8] rounded-xl p-4 sm:p-5 border border-[#E5E5E5]">
+          <div className="bg-[#F8F8F8] rounded-xl p-4 sm:p-5 border border-[#E5E5E5] space-y-3">
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs font-bold text-[#333]">Upload product images</p>
-              {previews.length > 0 && (
+              {stagedImages.length > 0 && (
                 <span className="text-[11px] font-semibold text-[#2F5212] bg-[#E8F3DA] px-2 py-0.5 rounded-full">
-                  {previews.length} photo{previews.length > 1 ? "s" : ""} selected
+                  {stagedImages.length} photo{stagedImages.length > 1 ? "s" : ""} staged
                 </span>
               )}
             </div>
-            {isEdit ? (
-              <form action={(fd) => { imgAction(fd); }} className="space-y-3">
-                <input type="hidden" name="product_id" value={product.id} />
-                <input type="hidden" name="alt_text" value="" />
-                <input type="hidden" name="sort_order" value={product.product_images.length.toString()} />
-                {imageControls}
-              </form>
-            ) : (
-              <div className="space-y-3">{imageControls}</div>
-            )}
+            <div className="space-y-3">{imageControls}</div>
           </div>
       </div>
 
@@ -623,29 +822,19 @@ export function ProductForm({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <div className="space-y-4 mb-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#333] mb-1">Accessory Image</label>
-                  <div className="flex items-center gap-3">
-                    <input
-                      ref={accFileRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          setAccImageFile(file);
-                          setAccImagePreview(URL.createObjectURL(file));
-                        }
-                      }}
-                      className="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-[#E8F3DA] file:text-[#2F5212] hover:file:bg-[#D2E8B5]"
-                    />
-                    {accImagePreview && (
-                      <div className="w-10 h-10 rounded-lg overflow-hidden border border-gray-200 shrink-0">
-                        <img src={accImagePreview} alt="Preview" className="w-full h-full object-cover" />
-                      </div>
-                    )}
-                  </div>
+                  <label className="block text-xs font-semibold text-[#333] mb-1.5">Accessory Image</label>
+                  <AdminImageDropzone
+                    category="accessory"
+                    compact
+                    currentUrl={accImageUrl || null}
+                    altText={accName || "Accessory image"}
+                    emptyLabel="Click to browse or drag & drop accessory photo"
+                    onUploaded={(res) => setAccImageUrl(res.url)}
+                    onClear={() => setAccImageUrl("")}
+                    onUploadingChange={setIsUploadingAccImg}
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#333] mb-1">Publish Status</label>
@@ -670,7 +859,7 @@ export function ProductForm({
                 </button>
                 <button
                   type="button"
-                  disabled={isSavingAcc || !accName.trim() || !accPrice.trim()}
+                  disabled={isSavingAcc || isUploadingAccImg || !accName.trim() || !accPrice.trim()}
                   onClick={async () => {
                     setIsSavingAcc(true);
                     try {
@@ -679,7 +868,7 @@ export function ProductForm({
                       fd.append("price", accPrice.trim());
                       if (accDesc.trim()) fd.append("description", accDesc.trim());
                       fd.append("status", accStatus);
-                      if (accImageFile) fd.append("image_file", accImageFile);
+                      if (accImageUrl) fd.append("image_url", accImageUrl);
                       fd.append("attach_to_product_id", product.id);
 
                       const res = await createAccessory({}, fd);
@@ -696,8 +885,7 @@ export function ProductForm({
                         setAccName("");
                         setAccPrice("");
                         setAccDesc("");
-                        setAccImageFile(null);
-                        setAccImagePreview(null);
+                        setAccImageUrl("");
                       }
                     } catch (err: unknown) {
                       showToast(err instanceof Error ? err.message : "Failed to create accessory", "error");
@@ -731,7 +919,7 @@ export function ProductForm({
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-lg bg-white border border-[#C3E49E] flex items-center justify-center shrink-0 overflow-hidden">
                         {acc.image_url ? (
-                          <img src={acc.image_url} alt={acc.name} className="w-full h-full object-cover" />
+                          <ResponsiveMediaImage src={acc.image_url} alt={acc.name} variantRole="thumbnail" className="w-full h-full object-cover" />
                         ) : (
                           <ImageIcon size={18} className="text-[#7BB042]" />
                         )}
@@ -787,7 +975,7 @@ export function ProductForm({
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-10 h-10 rounded-lg bg-white border border-[#E5E7EB] flex items-center justify-center shrink-0 overflow-hidden">
                           {acc.image_url ? (
-                            <img src={acc.image_url} alt={acc.name} className="w-full h-full object-cover" />
+                            <ResponsiveMediaImage src={acc.image_url} alt={acc.name} variantRole="thumbnail" className="w-full h-full object-cover" />
                           ) : (
                             <ImageIcon size={18} className="text-[#9CA3AF]" />
                           )}

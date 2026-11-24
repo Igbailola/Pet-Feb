@@ -12,6 +12,7 @@ import {
   Pagination,
   SortSelect,
 } from "./ui";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { deleteBlogPost } from "@/app/actions/blog";
 import { Sheet } from "@/components/ui/sheet";
 import { ConfirmActionDialog } from "./confirm-action-dialog";
@@ -435,10 +436,10 @@ export function BlogList({
 
             {drawerPost.cover_image && (
               <div className="aspect-video rounded-xl border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <ResponsiveMediaImage
                   src={drawerPost.cover_image}
                   alt={drawerPost.title}
+                  variantRole="card"
                   className="w-full h-full object-cover"
                 />
               </div>

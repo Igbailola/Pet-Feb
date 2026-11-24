@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { CheckCircle2, Quote } from "lucide-react";
 import { resolveMediaUrl, type Testimonial } from "@/lib/public-types";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 
 interface TestimonialCarouselProps {
   testimonials: Testimonial[];
@@ -20,10 +21,10 @@ function TestimonialCard({ t }: { t: Testimonial }) {
       <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {t.photo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={resolveMediaUrl(t.photo_url) ?? undefined}
+            <ResponsiveMediaImage
+              src={resolveMediaUrl(t.photo_url) || t.photo_url}
               alt={t.author_name}
+              variantRole="avatar"
               className="w-11 h-11 rounded-full object-cover border-2 border-[#7BB042]/30 shadow-xs shrink-0"
             />
           ) : (

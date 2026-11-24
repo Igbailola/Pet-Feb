@@ -10,6 +10,19 @@ import { revalidatePath } from "next/cache";
 import { productSchema, accessorySchema, productImageSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
 import { isShsCategory } from "@/lib/products-store";
+import { validateProcessAndUploadMedia } from "@/services/media/storage-upload";
+
+function isMissingProductImageMetaCol(message?: string | null): boolean {
+  if (!message) return false;
+  return (
+    message.includes("thumbnail_url") ||
+    message.includes("mobile_url") ||
+    message.includes("mime_type") ||
+    message.includes("size_bytes") ||
+    message.includes("width") ||
+    message.includes("height")
+  );
+}
 
 export type ActionResult = { success?: boolean; error?: string; id?: string };
 
@@ -296,10 +309,10 @@ export async function addProductImage(_prev: ActionResult, formData: FormData): 
   const filesList = formData.getAll("files") as File[];
   const fileSingles = formData.getAll("file") as File[];
   const rawFiles = filesList.length > 0 ? filesList : fileSingles;
-  const validFiles = rawFiles.filter((f) => f && typeof f === "object" && f.size > 0 && f.type.startsWith("image/"));
+  const validFiles = rawFiles.filter((f) => f && typeof f === "object" && f.size > 0);
 
   if (validFiles.length === 0) {
-    return { error: "Please select at least one valid image file (JPG, PNG, WebP)" };
+    return { error: "Please select at least one valid image file." };
   }
 
   const supabase = await createClient();
@@ -311,15 +324,23 @@ export async function addProductImage(_prev: ActionResult, formData: FormData): 
 
   for (let i = 0; i < validFiles.length; i++) {
     const file = validFiles[i];
-    const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const path = `products/${productId}/${Date.now()}-${i}-${safeName}`;
-    const { error: uploadErr } = await supabase.storage.from("media").upload(path, file);
-    if (uploadErr) {
-      if (uploadedCount === 0) return { error: uploadErr.message };
+    const uploadRes = await validateProcessAndUploadMedia({
+      supabase,
+      userId: user.id,
+      category: "product",
+      folder: `products/${productId}`,
+      file,
+      altText: (formData.get("alt_text") as string) || file.name,
+      entityType: "product",
+      entityId: productId,
+    });
+
+    if (!uploadRes.success) {
+      if (uploadedCount === 0) return { error: uploadRes.error };
       break;
     }
 
-    const { data: { publicUrl } } = supabase.storage.from("media").getPublicUrl(path);
+    const { publicUrl, thumbnailUrl, mobileUrl, processed, cleanup } = uploadRes.data;
 
     const makeThisMain = isMain && i === 0;
     if (makeThisMain) {
@@ -332,15 +353,41 @@ export async function addProductImage(_prev: ActionResult, formData: FormData): 
       alt_text: (formData.get("alt_text") as string) || file.name,
       sort_order: baseSortOrder + i,
       is_main: makeThisMain,
+      thumbnail_url: thumbnailUrl,
+      mobile_url: mobileUrl,
+      width: processed.width,
+      height: processed.height,
+      mime_type: processed.outputMimeType,
+      size_bytes: processed.outputSizeBytes,
     };
     const parsed = productImageSchema.safeParse(imgData);
     if (!parsed.success) {
+      await cleanup();
       if (uploadedCount === 0) return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
       break;
     }
 
-    const { data: inserted, error: insertErr } = await supabase.from("product_images").insert(parsed.data).select("id").single();
+    let { data: inserted, error: insertErr } = await supabase.from("product_images").insert(parsed.data).select("id").single();
+    if (insertErr && isMissingProductImageMetaCol(insertErr.message)) {
+      const {
+        thumbnail_url: _t,
+        mobile_url: _m,
+        width: _w,
+        height: _h,
+        mime_type: _mt,
+        size_bytes: _sb,
+        ...legacyPayload
+      } = parsed.data;
+      void _t;
+      void _m;
+      void _w;
+      void _h;
+      void _mt;
+      void _sb;
+      ({ data: inserted, error: insertErr } = await supabase.from("product_images").insert(legacyPayload).select("id").single());
+    }
     if (insertErr) {
+      await cleanup();
       if (uploadedCount === 0) return { error: insertErr.message };
       break;
     }
@@ -427,18 +474,22 @@ export async function createAccessory(_prev: ActionResult, formData: FormData): 
 
   let imageUrl = (formData.get("image_url") as string) || undefined;
   const imageFile = formData.get("image_file") as File | null;
+  let cleanupAccUpload: (() => Promise<void>) | null = null;
 
   if (imageFile && imageFile.size > 0 && typeof imageFile.name === "string") {
-    const ext = imageFile.name.split(".").pop() || "jpg";
-    const path = `accessories/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-    const { error: uploadErr } = await supabase.storage.from("media").upload(path, imageFile, {
-      contentType: imageFile.type,
-      upsert: true,
+    const uploadRes = await validateProcessAndUploadMedia({
+      supabase,
+      userId: user.id,
+      category: "accessory",
+      folder: "accessories",
+      file: imageFile,
+      entityType: "accessory",
     });
-    if (!uploadErr) {
-      const { data: pubUrl } = supabase.storage.from("media").getPublicUrl(path);
-      imageUrl = pubUrl.publicUrl;
+    if (!uploadRes.success) {
+      return { error: uploadRes.error };
     }
+    imageUrl = uploadRes.data.publicUrl;
+    cleanupAccUpload = uploadRes.data.cleanup;
   }
 
   const raw = {
@@ -449,10 +500,16 @@ export async function createAccessory(_prev: ActionResult, formData: FormData): 
     status: (formData.get("status") as string) || "published",
   };
   const parsed = accessorySchema.safeParse(raw);
-  if (!parsed.success) return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
+  if (!parsed.success) {
+    if (cleanupAccUpload) await cleanupAccUpload();
+    return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
+  }
 
   const { data, error } = await supabase.from("accessories").insert(parsed.data).select("*").single();
-  if (error) return { error: error.message };
+  if (error) {
+    if (cleanupAccUpload) await cleanupAccUpload();
+    return { error: error.message };
+  }
 
   const attachToProductId = formData.get("attach_to_product_id") as string | null;
   if (attachToProductId) {
@@ -484,18 +541,23 @@ export async function updateAccessory(_prev: ActionResult, formData: FormData): 
 
   let imageUrl = (formData.get("image_url") as string) || undefined;
   const imageFile = formData.get("image_file") as File | null;
+  let cleanupAccUpload: (() => Promise<void>) | null = null;
 
   if (imageFile && imageFile.size > 0 && typeof imageFile.name === "string") {
-    const ext = imageFile.name.split(".").pop() || "jpg";
-    const path = `accessories/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-    const { error: uploadErr } = await supabase.storage.from("media").upload(path, imageFile, {
-      contentType: imageFile.type,
-      upsert: true,
+    const uploadRes = await validateProcessAndUploadMedia({
+      supabase,
+      userId: user.id,
+      category: "accessory",
+      folder: "accessories",
+      file: imageFile,
+      entityType: "accessory",
+      entityId: id,
     });
-    if (!uploadErr) {
-      const { data: pubUrl } = supabase.storage.from("media").getPublicUrl(path);
-      imageUrl = pubUrl.publicUrl;
+    if (!uploadRes.success) {
+      return { error: uploadRes.error };
     }
+    imageUrl = uploadRes.data.publicUrl;
+    cleanupAccUpload = uploadRes.data.cleanup;
   }
 
   const raw = {
@@ -506,10 +568,16 @@ export async function updateAccessory(_prev: ActionResult, formData: FormData): 
     status: (formData.get("status") as string) || "published",
   };
   const parsed = accessorySchema.safeParse(raw);
-  if (!parsed.success) return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
+  if (!parsed.success) {
+    if (cleanupAccUpload) await cleanupAccUpload();
+    return { error: parsed.error.issues.map((e: {message: string}) => e.message).join(", ") };
+  }
 
   const { data, error } = await supabase.from("accessories").update(parsed.data).eq("id", id).select("*").single();
-  if (error) return { error: error.message };
+  if (error) {
+    if (cleanupAccUpload) await cleanupAccUpload();
+    return { error: error.message };
+  }
 
   await logActivity({
     userId: user.id,

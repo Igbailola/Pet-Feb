@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Zap, Filter } from "lucide-react";
 import type { ProjectDetail } from "@/lib/projects-data";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 
 interface ProjectsCatalogProps {
   projects: ProjectDetail[];
@@ -171,13 +172,13 @@ export function ProjectsCatalog({
             >
               <div className="space-y-2.5 sm:space-y-3">
                 <div className="h-44 sm:h-52 w-full overflow-hidden rounded-[14px] sm:rounded-[16px] bg-gray-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <ResponsiveMediaImage
                     src={
                       item.imageUrl ||
                       "https://framerusercontent.com/images/T17xko4xI33fpTlQYYKXJeZJwk.png?width=3906&height=1656"
                     }
                     alt={item.title}
+                    variantRole="card"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>

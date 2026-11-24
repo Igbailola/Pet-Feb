@@ -131,20 +131,28 @@ export async function saveBannerDraftAction(input: {
     draft_cta_url: nextCtaUrl,
   };
 
-  const { data: savedRow, error: saveErr } = await supabase
-    .from("site_banners")
-    .upsert(
-      {
-        placement_key: def.placement_key,
-        ...draftFields,
-        has_unpublished_changes: true,
-        updated_by: user.id,
-        updated_by_name: actorName,
-      },
-      { onConflict: "placement_key" }
-    )
-    .select("*")
-    .single();
+  const savePayload = {
+    ...draftFields,
+    has_unpublished_changes: true,
+    updated_by: user.id,
+    updated_by_name: actorName,
+  };
+
+  const { data: savedRow, error: saveErr } = existing
+    ? await supabase
+        .from("site_banners")
+        .update(savePayload)
+        .eq("placement_key", def.placement_key)
+        .select("*")
+        .single()
+    : await supabase
+        .from("site_banners")
+        .insert({
+          placement_key: def.placement_key,
+          ...savePayload,
+        })
+        .select("*")
+        .single();
 
   if (saveErr) {
     return { error: formatBannerMutationError(saveErr.message) };
@@ -224,81 +232,133 @@ export async function publishBannerAction(input: {
   const existing = (existingRaw as SiteBannerRow | null) ?? null;
   const effective = resolveEffectiveDraftSnapshot(existing);
 
-  if (!effective.desktopUrl) {
+  if (!existing || !effective.desktopUrl) {
     return {
       error:
         "Upload a custom banner image or animated GIF before publishing this placement.",
     };
   }
 
+  const canEditDraft = canPerformBannerAction(user, def.placement_key, "edit");
   const actorName = formatBannerActorName(user);
-  const nextAltText =
-    (input.altText !== undefined ? (input.altText ?? "").trim() : effective.altText) ||
-    def.default_alt_text;
-  const nextCtaLabel = def.supports_cta_label
-    ? input.ctaLabel !== undefined
-      ? (input.ctaLabel ?? "").trim() || null
-      : effective.ctaLabel
+  const existingSnapshotAlt =
+    existing.draft_alt_text ?? existing.published_alt_text ?? null;
+  const existingSnapshotCtaLabel = def.supports_cta_label
+    ? existing.draft_cta_label ?? existing.published_cta_label ?? null
     : null;
-  const nextCtaUrl = def.supports_destination_url
-    ? input.ctaUrl !== undefined
-      ? urlCheck.value
-      : effective.ctaUrl
+  const existingSnapshotCtaUrl = def.supports_destination_url
+    ? existing.draft_cta_url ?? existing.published_cta_url ?? null
     : null;
+
+  if (!canEditDraft) {
+    if (
+      input.altText !== undefined &&
+      (input.altText ?? "").trim() !==
+        (existingSnapshotAlt ?? def.default_alt_text)
+    ) {
+      return {
+        error:
+          'Forbidden: missing permission "banners.edit" to modify alt text while publishing.',
+      };
+    }
+    if (
+      def.supports_cta_label &&
+      input.ctaLabel !== undefined &&
+      ((input.ctaLabel ?? "").trim() || null) !== existingSnapshotCtaLabel
+    ) {
+      return {
+        error:
+          'Forbidden: missing permission "banners.edit" to modify CTA label while publishing.',
+      };
+    }
+    if (
+      def.supports_destination_url &&
+      input.ctaUrl !== undefined &&
+      urlCheck.value !== existingSnapshotCtaUrl
+    ) {
+      return {
+        error:
+          'Forbidden: missing permission "banners.edit" to modify CTA URL while publishing.',
+      };
+    }
+  }
+
+  const nextAltText = canEditDraft
+    ? (input.altText !== undefined
+        ? (input.altText ?? "").trim()
+        : effective.altText) || def.default_alt_text
+    : existingSnapshotAlt;
+  const nextCtaLabel = canEditDraft
+    ? def.supports_cta_label
+      ? input.ctaLabel !== undefined
+        ? (input.ctaLabel ?? "").trim() || null
+        : effective.ctaLabel
+      : null
+    : existingSnapshotCtaLabel;
+  const nextCtaUrl = canEditDraft
+    ? def.supports_destination_url
+      ? input.ctaUrl !== undefined
+        ? urlCheck.value
+        : effective.ctaUrl
+      : null
+    : existingSnapshotCtaUrl;
 
   const nowIso = new Date().toISOString();
 
+  const publishPayload: Record<string, unknown> = {
+    ...(canEditDraft
+      ? {
+          draft_desktop_url: effective.desktopUrl,
+          draft_desktop_storage_path: effective.desktopStoragePath,
+          draft_desktop_mime_type: effective.desktopMimeType,
+          draft_desktop_size_bytes: effective.desktopSizeBytes,
+          draft_desktop_width: effective.desktopWidth,
+          draft_desktop_height: effective.desktopHeight,
+          draft_desktop_is_animated: effective.desktopIsAnimated,
+          draft_mobile_url: effective.mobileUrl,
+          draft_mobile_storage_path: effective.mobileStoragePath,
+          draft_mobile_mime_type: effective.mobileMimeType,
+          draft_mobile_size_bytes: effective.mobileSizeBytes,
+          draft_mobile_width: effective.mobileWidth,
+          draft_mobile_height: effective.mobileHeight,
+          draft_mobile_is_animated: effective.mobileIsAnimated,
+          draft_alt_text: nextAltText,
+          draft_cta_label: nextCtaLabel,
+          draft_cta_url: nextCtaUrl,
+        }
+      : {}),
+
+    published_desktop_url: effective.desktopUrl,
+    published_desktop_storage_path: effective.desktopStoragePath,
+    published_desktop_mime_type: effective.desktopMimeType,
+    published_desktop_size_bytes: effective.desktopSizeBytes,
+    published_desktop_width: effective.desktopWidth,
+    published_desktop_height: effective.desktopHeight,
+    published_desktop_is_animated: effective.desktopIsAnimated,
+    published_mobile_url: effective.mobileUrl,
+    published_mobile_storage_path: effective.mobileStoragePath,
+    published_mobile_mime_type: effective.mobileMimeType,
+    published_mobile_size_bytes: effective.mobileSizeBytes,
+    published_mobile_width: effective.mobileWidth,
+    published_mobile_height: effective.mobileHeight,
+    published_mobile_is_animated: effective.mobileIsAnimated,
+    published_alt_text: nextAltText,
+    published_cta_label: nextCtaLabel,
+    published_cta_url: nextCtaUrl,
+
+    is_published: true,
+    has_unpublished_changes: false,
+    updated_by: user.id,
+    updated_by_name: actorName,
+    published_by: user.id,
+    published_by_name: actorName,
+    published_at: nowIso,
+  };
+
   const { data: savedRow, error: pubErr } = await supabase
     .from("site_banners")
-    .upsert(
-      {
-        placement_key: def.placement_key,
-        draft_desktop_url: effective.desktopUrl,
-        draft_desktop_storage_path: effective.desktopStoragePath,
-        draft_desktop_mime_type: effective.desktopMimeType,
-        draft_desktop_size_bytes: effective.desktopSizeBytes,
-        draft_desktop_width: effective.desktopWidth,
-        draft_desktop_height: effective.desktopHeight,
-        draft_desktop_is_animated: effective.desktopIsAnimated,
-        draft_mobile_url: effective.mobileUrl,
-        draft_mobile_storage_path: effective.mobileStoragePath,
-        draft_mobile_mime_type: effective.mobileMimeType,
-        draft_mobile_size_bytes: effective.mobileSizeBytes,
-        draft_mobile_width: effective.mobileWidth,
-        draft_mobile_height: effective.mobileHeight,
-        draft_mobile_is_animated: effective.mobileIsAnimated,
-        draft_alt_text: nextAltText,
-        draft_cta_label: nextCtaLabel,
-        draft_cta_url: nextCtaUrl,
-
-        published_desktop_url: effective.desktopUrl,
-        published_desktop_storage_path: effective.desktopStoragePath,
-        published_desktop_mime_type: effective.desktopMimeType,
-        published_desktop_size_bytes: effective.desktopSizeBytes,
-        published_desktop_width: effective.desktopWidth,
-        published_desktop_height: effective.desktopHeight,
-        published_desktop_is_animated: effective.desktopIsAnimated,
-        published_mobile_url: effective.mobileUrl,
-        published_mobile_storage_path: effective.mobileStoragePath,
-        published_mobile_mime_type: effective.mobileMimeType,
-        published_mobile_size_bytes: effective.mobileSizeBytes,
-        published_mobile_width: effective.mobileWidth,
-        published_mobile_height: effective.mobileHeight,
-        published_mobile_is_animated: effective.mobileIsAnimated,
-        published_alt_text: nextAltText,
-        published_cta_label: nextCtaLabel,
-        published_cta_url: nextCtaUrl,
-
-        is_published: true,
-        has_unpublished_changes: false,
-        updated_by: user.id,
-        updated_by_name: actorName,
-        published_by: user.id,
-        published_by_name: actorName,
-        published_at: nowIso,
-      },
-      { onConflict: "placement_key" }
-    )
+    .update(publishPayload)
+    .eq("placement_key", def.placement_key)
     .select("*")
     .single();
 
@@ -368,57 +428,68 @@ export async function unpublishBannerAction(
   }
 
   const existing = (existingRaw as SiteBannerRow | null) ?? null;
+  if (!existing) {
+    return {
+      error: "This banner placement is not initialized with a live banner.",
+    };
+  }
+
   const effective = resolveEffectiveDraftSnapshot(existing);
   const actorName = formatBannerActorName(user);
+  const needsDraftFallbackPreserve =
+    !existing.draft_desktop_url && Boolean(existing.published_desktop_url);
+
+  const unpublishPayload: Record<string, unknown> = {
+    ...(needsDraftFallbackPreserve
+      ? {
+          draft_desktop_url: effective.desktopUrl,
+          draft_desktop_storage_path: effective.desktopStoragePath,
+          draft_desktop_mime_type: effective.desktopMimeType,
+          draft_desktop_size_bytes: effective.desktopSizeBytes,
+          draft_desktop_width: effective.desktopWidth,
+          draft_desktop_height: effective.desktopHeight,
+          draft_desktop_is_animated: effective.desktopIsAnimated,
+          draft_mobile_url: effective.mobileUrl,
+          draft_mobile_storage_path: effective.mobileStoragePath,
+          draft_mobile_mime_type: effective.mobileMimeType,
+          draft_mobile_size_bytes: effective.mobileSizeBytes,
+          draft_mobile_width: effective.mobileWidth,
+          draft_mobile_height: effective.mobileHeight,
+          draft_mobile_is_animated: effective.mobileIsAnimated,
+          draft_alt_text: effective.altText,
+          draft_cta_label: effective.ctaLabel,
+          draft_cta_url: effective.ctaUrl,
+        }
+      : {}),
+
+    published_desktop_url: null,
+    published_desktop_storage_path: null,
+    published_desktop_mime_type: null,
+    published_desktop_size_bytes: null,
+    published_desktop_width: null,
+    published_desktop_height: null,
+    published_desktop_is_animated: false,
+    published_mobile_url: null,
+    published_mobile_storage_path: null,
+    published_mobile_mime_type: null,
+    published_mobile_size_bytes: null,
+    published_mobile_width: null,
+    published_mobile_height: null,
+    published_mobile_is_animated: false,
+    published_alt_text: null,
+    published_cta_label: null,
+    published_cta_url: null,
+
+    is_published: false,
+    has_unpublished_changes: Boolean(effective.desktopUrl),
+    updated_by: user.id,
+    updated_by_name: actorName,
+  };
 
   const { data: savedRow, error: unpubErr } = await supabase
     .from("site_banners")
-    .upsert(
-      {
-        placement_key: def.placement_key,
-        draft_desktop_url: effective.desktopUrl,
-        draft_desktop_storage_path: effective.desktopStoragePath,
-        draft_desktop_mime_type: effective.desktopMimeType,
-        draft_desktop_size_bytes: effective.desktopSizeBytes,
-        draft_desktop_width: effective.desktopWidth,
-        draft_desktop_height: effective.desktopHeight,
-        draft_desktop_is_animated: effective.desktopIsAnimated,
-        draft_mobile_url: effective.mobileUrl,
-        draft_mobile_storage_path: effective.mobileStoragePath,
-        draft_mobile_mime_type: effective.mobileMimeType,
-        draft_mobile_size_bytes: effective.mobileSizeBytes,
-        draft_mobile_width: effective.mobileWidth,
-        draft_mobile_height: effective.mobileHeight,
-        draft_mobile_is_animated: effective.mobileIsAnimated,
-        draft_alt_text: effective.altText,
-        draft_cta_label: effective.ctaLabel,
-        draft_cta_url: effective.ctaUrl,
-
-        published_desktop_url: null,
-        published_desktop_storage_path: null,
-        published_desktop_mime_type: null,
-        published_desktop_size_bytes: null,
-        published_desktop_width: null,
-        published_desktop_height: null,
-        published_desktop_is_animated: false,
-        published_mobile_url: null,
-        published_mobile_storage_path: null,
-        published_mobile_mime_type: null,
-        published_mobile_size_bytes: null,
-        published_mobile_width: null,
-        published_mobile_height: null,
-        published_mobile_is_animated: false,
-        published_alt_text: null,
-        published_cta_label: null,
-        published_cta_url: null,
-
-        is_published: false,
-        has_unpublished_changes: Boolean(effective.desktopUrl),
-        updated_by: user.id,
-        updated_by_name: actorName,
-      },
-      { onConflict: "placement_key" }
-    )
+    .update(unpublishPayload)
+    .eq("placement_key", def.placement_key)
     .select("*")
     .single();
 
@@ -479,11 +550,21 @@ export async function restoreOriginalBannerAction(
   const supabase = await createClient();
   const actorName = formatBannerActorName(user);
 
-  const { data: savedRow, error: resetErr } = await supabase
+  const { data: existingRaw, error: fetchErr } = await supabase
     .from("site_banners")
-    .upsert(
-      {
-        placement_key: def.placement_key,
+    .select("placement_key")
+    .eq("placement_key", def.placement_key)
+    .maybeSingle();
+
+  if (fetchErr) {
+    return { error: formatBannerMutationError(fetchErr.message) };
+  }
+
+  let savedRow: SiteBannerRow | null = null;
+  if (existingRaw) {
+    const { data: updatedRow, error: resetErr } = await supabase
+      .from("site_banners")
+      .update({
         draft_desktop_url: null,
         draft_desktop_storage_path: null,
         draft_desktop_mime_type: null,
@@ -524,14 +605,15 @@ export async function restoreOriginalBannerAction(
         has_unpublished_changes: false,
         updated_by: user.id,
         updated_by_name: actorName,
-      },
-      { onConflict: "placement_key" }
-    )
-    .select("*")
-    .single();
+      })
+      .eq("placement_key", def.placement_key)
+      .select("*")
+      .single();
 
-  if (resetErr) {
-    return { error: formatBannerMutationError(resetErr.message) };
+    if (resetErr) {
+      return { error: formatBannerMutationError(resetErr.message) };
+    }
+    savedRow = updatedRow as SiteBannerRow;
   }
 
   await appendBannerVersionRecord(supabase, {
@@ -565,14 +647,28 @@ export async function restoreBannerVersionAction(input: {
   versionId: string;
   publishImmediately: boolean;
 }): Promise<BannerActionResult> {
-  const auth = await authorizePlacement(
-    input.placementKey,
-    input.publishImmediately ? "publish" : "restore"
-  );
+  const auth = await authorizePlacement(input.placementKey, "restore");
   if ("error" in auth) return { error: auth.error };
   const { user, def } = auth;
 
+  if (
+    input.publishImmediately &&
+    !canPerformBannerAction(user, def.placement_key, "publish")
+  ) {
+    return { error: 'Forbidden: missing permission "banners.publish".' };
+  }
+
   const supabase = await createClient();
+  const { data: existingBannerRaw, error: bannerFetchErr } = await supabase
+    .from("site_banners")
+    .select("placement_key")
+    .eq("placement_key", def.placement_key)
+    .maybeSingle();
+
+  if (bannerFetchErr) {
+    return { error: formatBannerMutationError(bannerFetchErr.message) };
+  }
+
   const { data: versionRaw, error: verErr } = await supabase
     .from("banner_versions")
     .select("*")
@@ -597,7 +693,6 @@ export async function restoreBannerVersionAction(input: {
   const nowIso = new Date().toISOString();
 
   const updatePayload: Record<string, unknown> = {
-    placement_key: def.placement_key,
     draft_desktop_url: version.desktop_url,
     draft_desktop_storage_path: version.desktop_storage_path,
     draft_desktop_mime_type: version.desktop_mime_type,
@@ -646,11 +741,21 @@ export async function restoreBannerVersionAction(input: {
     });
   }
 
-  const { data: savedRow, error: restoreErr } = await supabase
-    .from("site_banners")
-    .upsert(updatePayload, { onConflict: "placement_key" })
-    .select("*")
-    .single();
+  const { data: savedRow, error: restoreErr } = existingBannerRaw
+    ? await supabase
+        .from("site_banners")
+        .update(updatePayload)
+        .eq("placement_key", def.placement_key)
+        .select("*")
+        .single()
+    : await supabase
+        .from("site_banners")
+        .insert({
+          placement_key: def.placement_key,
+          ...updatePayload,
+        })
+        .select("*")
+        .single();
 
   if (restoreErr) {
     return { error: formatBannerMutationError(restoreErr.message) };

@@ -6,6 +6,7 @@ import type { BannerVersionRow } from "@/services/banners/types";
 interface BannerVersionHistoryProps {
   versions: BannerVersionRow[];
   disabled: boolean;
+  canPublish?: boolean;
   onRestoreVersion: (versionId: string, publishImmediately: boolean) => void;
 }
 
@@ -53,6 +54,7 @@ function formatDateTime(iso: string): string {
 export function BannerVersionHistory({
   versions,
   disabled,
+  canPublish = true,
   onRestoreVersion,
 }: BannerVersionHistoryProps) {
   return (
@@ -137,7 +139,7 @@ export function BannerVersionHistory({
                     </button>
                     <button
                       type="button"
-                      disabled={disabled}
+                      disabled={disabled || !canPublish}
                       onClick={() => onRestoreVersion(ver.id, true)}
                       className="px-2.5 py-1.5 rounded-lg bg-[#47701E] text-white text-xs font-medium hover:bg-[#3B5E18] disabled:opacity-50 inline-flex items-center gap-1"
                     >

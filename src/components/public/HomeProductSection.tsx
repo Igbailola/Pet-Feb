@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import type { Product } from "@/lib/public-types";
 import { formatNaira, resolveMediaUrl } from "@/lib/public-types";
 import { ProductCardButton } from "@/components/public/ProductCardButton";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { ScrollReveal } from "@/components/motion/ScrollReveal";
 import { StaggerChildren } from "@/components/motion/StaggerChildren";
 
@@ -120,10 +121,14 @@ export function HomeProductSection({ products }: HomeProductSectionProps) {
                   className="h-[280px] sm:h-[320px] rounded-[14px] sm:rounded-[16px] bg-[#F4F6F3] overflow-hidden relative flex items-center justify-center p-2"
                   aria-label={`View ${product.name}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <ResponsiveMediaImage
                     src={imgUrl}
                     alt={product.name}
+                    variantRole="card"
+                    thumbnailUrl={mainImg?.thumbnail_url}
+                    mobileUrl={mainImg?.mobile_url}
+                    width={mainImg?.width}
+                    height={mainImg?.height}
                     className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
                   />
                 </Link>

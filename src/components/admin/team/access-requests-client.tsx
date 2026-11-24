@@ -115,7 +115,10 @@ export function AccessRequestsClient({
         return;
       }
 
-      showToast(res.message || "Request reviewed successfully.", "success");
+      showToast(
+        res.message || "Request reviewed successfully.",
+        res.emailStatus === "failed" ? "error" : "success"
+      );
       router.refresh();
       if (res.emailPreviewUrl) {
         setPreviewInviteUrl(res.emailPreviewUrl);

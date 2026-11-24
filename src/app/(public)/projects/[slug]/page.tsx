@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { getProjectBySlug, getRelatedProjects, getAllProjects } from "@/lib/projects-data";
 import { ProjectHeroSlider } from "@/components/public/ProjectHeroSlider";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -126,12 +127,12 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                           key={imgIdx}
                           className="relative h-64 sm:h-80 rounded-2xl overflow-hidden bg-gray-100 border border-gray-200/80 shadow-xs image-zoom"
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <ResponsiveMediaImage
                             src={imgUrl}
                             alt={`${project.title} — photo ${imgIdx + 1}`}
-                            className="w-full h-full object-cover"
+                            variantRole="card"
                             loading="lazy"
+                            className="w-full h-full object-cover"
                           />
                         </div>
                       ))}
@@ -159,12 +160,12 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                   key={idx}
                   className="relative h-64 sm:h-72 rounded-2xl overflow-hidden bg-gray-100 border border-gray-200/80 shadow-xs image-zoom"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <ResponsiveMediaImage
                     src={imgUrl}
                     alt={`${project.title} — photo ${idx + 1}`}
-                    className="w-full h-full object-cover"
+                    variantRole="card"
                     loading="lazy"
+                    className="w-full h-full object-cover"
                   />
                 </div>
               ))}
@@ -210,10 +211,10 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                   href={`/projects/${item.slug}`}
                   className="h-56 bg-gray-900 rounded-[14px] relative overflow-hidden block image-zoom"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <ResponsiveMediaImage
                     src={item.imageUrl}
                     alt={item.title}
+                    variantRole="card"
                     className="w-full h-full object-cover"
                   />
                 </Link>

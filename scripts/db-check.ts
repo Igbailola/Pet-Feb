@@ -114,6 +114,12 @@ async function main() {
   await db.exec(
     readFileSync(join(root, "supabase/migrations/20261124000001_staff_rbac_invitations_and_accountability.sql"), "utf8"),
   );
+  await db.exec(
+    readFileSync(join(root, "supabase/migrations/20261124000002_security_hardening_guards_and_least_privilege.sql"), "utf8"),
+  );
+  await db.exec(
+    readFileSync(join(root, "supabase/migrations/20261124000003_media_format_support_and_variants.sql"), "utf8"),
+  );
   console.log("Migrations applied.");
 
   for (const u of DEMO_USERS) {
@@ -312,8 +318,8 @@ async function main() {
     (await as(U.content, `delete from storage.objects where name='products/a.jpg' returning id`)).length === 0);
   check("products staff can delete a products/ file",
     (await as(U.products, `delete from storage.objects where name='products/a.jpg' returning id`)).length === 1);
-  check("media bucket restricts to images and 10 MB (GIF support)",
-    (await db.query<{ ok: boolean }>(`select (file_size_limit = 10485760 and allowed_mime_types @> array['image/png', 'image/gif'] and not allowed_mime_types @> array['application/pdf']) ok from storage.buckets where id='media'`)).rows[0].ok);
+  check("media bucket restricts to 9 approved raster image formats and 15 MB (M13)",
+    (await db.query<{ ok: boolean }>(`select (file_size_limit = 15728640 and allowed_mime_types @> array['image/png', 'image/gif', 'image/heic', 'image/heif', 'image/avif', 'image/tiff', 'image/bmp'] and not (allowed_mime_types && array['application/pdf', 'image/svg+xml'])) ok from storage.buckets where id='media'`)).rows[0].ok);
 
   // ── Product availability (in_stock) ─────────────────────────
   check("product in_stock defaults to true",

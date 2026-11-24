@@ -1,18 +1,17 @@
 "use client";
 
-import { useState, useRef, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   FolderKanban,
   GraduationCap,
   CheckCircle2,
-  ImageIcon,
-  X,
 } from "lucide-react";
 import { publishProjectAction, publishTrainingAction } from "@/app/actions/other-updates";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "./toast";
 import { StatusBadge } from "./ui";
 import { Select } from "@/components/ui/select";
+import { AdminImageDropzone } from "./admin-image-dropzone";
 
 export type PublishedItem = {
   key: string;
@@ -37,9 +36,6 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
   const [projSummary, setProjSummary] = useState("");
   const [projImpact, setProjImpact] = useState("");
   const [projImageUrl, setProjImageUrl] = useState("");
-  const [projImageFile, setProjImageFile] = useState<File | null>(null);
-  const [projImagePreview, setProjImagePreview] = useState<string | null>(null);
-  const projFileRef = useRef<HTMLInputElement>(null);
 
   // Training state
   const [trainCohort, setTrainCohort] = useState("");
@@ -49,37 +45,6 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
   const [trainSchedule, setTrainSchedule] = useState("Weekend & Weekday Options Available");
   const [trainCurriculum, setTrainCurriculum] = useState("");
   const [trainImageUrl, setTrainImageUrl] = useState("");
-  const [trainImageFile, setTrainImageFile] = useState<File | null>(null);
-  const [trainImagePreview, setTrainImagePreview] = useState<string | null>(null);
-  const trainFileRef = useRef<HTMLInputElement>(null);
-
-  const handleProjFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && file.type.startsWith("image/")) {
-      setProjImageFile(file);
-      setProjImagePreview(URL.createObjectURL(file));
-    }
-  };
-
-  const clearProjFile = () => {
-    setProjImageFile(null);
-    setProjImagePreview(null);
-    if (projFileRef.current) projFileRef.current.value = "";
-  };
-
-  const handleTrainFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && file.type.startsWith("image/")) {
-      setTrainImageFile(file);
-      setTrainImagePreview(URL.createObjectURL(file));
-    }
-  };
-
-  const clearTrainFile = () => {
-    setTrainImageFile(null);
-    setTrainImagePreview(null);
-    if (trainFileRef.current) trainFileRef.current.value = "";
-  };
 
   const handlePublishProject = (status: "published" | "draft") => {
     if (!projTitle.trim() || !projCapacity.trim() || !projLocation.trim()) {
@@ -96,9 +61,6 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
       fd.append("summary", projSummary);
       fd.append("impact", projImpact);
       fd.append("imageUrl", projImageUrl);
-      if (projImageFile) {
-        fd.append("image_file", projImageFile);
-      }
       fd.append("status", status);
 
       const res = await publishProjectAction(fd);
@@ -117,7 +79,6 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
         setProjSummary("");
         setProjImpact("");
         setProjImageUrl("");
-        clearProjFile();
       }
     });
   };
@@ -137,9 +98,6 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
       fd.append("schedule", trainSchedule);
       fd.append("curriculum", trainCurriculum);
       fd.append("imageUrl", trainImageUrl);
-      if (trainImageFile) {
-        fd.append("image_file", trainImageFile);
-      }
       fd.append("status", status);
 
       const res = await publishTrainingAction(fd);
@@ -155,7 +113,6 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
         setTrainCohort("");
         setTrainCurriculum("");
         setTrainImageUrl("");
-        clearTrainFile();
       }
     });
   };
@@ -271,44 +228,19 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
               <div className="p-4 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] space-y-3">
                 <label className="block font-semibold text-[#333333]">Project Showcase Image</label>
 
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                  <div className="w-14 h-14 rounded-lg bg-white border border-[#E5E7EB] flex items-center justify-center overflow-hidden shrink-0">
-                    {projImagePreview ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={projImagePreview} alt="Preview" className="w-full h-full object-cover" />
-                    ) : projImageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={projImageUrl} alt="URL preview" className="w-full h-full object-cover" />
-                    ) : (
-                      <ImageIcon size={20} className="text-[#9CA3AF]" />
-                    )}
-                  </div>
-
-                  <div className="flex-1 w-full space-y-1">
-                    <div className="flex items-center gap-2">
-                      <input
-                        ref={projFileRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleProjFileChange}
-                        className="block w-full text-xs text-[#333333] file:mr-2.5 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#D1D5DB] file:text-xs file:font-medium file:bg-white file:text-[#374151] hover:file:bg-[#F3F4F6] file:cursor-pointer"
-                      />
-                      {(projImagePreview || projImageFile) && (
-                        <button
-                          type="button"
-                          onClick={clearProjFile}
-                          className="no-btn-slide p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                          title="Remove uploaded image"
-                        >
-                          <X size={15} />
-                        </button>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-[#6B7280]">
-                      Upload JPG, PNG or WebP installation photo (up to 5MB)
-                    </p>
-                  </div>
-                </div>
+                <AdminImageDropzone
+                  category="project"
+                  compact
+                  currentUrl={projImageUrl || null}
+                  altText={projTitle || "Project showcase photo"}
+                  emptyLabel="Click to browse or drag & drop a project photo"
+                  onUploaded={(res) => {
+                    setProjImageUrl(res.url);
+                  }}
+                  onClear={() => {
+                    setProjImageUrl("");
+                  }}
+                />
 
                 <div className="pt-2 border-t border-[#E5E7EB]">
                   <label className="block text-[11px] font-medium text-[#6B7280] mb-1">
@@ -505,44 +437,19 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
                   Training / Academy Feature Image
                 </label>
 
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                  <div className="w-14 h-14 rounded-lg bg-white border border-[#E5E7EB] flex items-center justify-center overflow-hidden shrink-0">
-                    {trainImagePreview ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={trainImagePreview} alt="Preview" className="w-full h-full object-cover" />
-                    ) : trainImageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={trainImageUrl} alt="URL preview" className="w-full h-full object-cover" />
-                    ) : (
-                      <ImageIcon size={20} className="text-[#9CA3AF]" />
-                    )}
-                  </div>
-
-                  <div className="flex-1 w-full space-y-1">
-                    <div className="flex items-center gap-2">
-                      <input
-                        ref={trainFileRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleTrainFileChange}
-                        className="block w-full text-xs text-[#333333] file:mr-2.5 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#D1D5DB] file:text-xs file:font-medium file:bg-white file:text-[#374151] hover:file:bg-[#F3F4F6] file:cursor-pointer"
-                      />
-                      {(trainImagePreview || trainImageFile) && (
-                        <button
-                          type="button"
-                          onClick={clearTrainFile}
-                          className="no-btn-slide p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                          title="Remove uploaded image"
-                        >
-                          <X size={15} />
-                        </button>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-[#6B7280]">
-                      Upload workshop, cohort, or lab practical image (up to 5MB)
-                    </p>
-                  </div>
-                </div>
+                <AdminImageDropzone
+                  category="training"
+                  compact
+                  currentUrl={trainImageUrl || null}
+                  altText={trainCohort || "Training workshop photo"}
+                  emptyLabel="Click to browse or drag & drop a training photo"
+                  onUploaded={(res) => {
+                    setTrainImageUrl(res.url);
+                  }}
+                  onClear={() => {
+                    setTrainImageUrl("");
+                  }}
+                />
 
                 <div className="pt-2 border-t border-[#E5E7EB]">
                   <label className="block text-[11px] font-medium text-[#6B7280] mb-1">

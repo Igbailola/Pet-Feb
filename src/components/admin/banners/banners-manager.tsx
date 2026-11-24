@@ -37,6 +37,12 @@ import type {
 } from "@/services/banners/types";
 import { BannerPreviewFrame } from "./banner-preview-frame";
 import { BannerVersionHistory } from "./banner-version-history";
+import {
+  ADMIN_IMAGE_ACCEPT_ATTR,
+  MEDIA_CATEGORY_LIMITS,
+  validateClientImageSelection,
+} from "@/services/media/formats";
+import { formatProcessingSummary, postMultipartWithProgress } from "@/lib/admin-media-upload";
 
 interface BannersManagerProps {
   initialItems: AdminBannerPlacementItem[];
@@ -120,6 +126,7 @@ export function BannersManager({
 
   const [uploadingSlot, setUploadingSlot] = useState<BannerSlot | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [dragOverSlot, setDragOverSlot] = useState<BannerSlot | null>(null);
   const [confirmRestoreDefault, setConfirmRestoreDefault] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -219,91 +226,60 @@ export function BannersManager({
   const publishedCount = items.filter((i) => i.record?.is_published).length;
   const draftCount = items.filter((i) => i.record?.has_unpublished_changes).length;
 
-  const uploadBannerFile = (file: File, slot: BannerSlot) => {
+  const uploadBannerFile = async (file: File, slot: BannerSlot) => {
     if (!activeItem || schemaPending) return;
     setFeedback(null);
 
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (ext === "svg" || ext === "svgz" || file.type === "image/svg+xml") {
-      setFeedback({
-        type: "error",
-        text: "SVG files are blocked for security reasons. Please upload JPG, PNG, WebP, or GIF.",
-      });
-      return;
-    }
-
-    const maxBytes = ext === "gif" || file.type === "image/gif"
-      ? limits.maxGifBytes
-      : limits.maxImageBytes;
-
-    if (file.size > maxBytes) {
-      setFeedback({
-        type: "error",
-        text: `File exceeds the ${formatMbLimit(maxBytes)} upload limit for this media type (${formatFileSize(file.size)} selected).`,
-      });
+    const mediaCategory = slot === "desktop" ? "banner_desktop" : "banner_mobile";
+    const check = validateClientImageSelection(file, mediaCategory);
+    if (!check.valid) {
+      setFeedback({ type: "error", text: check.error });
       return;
     }
 
     setUploadingSlot(slot);
-    setUploadProgress(5);
+    setUploadProgress(8);
 
     const formData = new FormData();
     formData.append("placementKey", activeItem.definition.placement_key);
     formData.append("slot", slot);
     formData.append("file", file);
 
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/admin/banners/upload");
+    const res = await postMultipartWithProgress<{
+      success: true;
+      record: SiteBannerRow;
+      versions: BannerVersionRow[];
+      width: number;
+      height: number;
+      originalFormat?: string;
+      outputFormat?: string;
+      wasConverted?: boolean;
+      isAnimated?: boolean;
+      sizeBytes?: number;
+    }>({
+      url: "/api/admin/banners/upload",
+      formData,
+      onProgress: setUploadProgress,
+      fallbackError: "Banner upload failed validation.",
+    });
 
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable && ev.total > 0) {
-        const pct = Math.min(95, Math.max(10, Math.round((ev.loaded / ev.total) * 90)));
-        setUploadProgress(pct);
-      }
-    };
+    setUploadingSlot(null);
+    setUploadProgress(0);
 
-    xhr.onload = () => {
-      setUploadingSlot(null);
-      setUploadProgress(0);
-      try {
-        const data = JSON.parse(xhr.responseText || "{}");
-        if (xhr.status >= 200 && xhr.status < 300 && data.success) {
-          updateItemState(
-            activeItem.definition.placement_key,
-            data.record as SiteBannerRow,
-            data.versions as BannerVersionRow[],
-            false
-          );
-          setFeedback({
-            type: "success",
-            text: `Uploaded ${slot} banner (${data.width}×${data.height}px${
-              data.isAnimated ? ", animated GIF preserved" : ""
-            }) to Draft. The live website remains unchanged until you click Publish Live.`,
-          });
-        } else {
-          setFeedback({
-            type: "error",
-            text: data.error || "Banner upload failed validation.",
-          });
-        }
-      } catch {
-        setFeedback({
-          type: "error",
-          text: "Unexpected response from banner upload server.",
-        });
-      }
-    };
-
-    xhr.onerror = () => {
-      setUploadingSlot(null);
-      setUploadProgress(0);
+    if (res.ok) {
+      updateItemState(
+        activeItem.definition.placement_key,
+        res.data.record,
+        res.data.versions,
+        false
+      );
       setFeedback({
-        type: "error",
-        text: "Network error while uploading banner. Please try again.",
+        type: "success",
+        text: `Uploaded ${slot} banner — ${formatProcessingSummary(res.data)} to Draft. The live website remains unchanged until you click Publish Live.`,
       });
-    };
-
-    xhr.send(formData);
+    } else {
+      setFeedback({ type: "error", text: res.error });
+    }
   };
 
   const handleSaveDraft = () => {
@@ -357,9 +333,13 @@ export function BannersManager({
     startTransition(async () => {
       const res = await publishBannerAction({
         placementKey: activeItem.definition.placement_key,
-        altText: altTextInput,
-        ctaLabel: ctaLabelInput,
-        ctaUrl: ctaUrlInput,
+        ...(permissions.canEdit
+          ? {
+              altText: altTextInput,
+              ctaLabel: ctaLabelInput,
+              ctaUrl: ctaUrlInput,
+            }
+          : {}),
       });
       if (res.error) {
         setFeedback({ type: "error", text: res.error });
@@ -714,23 +694,42 @@ export function BannersManager({
                   </span>
                 </div>
 
-                <label className="block border-2 border-dashed border-[#D1D5DB] hover:border-[#47701E] rounded-xl p-4 text-center cursor-pointer transition bg-[#F9FAFB]">
+                <label
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (!busy && permissions.canCreate) setDragOverSlot("desktop");
+                  }}
+                  onDragLeave={() => setDragOverSlot(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragOverSlot(null);
+                    if (busy || !permissions.canCreate) return;
+                    const f = e.dataTransfer.files?.[0];
+                    if (f) void uploadBannerFile(f, "desktop");
+                  }}
+                  className={`block border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition ${
+                    dragOverSlot === "desktop"
+                      ? "border-[#47701E] bg-[#E8F3DA]/60"
+                      : "border-[#D1D5DB] hover:border-[#47701E] bg-[#F9FAFB]"
+                  }`}
+                >
                   <Upload size={18} className="mx-auto text-[#47701E] mb-1.5" />
                   <p className="text-xs font-semibold text-[#111827]">
-                    Click to upload desktop image or GIF
+                    Click or drag &amp; drop desktop image or GIF
                   </p>
                   <p className="text-[11px] text-[#6B7280] mt-1">
-                    JPG, PNG, WebP ≤ {formatMbLimit(limits.maxImageBytes)} · Animated GIF ≤{" "}
-                    {formatMbLimit(limits.maxGifBytes)} · SVG blocked
+                    JPG, PNG, WebP, HEIC, HEIF, AVIF, TIFF, BMP ≤{" "}
+                    {formatMbLimit(MEDIA_CATEGORY_LIMITS.banner_desktop.maxRawBytes)} · GIF ≤{" "}
+                    {formatMbLimit(limits.maxGifBytes)} · Auto-optimised · SVG blocked
                   </p>
                   <input
                     type="file"
                     disabled={busy || !permissions.canCreate}
-                    accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
+                    accept={ADMIN_IMAGE_ACCEPT_ATTR}
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       e.target.value = "";
-                      if (f) uploadBannerFile(f, "desktop");
+                      if (f) void uploadBannerFile(f, "desktop");
                     }}
                     className="sr-only"
                   />
@@ -782,22 +781,43 @@ export function BannersManager({
                   )}
                 </div>
 
-                <label className="block border-2 border-dashed border-[#D1D5DB] hover:border-[#47701E] rounded-xl p-4 text-center cursor-pointer transition bg-[#F9FAFB]">
+                <label
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (!busy && def.supports_mobile_asset && permissions.canCreate) {
+                      setDragOverSlot("mobile");
+                    }
+                  }}
+                  onDragLeave={() => setDragOverSlot(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragOverSlot(null);
+                    if (busy || !def.supports_mobile_asset || !permissions.canCreate) return;
+                    const f = e.dataTransfer.files?.[0];
+                    if (f) void uploadBannerFile(f, "mobile");
+                  }}
+                  className={`block border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition ${
+                    dragOverSlot === "mobile"
+                      ? "border-[#47701E] bg-[#E8F3DA]/60"
+                      : "border-[#D1D5DB] hover:border-[#47701E] bg-[#F9FAFB]"
+                  }`}
+                >
                   <Upload size={18} className="mx-auto text-[#6B7280] mb-1.5" />
                   <p className="text-xs font-semibold text-[#111827]">
-                    Upload mobile-specific banner (optional)
+                    Click or drag &amp; drop mobile-specific banner (optional)
                   </p>
                   <p className="text-[11px] text-[#6B7280] mt-1">
-                    Leave empty to use primary desktop asset across all screen sizes
+                    Leave empty to use primary desktop asset across all screen sizes (≤{" "}
+                    {formatMbLimit(MEDIA_CATEGORY_LIMITS.banner_mobile.maxRawBytes)})
                   </p>
                   <input
                     type="file"
                     disabled={busy || !def.supports_mobile_asset || !permissions.canCreate}
-                    accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
+                    accept={ADMIN_IMAGE_ACCEPT_ATTR}
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       e.target.value = "";
-                      if (f) uploadBannerFile(f, "mobile");
+                      if (f) void uploadBannerFile(f, "mobile");
                     }}
                     className="sr-only"
                   />
@@ -976,6 +996,7 @@ export function BannersManager({
         <BannerVersionHistory
           versions={activeItem.versions}
           disabled={busy || !permissions.canRestore}
+          canPublish={permissions.canPublish}
           onRestoreVersion={async (versionId, publishImmediately) => {
             await handleRestoreVersion(versionId, publishImmediately);
             setHistoryDrawerOpen(false);

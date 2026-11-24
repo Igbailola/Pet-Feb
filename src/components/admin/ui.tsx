@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { deriveProcessedImageVariants } from "@/services/media/formats";
 import { useToast } from "./toast";
 
 // ─── Status banner (retained for backward compatibility, but toasts used primarily) ────
@@ -1048,26 +1049,49 @@ export function AdminThumbnail({
   fallback: React.ReactNode;
 }) {
   const imgRef = useRef<HTMLImageElement | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [imgIssue, setImgIssue] = useState<{ src: string; status: "fallback" | "failed" } | null>(
+    null
+  );
+
+  const thumbUrl = src ? deriveProcessedImageVariants(src).thumbnailUrl ?? src : null;
+  const activeIssue = src && imgIssue?.src === src ? imgIssue.status : null;
+  const activeSrc = activeIssue === "fallback" ? src : thumbUrl;
 
   useEffect(() => {
     const el = imgRef.current;
-    if (!el) return;
+    if (!el || !src) return;
     if (el.complete && el.naturalWidth === 0) {
-      const t = setTimeout(() => setFailed(true), 0);
+      const t = setTimeout(() => {
+        setImgIssue((prev) =>
+          prev?.src === src && prev.status === "fallback"
+            ? { src, status: "failed" }
+            : activeSrc !== src
+              ? { src, status: "fallback" }
+              : { src, status: "failed" }
+        );
+      }, 0);
       return () => clearTimeout(t);
     }
-  }, [src]);
+  }, [activeSrc, src]);
 
-  if (!src || failed) return <>{fallback}</>;
+  if (!activeSrc || activeIssue === "failed") return <>{fallback}</>;
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       ref={imgRef}
-      src={src}
+      src={activeSrc}
       alt={alt}
-      onError={() => setFailed(true)}
+      loading="lazy"
+      decoding="async"
+      onError={() => {
+        if (!src) return;
+        setImgIssue(
+          activeIssue !== "fallback" && activeSrc !== src
+            ? { src, status: "fallback" }
+            : { src, status: "failed" }
+        );
+      }}
       className={imgClassName}
     />
   );

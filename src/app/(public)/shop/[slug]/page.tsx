@@ -23,6 +23,7 @@ import { isShsCategory } from "@/lib/products-store";
 import type { Product } from "@/lib/public-types";
 import { AddToCartSection } from "@/components/public/AddToCartSection";
 import { ProductMediaGallery } from "@/components/public/ProductMediaGallery";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { ProductFaqSection, type ProductFaq } from "@/components/public/ProductFaqSection";
 import { TechnicalSpecsAccordion } from "@/components/public/TechnicalSpecsAccordion";
 
@@ -630,8 +631,11 @@ export default async function ProductDetailPage({ params }: PageProps) {
           {/* 3 Uniform Product Cards with Full-Size Uncropped Image Containers */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch relative">
             {relatedProducts.map((rel) => {
+              const relMainImg =
+                rel.product_images?.find((img) => img.is_main) ||
+                rel.product_images?.[0];
               const relImg =
-                rel.product_images?.[0]?.url ||
+                relMainImg?.url ||
                 (rel.category.toLowerCase().includes("battery")
                   ? "/products/bat-lifepo4-5kwh-sub1.jpg"
                   : "/products/inv-hybrid-max-main.jpg");
@@ -653,10 +657,14 @@ export default async function ProductDetailPage({ params }: PageProps) {
                       className="h-[300px] sm:h-[340px] rounded-[16px] bg-[#F4F6F3] overflow-hidden relative flex items-center justify-center p-2"
                       aria-label={`View ${rel.name}`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <ResponsiveMediaImage
                         src={resolveMediaUrl(relImg) || relImg}
                         alt={rel.name}
+                        variantRole="card"
+                        thumbnailUrl={relMainImg?.thumbnail_url}
+                        mobileUrl={relMainImg?.mobile_url}
+                        width={relMainImg?.width}
+                        height={relMainImg?.height}
                         className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-300"
                       />
                     </Link>

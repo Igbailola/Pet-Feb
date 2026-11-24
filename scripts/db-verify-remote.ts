@@ -191,10 +191,10 @@ async function main() {
         fail(`media bucket allows image types only (got: ${JSON.stringify(m.allowed_mime_types)})`);
       }
 
-      if (m.file_size_limit && m.file_size_limit === 5242880) {
-        pass("media bucket has 5 MB size limit");
+      if (m.file_size_limit && m.file_size_limit >= 5242880 && m.file_size_limit <= 15728640) {
+        pass(`media bucket size limit configured (${m.file_size_limit} bytes)`);
       } else {
-        fail(`media bucket has 5 MB size limit (got: ${m.file_size_limit})`);
+        fail(`media bucket size limit within 5-15 MB (got: ${m.file_size_limit})`);
       }
     }
   }

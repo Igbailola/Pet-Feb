@@ -21,6 +21,14 @@ import {
   CUSTOMER_PENDING_COOKIE,
   type CustomerProfile,
 } from "@/lib/customer-session";
+import { sanitizeRelativeRedirectPath } from "@/lib/app-url";
+import { resolveRequestIdentityKey } from "@/lib/rate-limit";
+import {
+  isNetworkFetchError as isCoreNetworkFetchError,
+  registerCustomerCore,
+  requestCustomerPasswordResetCore,
+  resendCustomerVerificationCore,
+} from "@/services/customer/auth-service";
 
 export type { CustomerProfile };
 
@@ -30,6 +38,9 @@ export type CustomerAuthState = {
   requiresEmailVerification?: boolean;
   pendingEmail?: string;
   verificationMessage?: string;
+  noticeMessage?: string;
+  passwordResetSent?: boolean;
+  cooldownSeconds?: number;
   devOtpHint?: string;
   devBypassEligible?: boolean;
   bypassVerified?: boolean;
@@ -88,16 +99,79 @@ const otpSchema = z.object({
   redirectTo: z.string().optional(),
 });
 
+const updatePasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters.")
+      .max(72, "Password must be at most 72 characters."),
+    confirm_password: z.string(),
+    redirectTo: z.string().optional(),
+  })
+  .refine((data) => data.password === data.confirm_password, {
+    message: "Passwords do not match.",
+    path: ["confirm_password"],
+  });
+
 function sanitizeRedirectPath(raw?: string): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/admin") || raw.startsWith("/staff")) {
-    return "/account";
-  }
-  return raw;
+  return sanitizeRelativeRedirectPath(raw, "/account", ["/admin", "/staff", "/api"]);
 }
 
 function isNetworkFetchError(msg?: string): boolean {
-  if (!msg) return false;
-  return /fetch failed|enotfound|econnrefused|etimedout|network|und_err/i.test(msg);
+  return isCoreNetworkFetchError(msg);
+}
+
+async function createCustomerAuthAdapter() {
+  const supabase = await createClient();
+  return {
+    async signUp(params: {
+      email: string;
+      password: string;
+      fullName: string;
+      phone: string;
+      emailRedirectTo: string;
+    }) {
+      const { data, error } = await supabase.auth.signUp({
+        email: params.email,
+        password: params.password,
+        options: {
+          data: { full_name: params.fullName, phone: params.phone },
+          emailRedirectTo: params.emailRedirectTo,
+        },
+      });
+      return {
+        user: data.user
+          ? {
+              id: data.user.id,
+              email_confirmed_at: data.user.email_confirmed_at,
+              identities: data.user.identities,
+            }
+          : null,
+        error: error ? { message: error.message } : null,
+      };
+    },
+    async resendSignup(params: { email: string; emailRedirectTo: string }) {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: params.email,
+        options: { emailRedirectTo: params.emailRedirectTo },
+      });
+      return {
+        error: error ? { message: error.message, status: error.status } : null,
+      };
+    },
+    async resetPasswordForEmail(params: { email: string; redirectTo: string }) {
+      const { error } = await supabase.auth.resetPasswordForEmail(params.email, {
+        redirectTo: params.redirectTo,
+      });
+      return {
+        error: error ? { message: error.message, status: error.status } : null,
+      };
+    },
+    async signOut() {
+      await supabase.auth.signOut();
+    },
+  };
 }
 
 async function setDevBypassContextCookie(payload: DevEmailBypassPayload): Promise<boolean> {
@@ -204,124 +278,59 @@ export async function customerRegisterAction(
   }
 
   const { full_name, email, phone, password, redirectTo } = parsed.data;
-  const normalizedEmail = email.toLowerCase();
-  const safeRedirect = sanitizeRedirectPath(redirectTo);
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const requesterKey = await resolveRequestIdentityKey();
 
-  const createLocalPendingVerification = async (): Promise<CustomerAuthState> => {
+  const createLocalPendingVerification = async (
+    normEmail: string,
+    name: string,
+    phoneNumber: string,
+    safeRedirect: string
+  ): Promise<CustomerAuthState> => {
     const otp = String(Math.floor(100000 + Math.random() * 900000));
     await setPendingVerificationCookie({
-      id: `local-${normalizedEmail}`,
-      email: normalizedEmail,
-      fullName: full_name,
-      phone,
+      id: `local-${normEmail}`,
+      email: normEmail,
+      fullName: name,
+      phone: phoneNumber,
       otp,
       expiresAt: Date.now() + 15 * 60 * 1000,
       redirectTo: safeRedirect,
     });
     return {
       requiresEmailVerification: true,
-      pendingEmail: normalizedEmail,
-      verificationMessage: `A 6-digit verification code has been sent to ${normalizedEmail}. Enter it below to verify ownership and activate your account.`,
+      pendingEmail: normEmail,
+      verificationMessage: `A 6-digit verification code has been sent to ${normEmail}. Enter it below to verify ownership and activate your account.`,
+      cooldownSeconds: 60,
       devOtpHint: otp,
       redirectTo: safeRedirect,
     };
   };
 
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createClient();
-      const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
-        email: normalizedEmail,
-        password,
-        options: {
-          data: { full_name, phone },
-          emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent(safeRedirect)}`,
-        },
-      });
-
-      if (signUpErr) {
-        if (isNetworkFetchError(signUpErr.message)) {
-          if (allowDemoFallback()) {
-            return createLocalPendingVerification();
-          }
-          return {
-            error:
-              "Unable to reach the authentication service right now. Please check your internet connection and try again.",
-          };
-        }
-        if (/already|registered|exists/i.test(signUpErr.message)) {
-          return {
-            error:
-              "An account with this email already exists. Please sign in or verify your email.",
-          };
-        }
-        return { error: signUpErr.message };
-      }
-
-      // Supabase returns an obfuscated user with empty identities on duplicate email when confirm email is enabled
-      if (
-        signUpData.user &&
-        Array.isArray(signUpData.user.identities) &&
-        signUpData.user.identities.length === 0
-      ) {
-        return {
-          error:
-            "An account with this email already exists. Please switch to Sign In.",
-        };
-      }
-
-      // Ensure no unverified session remains active before email ownership verification
-      if (!signUpData.user?.email_confirmed_at) {
-        await supabase.auth.signOut();
-      }
-
-      let devBypassEligible = false;
-      if (
-        isDevEmailVerificationBypassEnabled() &&
-        signUpData.user?.id &&
-        !signUpData.user.email_confirmed_at
-      ) {
-        const now = Date.now();
-        devBypassEligible = await setDevBypassContextCookie({
-          uid: signUpData.user.id,
-          email: normalizedEmail,
-          iat: now,
-          exp: now + DEV_EMAIL_BYPASS_TTL_MS,
-          nonce: crypto.randomBytes(16).toString("hex"),
-          redirectTo: safeRedirect,
-        });
-      } else {
-        await clearDevBypassContextCookie();
-      }
-
-      return {
-        requiresEmailVerification: true,
-        pendingEmail: normalizedEmail,
-        verificationMessage: `We sent a verification code and confirmation link to ${normalizedEmail}. Verify your email to activate your account before signing in.`,
-        devBypassEligible,
+  return registerCustomerCore({
+    fullName: full_name,
+    email,
+    phone,
+    password,
+    redirectTo,
+    requesterKey,
+    supabaseConfigured: isSupabaseConfigured(),
+    allowDemoFallback: allowDemoFallback(),
+    devBypassEnabled: isDevEmailVerificationBypassEnabled(),
+    createSupabase: createCustomerAuthAdapter,
+    bindDevBypass: async (userId, normEmail, safeRedirect) => {
+      const now = Date.now();
+      return setDevBypassContextCookie({
+        uid: userId,
+        email: normEmail,
+        iat: now,
+        exp: now + DEV_EMAIL_BYPASS_TTL_MS,
+        nonce: crypto.randomBytes(16).toString("hex"),
         redirectTo: safeRedirect,
-      };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
-      if (isNetworkFetchError(msg) && allowDemoFallback()) {
-        return createLocalPendingVerification();
-      }
-      return {
-        error: isNetworkFetchError(msg)
-          ? "Unable to reach the authentication service right now. Please check your internet connection and try again."
-          : "Unable to complete registration. Please try again.",
-      };
-    }
-  }
-
-  if (allowDemoFallback()) {
-    return createLocalPendingVerification();
-  }
-
-  return {
-    error: "Registration service is currently unavailable.",
-  };
+      });
+    },
+    clearDevBypass: clearDevBypassContextCookie,
+    createLocalPendingVerification,
+  });
 }
 
 /**
@@ -553,8 +562,24 @@ export async function verifyCustomerEmailOtpAction(
 
       await clearDevBypassContextCookie();
 
+      // Enforce strict customer/staff separation before exposing profile
+      const { data: profileCheck } = await supabase
+        .from("profiles")
+        .select("is_staff")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (profileCheck?.is_staff) {
+        await supabase.auth.signOut().catch(() => {});
+        return {
+          error:
+            "This is a staff account. Please sign in through the Staff Portal (/staff/login).",
+        };
+      }
+
       const verifiedProfile = await getVerifiedCustomer();
       if (!verifiedProfile) {
+        await supabase.auth.signOut().catch(() => {});
         return {
           requiresEmailVerification: true,
           pendingEmail: normalizedEmail,
@@ -584,64 +609,141 @@ export async function verifyCustomerEmailOtpAction(
 }
 
 export async function resendCustomerVerificationAction(
-  email: string
-): Promise<{ success?: boolean; message?: string; error?: string; devOtpHint?: string }> {
+  email: string,
+  redirectTo?: string
+): Promise<{
+  success?: boolean;
+  message?: string;
+  error?: string;
+  cooldownSeconds?: number;
+  devOtpHint?: string;
+}> {
   const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedEmail) {
-    return { error: "Please provide a valid email address." };
-  }
-
   const pendingLocal = await getPendingVerificationCookie();
-  if (pendingLocal && pendingLocal.email === normalizedEmail) {
-    const newOtp = String(Math.floor(100000 + Math.random() * 900000));
-    await setPendingVerificationCookie({
-      ...pendingLocal,
-      otp: newOtp,
-      expiresAt: Date.now() + 15 * 60 * 1000,
-    });
-    return {
-      success: true,
-      message: `A fresh 6-digit verification code has been sent to ${normalizedEmail}.`,
-      devOtpHint: newOtp,
-    };
-  }
+  const hasLocalPending = Boolean(
+    pendingLocal && pendingLocal.email === normalizedEmail
+  );
+  const requesterKey = await resolveRequestIdentityKey();
 
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createClient();
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email: normalizedEmail,
+  return resendCustomerVerificationCore({
+    email: normalizedEmail,
+    redirectTo,
+    requesterKey,
+    supabaseConfigured: isSupabaseConfigured(),
+    allowDemoFallback: allowDemoFallback(),
+    hasLocalPendingForEmail: hasLocalPending,
+    refreshLocalPendingOtp: async (normEmail) => {
+      const newOtp = String(Math.floor(100000 + Math.random() * 900000));
+      await setPendingVerificationCookie({
+        id: pendingLocal?.id || `local-${normEmail}`,
+        email: normEmail,
+        fullName: pendingLocal?.fullName || normEmail.split("@")[0],
+        phone: pendingLocal?.phone || "",
+        otp: newOtp,
+        expiresAt: Date.now() + 15 * 60 * 1000,
+        redirectTo: pendingLocal?.redirectTo || sanitizeRedirectPath(redirectTo),
       });
-      if (error) {
-        if (isNetworkFetchError(error.message) && allowDemoFallback()) {
-          const newOtp = String(Math.floor(100000 + Math.random() * 900000));
-          await setPendingVerificationCookie({
-            id: `local-${normalizedEmail}`,
-            email: normalizedEmail,
-            fullName: normalizedEmail.split("@")[0],
-            phone: "",
-            otp: newOtp,
-            expiresAt: Date.now() + 15 * 60 * 1000,
-          });
-          return {
-            success: true,
-            message: `A new verification code has been generated for ${normalizedEmail}.`,
-            devOtpHint: newOtp,
-          };
-        }
-        return { error: error.message };
-      }
       return {
         success: true,
-        message: `Verification email resent to ${normalizedEmail}.`,
+        message: `A fresh 6-digit verification code has been sent to ${normEmail}.`,
+        cooldownSeconds: 60,
+        devOtpHint: newOtp,
       };
-    } catch {
-      return { error: "Unable to resend verification email right now." };
-    }
+    },
+    createSupabase: createCustomerAuthAdapter,
+  });
+}
+
+export async function requestCustomerPasswordResetAction(
+  _prevState: CustomerAuthState,
+  formData: FormData
+): Promise<CustomerAuthState> {
+  const email = String(formData.get("email") || "").trim();
+  const redirectTo = String(formData.get("redirectTo") || "").trim() || undefined;
+  const requesterKey = await resolveRequestIdentityKey();
+
+  const res = await requestCustomerPasswordResetCore({
+    email,
+    redirectTo,
+    requesterKey,
+    supabaseConfigured: isSupabaseConfigured(),
+    createSupabase: createCustomerAuthAdapter,
+  });
+
+  if (res.error) {
+    return { error: res.error, cooldownSeconds: res.cooldownSeconds };
   }
 
-  return { error: "Verification service is currently unavailable." };
+  return {
+    success: true,
+    passwordResetSent: true,
+    noticeMessage: res.message,
+    cooldownSeconds: res.cooldownSeconds,
+    pendingEmail: email.toLowerCase(),
+  };
+}
+
+export async function updateCustomerPasswordAction(
+  _prevState: CustomerAuthState,
+  formData: FormData
+): Promise<CustomerAuthState> {
+  const parsed = updatePasswordSchema.safeParse({
+    password: formData.get("password"),
+    confirm_password: formData.get("confirm_password"),
+    redirectTo: formData.get("redirectTo") || undefined,
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { error: "Password reset service is currently unavailable." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return {
+        error:
+          "Your password recovery session has expired. Please request a new reset link.",
+      };
+    }
+
+    const { data: prof } = await supabase
+      .from("profiles")
+      .select("is_staff")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (prof?.is_staff) {
+      await supabase.auth.signOut();
+      return {
+        error: "Staff passwords must be managed through the Staff Portal.",
+      };
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      password: parsed.data.password,
+    });
+    if (error) {
+      return { error: error.message || "Unable to update password right now." };
+    }
+
+    const verifiedProfile = await getVerifiedCustomer();
+    return {
+      success: true,
+      customer: verifiedProfile ?? undefined,
+      noticeMessage: "Your customer password has been updated successfully.",
+      redirectTo: sanitizeRedirectPath(parsed.data.redirectTo),
+    };
+  } catch {
+    return { error: "Unable to update password right now. Please try again." };
+  }
 }
 
 export async function customerLoginAction(

@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createTestimonial, updateTestimonial, uploadTestimonialPhoto, type ActionResult } from "@/app/actions/testimonials";
+import { createTestimonial, updateTestimonial, type ActionResult } from "@/app/actions/testimonials";
 import { PageHeader, FormField, useUnsavedChanges } from "./ui";
+import { AdminImageDropzone } from "./admin-image-dropzone";
 import { useToast } from "./toast";
 import { Select } from "@/components/ui/select";
-import { Upload, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 
 type Testimonial = {
   id: string;
@@ -44,31 +45,6 @@ export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) 
   }, {});
   const [statusVal, setStatusVal] = useState<"published" | "hidden">(testimonial?.status === "published" ? "published" : "hidden");
   const [photoUrl, setPhotoUrl] = useState(testimonial?.photo_url ?? "");
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-
-  const handlePhotoUpload = async () => {
-    const file = fileRef.current?.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      showToast("Please select an image file", "error");
-      return;
-    }
-    setUploading(true);
-    const fd = new FormData();
-    fd.append("file", file);
-    const result = await uploadTestimonialPhoto({}, fd);
-    setUploading(false);
-    if (result.error) {
-      showToast(result.error, "error");
-    } else if (result.url) {
-      setPhotoUrl(result.url);
-      setPreview(null);
-      setIsDirty(true);
-      showToast("Author photo uploaded successfully", "success");
-    }
-  };
 
   return (
     <div>
@@ -169,41 +145,25 @@ export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) 
         <h2 className="text-lg font-bold text-black mb-1" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
           Author Photo (Optional)
         </h2>
-        <p className="text-xs text-[#767676] mb-4">Upload an avatar or headshot of the client</p>
+        <p className="text-xs text-[#767676] mb-4">
+          Upload an avatar or headshot of the client (auto-optimised on upload)
+        </p>
 
-        {photoUrl && (
-          <div className="mb-4">
-            <img
-              src={photoUrl}
-              alt="Author preview"
-              className="w-20 h-20 rounded-full object-cover border border-[#D9D9D9]"
-            />
-          </div>
-        )}
-
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 bg-[#F8F8F8] p-4 rounded-xl border border-[#E5E5E5]">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f && f.type.startsWith("image/")) setPreview(URL.createObjectURL(f));
-            }}
-            className="block w-full sm:w-auto text-xs text-[#333] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-white file:border file:border-[#D9D9D9] file:text-[#333] hover:file:bg-[#F2F2F2] file:cursor-pointer"
-          />
-          {preview && (
-            <img src={preview} alt="New photo preview" className="w-12 h-12 object-cover rounded-full border border-[#D9D9D9]" />
-          )}
-          <button
-            type="button"
-            onClick={handlePhotoUpload}
-            disabled={uploading}
-            className="inline-flex items-center gap-1.5 bg-[#333] hover:bg-black text-white font-semibold rounded-lg px-4 py-2 text-xs disabled:opacity-50 transition shadow-sm"
-          >
-            <Upload size={14} /> {uploading ? "Uploading…" : "Upload photo"}
-          </button>
-        </div>
+        <AdminImageDropzone
+          category="testimonial"
+          avatarCircle
+          currentUrl={photoUrl || null}
+          altText={testimonial?.author_name || "Author preview"}
+          emptyLabel="Click to browse or drag & drop author photo"
+          onUploaded={(res) => {
+            setPhotoUrl(res.url);
+            setIsDirty(true);
+          }}
+          onClear={() => {
+            setPhotoUrl("");
+            setIsDirty(true);
+          }}
+        />
       </div>
     </div>
   );

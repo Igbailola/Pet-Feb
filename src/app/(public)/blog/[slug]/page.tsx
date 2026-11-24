@@ -12,6 +12,7 @@ import {
 import { BlogPostInteraction } from "@/components/public/BlogPostInteraction";
 import { RecentBlogPostsSection } from "@/components/public/RecentBlogPostsSection";
 import { ProjectHeroSlider } from "@/components/public/ProjectHeroSlider";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -201,10 +202,10 @@ export default async function BlogPostPage({ params }: PageProps) {
 
                     {/* Story Thumbnail */}
                     <div className="w-[100px] h-[100px] sm:w-[161px] sm:h-[160px] rounded-[10px] sm:rounded-[12px] overflow-hidden bg-[#333] shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <ResponsiveMediaImage
                         src={storyCover}
                         alt={story.title}
+                        variantRole="thumbnail"
                         className="w-full h-full object-cover"
                       />
                     </div>

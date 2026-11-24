@@ -32,6 +32,11 @@ import {
   signStaffSessionVersion,
   verifyStaffSessionVersion,
 } from "@/lib/staff-session-token";
+import {
+  checkSlidingWindowRateLimit,
+  clearRateLimitStateForTests,
+  releaseSlidingWindowRateLimitHit,
+} from "@/lib/rate-limit";
 
 const root = process.cwd();
 let passed = 0;
@@ -708,6 +713,52 @@ async function main() {
     assert.ok(plannedKeys.includes("support.manage"));
     assert.ok(plannedKeys.includes("reports.view"));
     assert.ok(plannedKeys.includes("settings.manage"));
+  });
+
+  await test("16. Access-request rate limiter releases transient/migration failure hits while still blocking floods", async () => {
+    clearRateLimitStateForTests();
+    const ns = "test-access-req";
+    const key = "applicant-key";
+    const t0 = 1_700_000_000_000;
+
+    // Simulate 3 failed backend attempts that roll back their rate-limit slot cleanly
+    for (let i = 0; i < 3; i++) {
+      const hit = checkSlidingWindowRateLimit({
+        namespace: ns,
+        key,
+        maxHits: 5,
+        windowMs: 15 * 60 * 1000,
+        now: t0 + i * 100,
+      });
+      assert.equal(hit.allowed, true);
+      releaseSlidingWindowRateLimitHit({ namespace: ns, key, hitTimestamp: hit.hitTimestamp });
+    }
+
+    // All 5 real attempts still remain available, and the 6th is blocked
+    for (let i = 0; i < 5; i++) {
+      const hit = checkSlidingWindowRateLimit({
+        namespace: ns,
+        key,
+        maxHits: 5,
+        windowMs: 15 * 60 * 1000,
+        now: t0 + 1000 + i * 100,
+      });
+      assert.equal(hit.allowed, true);
+    }
+    const blocked = checkSlidingWindowRateLimit({
+      namespace: ns,
+      key,
+      maxHits: 5,
+      windowMs: 15 * 60 * 1000,
+      now: t0 + 2000,
+    });
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.retryAfterSeconds > 0);
+    clearRateLimitStateForTests();
+
+    const onboardingSrc = readFileSync(join(root, "src/app/actions/staff-onboarding.ts"), "utf8");
+    assert.ok(onboardingSrc.includes("releaseSlidingWindowRateLimitHit"));
+    assert.ok(onboardingSrc.includes('error.code === "PGRST205"'));
   });
 
   console.log(`\nStaff RBAC & Modal Summary: ${passed} passed, ${failed} failed`);

@@ -1,13 +1,13 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import {
   requireAnyPermissionAction,
   requirePermissionAction,
 } from "@/lib/require-section";
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity-log";
+import { validateProcessAndUploadMedia } from "@/services/media/storage-upload";
 
 export type OtherUpdateActionResult = {
   success?: boolean;
@@ -43,35 +43,31 @@ export async function publishProjectAction(formData: FormData): Promise<OtherUpd
     return { error: "Please provide the project title, capacity, and location." };
   }
 
-  // Handle uploaded image file
+  const projectKey = `project.${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`;
+  const supabase = await createClient();
+  let cleanupUploadedMedia: (() => Promise<void>) | null = null;
+
+  // Validate, process, and upload project showcase image via authenticated RLS session
   const imageFile = formData.get("image_file") as File | null;
   if (imageFile && imageFile.size > 0) {
-    try {
-      const adminClient = createAdminClient();
-      const ext = imageFile.name.split(".").pop() || "jpg";
-      const path = `cms/projects/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
-      const { error: uploadErr } = await adminClient.storage
-        .from("media")
-        .upload(path, imageFile, {
-          contentType: imageFile.type,
-          upsert: true,
-        });
-
-      if (!uploadErr) {
-        const { data: { publicUrl } } = adminClient.storage.from("media").getPublicUrl(path);
-        imageUrl = publicUrl;
-      } else {
-        console.error("Project image upload error:", uploadErr);
-      }
-    } catch (uploadErr) {
-      console.error("Project image upload exception:", uploadErr);
+    const uploadRes = await validateProcessAndUploadMedia({
+      supabase,
+      userId: user.id,
+      category: "project",
+      folder: "cms/projects",
+      file: imageFile,
+      altText: title,
+      entityType: "project",
+      entityId: projectKey,
+    });
+    if (!uploadRes.success) {
+      return { error: uploadRes.error };
     }
+    imageUrl = uploadRes.data.publicUrl;
+    cleanupUploadedMedia = uploadRes.data.cleanup;
   }
 
-  const projectKey = `project.${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`;
-
   try {
-    const supabase = await createClient();
     // Upsert into site_content so it's persisted in the system
     const { error } = await supabase.from("site_content").upsert({
       key: projectKey,
@@ -91,7 +87,8 @@ export async function publishProjectAction(formData: FormData): Promise<OtherUpd
     });
 
     if (error) {
-      console.error("Failed to persist project:", error);
+      if (cleanupUploadedMedia) await cleanupUploadedMedia();
+      return { error: error.message };
     }
 
     await logActivity({
@@ -139,35 +136,31 @@ export async function publishTrainingAction(formData: FormData): Promise<OtherUp
     return { error: "Please provide the cohort name and course duration." };
   }
 
-  // Handle uploaded image file
+  const trainingKey = `training.${cohortName.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`;
+  const supabase = await createClient();
+  let cleanupTrainingMedia: (() => Promise<void>) | null = null;
+
+  // Validate, process, and upload training feature image via authenticated RLS session
   const imageFile = formData.get("image_file") as File | null;
   if (imageFile && imageFile.size > 0) {
-    try {
-      const adminClient = createAdminClient();
-      const ext = imageFile.name.split(".").pop() || "jpg";
-      const path = `cms/training/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
-      const { error: uploadErr } = await adminClient.storage
-        .from("media")
-        .upload(path, imageFile, {
-          contentType: imageFile.type,
-          upsert: true,
-        });
-
-      if (!uploadErr) {
-        const { data: { publicUrl } } = adminClient.storage.from("media").getPublicUrl(path);
-        imageUrl = publicUrl;
-      } else {
-        console.error("Training image upload error:", uploadErr);
-      }
-    } catch (uploadErr) {
-      console.error("Training image upload exception:", uploadErr);
+    const uploadRes = await validateProcessAndUploadMedia({
+      supabase,
+      userId: user.id,
+      category: "training",
+      folder: "cms/training",
+      file: imageFile,
+      altText: cohortName,
+      entityType: "training",
+      entityId: trainingKey,
+    });
+    if (!uploadRes.success) {
+      return { error: uploadRes.error };
     }
+    imageUrl = uploadRes.data.publicUrl;
+    cleanupTrainingMedia = uploadRes.data.cleanup;
   }
 
-  const trainingKey = `training.${cohortName.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`;
-
   try {
-    const supabase = await createClient();
     const { error } = await supabase.from("site_content").upsert({
       key: trainingKey,
       value: {
@@ -186,7 +179,8 @@ export async function publishTrainingAction(formData: FormData): Promise<OtherUp
     });
 
     if (error) {
-      console.error("Failed to persist training details:", error);
+      if (cleanupTrainingMedia) await cleanupTrainingMedia();
+      return { error: error.message };
     }
 
     await logActivity({

@@ -23,6 +23,12 @@ export const productImageSchema = z.object({
   alt_text: z.string().optional(),
   sort_order: z.number().int().default(0),
   is_main: z.boolean().default(false),
+  thumbnail_url: z.string().nullable().optional(),
+  mobile_url: z.string().nullable().optional(),
+  width: z.number().int().positive().nullable().optional(),
+  height: z.number().int().positive().nullable().optional(),
+  mime_type: z.string().nullable().optional(),
+  size_bytes: z.number().int().positive().nullable().optional(),
 });
 
 export const accessorySchema = z.object({

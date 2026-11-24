@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/rbac";
 import { revalidatePath } from "next/cache";
 import { testimonialSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
+import { validateProcessAndUploadMedia } from "@/services/media/storage-upload";
 
 export type ActionResult = { success?: boolean; error?: string };
 
@@ -135,22 +136,40 @@ export async function deleteTestimonial(id: string): Promise<ActionResult> {
   return { success: true };
 }
 
-export async function uploadTestimonialPhoto(_prev: ActionResult, formData: FormData): Promise<ActionResult & { url?: string }> {
+export async function uploadTestimonialPhoto(
+  _prev: ActionResult,
+  formData: FormData
+): Promise<ActionResult & { url?: string; thumbnailUrl?: string | null; originalFormat?: string; outputFormat?: string; wasConverted?: boolean }> {
+  let user;
   try {
-    await requireAnyPermissionAction(["testimonials.create", "testimonials.edit"]);
+    user = await requireAnyPermissionAction(["testimonials.create", "testimonials.edit"]);
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Access denied" };
   }
-  const file = formData.get("file") as File;
-  if (!file || !file.type.startsWith("image/")) return { error: "Please select an image file" };
+  const file = formData.get("file") as File | null;
+  if (!file || file.size <= 0) {
+    return { error: "Please select an image file to upload." };
+  }
 
   const supabase = await createClient();
-  const path = `testimonials/${Date.now()}-${file.name}`;
-  const { error: uploadErr } = await supabase.storage.from("media").upload(path, file);
-  if (uploadErr) return { error: uploadErr.message };
+  const uploadRes = await validateProcessAndUploadMedia({
+    supabase,
+    userId: user.id,
+    category: "testimonial",
+    folder: "testimonials",
+    file,
+    entityType: "testimonial",
+  });
+  if (!uploadRes.success) {
+    return { error: uploadRes.error };
+  }
 
-  const {
-    data: { publicUrl },
-  } = supabase.storage.from("media").getPublicUrl(path);
-  return { success: true, url: publicUrl };
+  return {
+    success: true,
+    url: uploadRes.data.publicUrl,
+    thumbnailUrl: uploadRes.data.thumbnailUrl,
+    originalFormat: uploadRes.data.processed.originalFormat,
+    outputFormat: uploadRes.data.processed.outputFormat,
+    wasConverted: uploadRes.data.processed.wasConverted,
+  };
 }

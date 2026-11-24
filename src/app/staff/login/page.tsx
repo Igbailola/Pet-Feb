@@ -22,6 +22,8 @@ function LoginFormInner() {
       ? "Staff dashboard access is not enabled for this account."
       : reason === "session_expired"
       ? "Your session was invalidated following a role, permission, or security update. Sign in again."
+      : reason === "staff_portal_required"
+      ? "Staff credentials must be used on the Staff Portal sign-in screen."
       : reason === "session_config_error"
       ? "Staff session verification could not be completed due to server session configuration. Contact your system administrator."
       : null;

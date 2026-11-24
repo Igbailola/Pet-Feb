@@ -5,6 +5,12 @@ export interface ProductImage {
   alt_text: string | null;
   sort_order: number;
   is_main: boolean;
+  thumbnail_url?: string | null;
+  mobile_url?: string | null;
+  width?: number | null;
+  height?: number | null;
+  mime_type?: string | null;
+  size_bytes?: number | null;
 }
 
 export interface Accessory {

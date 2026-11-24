@@ -1,3 +1,9 @@
+import { decodeBmpToRgba, parseBmpHeader } from "@/services/media/bmp-decoder";
+import {
+  SUPPORTED_IMAGE_FORMATS_LABEL,
+  mapExtensionToApprovedFormat,
+  mapMimeToApprovedFormat,
+} from "@/services/media/formats";
 import {
   detectMagicFormat,
   parseJpegDimensions,
@@ -9,8 +15,8 @@ import type {
   BannerUploadLimitsConfig,
 } from "./types";
 
-const DEFAULT_MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
-const DEFAULT_MAX_GIF_BYTES = 10 * 1024 * 1024; // 10 MB
+const DEFAULT_MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB final static banner budget
+const DEFAULT_MAX_GIF_BYTES = 10 * 1024 * 1024; // 10 MB animated GIF budget
 const DEFAULT_MIN_WIDTH = 320;
 const DEFAULT_MIN_HEIGHT = 120;
 const DEFAULT_MAX_WIDTH = 6000;
@@ -42,24 +48,112 @@ function formatBytesToMb(bytes: number): string {
 }
 
 function isSvgOrTextMarkup(buf: Buffer): boolean {
-  const head = buf.subarray(0, Math.min(512, buf.length)).toString("utf8").trimStart().toLowerCase();
-  if (
+  const head = buf.subarray(0, Math.min(1024, buf.length)).toString("utf8").trimStart().toLowerCase();
+  return (
     head.startsWith("<svg") ||
     head.startsWith("<?xml") ||
     head.startsWith("<!doctype html") ||
     head.startsWith("<html") ||
     head.startsWith("<script") ||
-    head.startsWith("<!doctype svg")
-  ) {
-    return true;
-  }
-  return head.includes("<svg");
+    head.startsWith("<!doctype svg") ||
+    head.includes("<svg")
+  );
 }
 
 function isGifHeader(buf: Buffer): boolean {
   if (buf.length < 14) return false;
   const sig = buf.subarray(0, 6).toString("ascii");
   return sig === "GIF87a" || sig === "GIF89a";
+}
+
+function detectIsobmffFormat(buf: Buffer): "heic" | "heif" | "avif" | null {
+  if (buf.length < 16 || buf.subarray(4, 8).toString("ascii") !== "ftyp") return null;
+  const boxSize = buf.readUInt32BE(0);
+  const ftypEnd = Math.min(buf.length, Math.max(16, boxSize));
+  const major = buf.subarray(8, 12).toString("ascii");
+  const brands = [major];
+  for (let off = 16; off + 4 <= ftypEnd; off += 4) {
+    brands.push(buf.subarray(off, off + 4).toString("ascii"));
+  }
+  const hasHeic = brands.some((b) => ["heic", "heix", "hevc", "hevx"].includes(b));
+  const hasHeif = brands.some((b) => ["mif1", "msf1", "heif"].includes(b));
+  const hasAvif = brands.some((b) => ["avif", "avis"].includes(b));
+
+  if (major === "avif" || major === "avis") return "avif";
+  if (["heic", "heix", "hevc", "hevx"].includes(major) || hasHeic) return "heic";
+  if (hasAvif && !hasHeif) return "avif";
+  if (hasAvif && major === "mif1" && !hasHeic) return "avif";
+  if (hasHeif) return "heif";
+  return null;
+}
+
+function parseIsobmffDimensions(buf: Buffer): { width: number | null; height: number | null } {
+  // Scan ISOBMFF `ispe` box (version+flags 4 bytes, uint32BE width, uint32BE height)
+  const tag = Buffer.from("ispe", "ascii");
+  const limit = Math.min(buf.length, 64 * 1024);
+  let pos = 0;
+  let width: number | null = null;
+  let height: number | null = null;
+
+  while (pos < limit) {
+    const idx = buf.indexOf(tag, pos);
+    if (idx === -1 || idx < 4 || idx + 16 > buf.length) break;
+    const boxSize = buf.readUInt32BE(idx - 4);
+    if (boxSize >= 20 && boxSize <= 64) {
+      const w = buf.readUInt32BE(idx + 8);
+      const h = buf.readUInt32BE(idx + 12);
+      if (w > 0 && h > 0 && w <= 32768 && h <= 32768) {
+        width = w;
+        height = h;
+        break;
+      }
+    }
+    pos = idx + 4;
+  }
+
+  // Respect ISOBMFF 90/270-degree `irot` rotation when computing logical dimensions
+  const irotTag = Buffer.from("irot", "ascii");
+  const irotIdx = buf.indexOf(irotTag);
+  if (width && height && irotIdx >= 4 && irotIdx + 5 <= buf.length) {
+    const boxSize = buf.readUInt32BE(irotIdx - 4);
+    if (boxSize === 9) {
+      const angle = buf[irotIdx + 4] & 0x03;
+      if (angle === 1 || angle === 3) {
+        return { width: height, height: width };
+      }
+    }
+  }
+
+  return { width, height };
+}
+
+function parseTiffDimensions(buf: Buffer): { width: number | null; height: number | null } {
+  if (buf.length < 16) return { width: null, height: null };
+  const le = buf[0] === 0x49 && buf[1] === 0x49 && buf[2] === 0x2a && buf[3] === 0x00;
+  const be = buf[0] === 0x4d && buf[1] === 0x4d && buf[2] === 0x00 && buf[3] === 0x2a;
+  if (!le && !be) return { width: null, height: null };
+
+  const readU16 = (off: number) => (le ? buf.readUInt16LE(off) : buf.readUInt16BE(off));
+  const readU32 = (off: number) => (le ? buf.readUInt32LE(off) : buf.readUInt32BE(off));
+
+  const ifdOff = readU32(4);
+  if (ifdOff < 8 || ifdOff + 2 > buf.length) return { width: null, height: null };
+  const count = readU16(ifdOff);
+  let width: number | null = null;
+  let height: number | null = null;
+
+  for (let i = 0; i < count; i++) {
+    const entryOff = ifdOff + 2 + i * 12;
+    if (entryOff + 12 > buf.length) break;
+    const tagId = readU16(entryOff);
+    const fieldType = readU16(entryOff + 2);
+    const valueOffset = entryOff + 8;
+    const val = fieldType === 3 ? readU16(valueOffset) : readU32(valueOffset);
+    if (tagId === 256) width = val;
+    if (tagId === 257) height = val;
+  }
+
+  return { width, height };
 }
 
 function parsePngDimensions(buf: Buffer): {
@@ -133,10 +227,8 @@ export function inspectGifStructure(buf: Buffer): {
   while (offset < buf.length) {
     const blockId = buf[offset];
     if (blockId === 0x3b) {
-      // GIF Trailer
       break;
     } else if (blockId === 0x21) {
-      // Extension block
       if (offset + 2 >= buf.length) {
         corrupt = true;
         break;
@@ -148,7 +240,6 @@ export function inspectGifStructure(buf: Buffer): {
         corrupt = true;
         break;
       }
-      // Comment extension (0xFE) has size byte directly as sub-block start
       if (label === 0xfe) {
         offset -= 1 + size;
       }
@@ -157,7 +248,6 @@ export function inspectGifStructure(buf: Buffer): {
         break;
       }
     } else if (blockId === 0x2c) {
-      // Image Descriptor
       if (offset + 10 >= buf.length) {
         corrupt = true;
         break;
@@ -173,7 +263,6 @@ export function inspectGifStructure(buf: Buffer): {
         corrupt = true;
         break;
       }
-      // LZW minimum code size byte
       offset += 1;
       if (!skipSubBlocks()) {
         corrupt = true;
@@ -194,44 +283,23 @@ export function inspectGifStructure(buf: Buffer): {
   };
 }
 
-function mapExtensionToFormat(filename?: string): BannerFormat | "svg" | "other" | null {
-  if (!filename) return null;
-  const parts = filename.toLowerCase().split(".");
-  if (parts.length < 2) return null;
-  const ext = parts[parts.length - 1];
-  if (ext === "jpg" || ext === "jpeg") return "jpeg";
-  if (ext === "png") return "png";
-  if (ext === "webp") return "webp";
-  if (ext === "gif") return "gif";
-  if (ext === "svg" || ext === "svgz") return "svg";
-  return "other";
-}
-
-function mapMimeToFormat(mime?: string): BannerFormat | "svg" | "other" | null {
-  if (!mime) return null;
-  const clean = mime.toLowerCase().split(";")[0].trim();
-  if (!clean || clean === "application/octet-stream") return null;
-  if (clean === "image/jpeg" || clean === "image/jpg" || clean === "image/pjpeg") {
-    return "jpeg";
-  }
-  if (clean === "image/png") return "png";
-  if (clean === "image/webp") return "webp";
-  if (clean === "image/gif") return "gif";
-  if (clean === "image/svg+xml" || clean === "text/xml" || clean === "application/xml") {
-    return "svg";
-  }
-  return "other";
-}
-
-const FORMAT_METADATA: Record<
-  BannerFormat,
-  { mime: string; ext: string }
-> = {
+const FORMAT_METADATA: Record<BannerFormat, { mime: string; ext: string }> = {
   jpeg: { mime: "image/jpeg", ext: "jpg" },
   png: { mime: "image/png", ext: "png" },
   webp: { mime: "image/webp", ext: "webp" },
   gif: { mime: "image/gif", ext: "gif" },
+  heic: { mime: "image/heic", ext: "heic" },
+  heif: { mime: "image/heif", ext: "heif" },
+  avif: { mime: "image/avif", ext: "avif" },
+  tiff: { mime: "image/tiff", ext: "tiff" },
+  bmp: { mime: "image/bmp", ext: "bmp" },
 };
+
+function compatibleFormatPair(a: BannerFormat, b: BannerFormat): boolean {
+  if (a === b) return true;
+  if ((a === "heic" || a === "heif") && (b === "heic" || b === "heif")) return true;
+  return false;
+}
 
 export function validateBannerMediaBuffer(
   buf: Buffer,
@@ -250,7 +318,7 @@ export function validateBannerMediaBuffer(
   if (!buf || buf.length === 0) {
     return {
       valid: false,
-      error: "Uploaded file is empty. Please choose a JPG, PNG, WebP, or GIF banner.",
+      error: `Uploaded file is empty. Please choose a valid image (${SUPPORTED_IMAGE_FORMATS_LABEL}).`,
       format: "unsupported",
       canonicalMimeType: null,
       canonicalExt: null,
@@ -262,15 +330,13 @@ export function validateBannerMediaBuffer(
     };
   }
 
-  const extFormat = mapExtensionToFormat(options?.filename);
-  const mimeFormat = mapMimeToFormat(options?.declaredMimeType);
+  const extFormat = mapExtensionToApprovedFormat(options?.filename);
+  const mimeFormat = mapMimeToApprovedFormat(options?.declaredMimeType);
 
-  // Explicit SVG / HTML rejection before anything else
   if (extFormat === "svg" || mimeFormat === "svg" || isSvgOrTextMarkup(buf)) {
     return {
       valid: false,
-      error:
-        "SVG and HTML/XML files are blocked for security reasons. Please upload a JPG, PNG, WebP, or GIF banner.",
+      error: `SVG and HTML/XML files are blocked for security reasons. Please upload ${SUPPORTED_IMAGE_FORMATS_LABEL}.`,
       format: "svg",
       canonicalMimeType: null,
       canonicalExt: null,
@@ -282,7 +348,6 @@ export function validateBannerMediaBuffer(
     };
   }
 
-  // Binary magic-byte inspection
   let detectedFormat: BannerFormat | "unsupported" = "unsupported";
   if (isGifHeader(buf)) {
     detectedFormat = "gif";
@@ -290,14 +355,24 @@ export function validateBannerMediaBuffer(
     const kycDetected = detectMagicFormat(buf);
     if (kycDetected === "jpeg" || kycDetected === "png" || kycDetected === "webp") {
       detectedFormat = kycDetected;
+    } else if (
+      buf.length >= 12 &&
+      ((buf[0] === 0x49 && buf[1] === 0x49 && buf[2] === 0x2a && buf[3] === 0x00) ||
+        (buf[0] === 0x4d && buf[1] === 0x4d && buf[2] === 0x00 && buf[3] === 0x2a))
+    ) {
+      detectedFormat = "tiff";
+    } else if (buf.length >= 26 && buf[0] === 0x42 && buf[1] === 0x4d && parseBmpHeader(buf)) {
+      detectedFormat = "bmp";
+    } else {
+      const iso = detectIsobmffFormat(buf);
+      if (iso) detectedFormat = iso;
     }
   }
 
   if (detectedFormat === "unsupported") {
     return {
       valid: false,
-      error:
-        "Unsupported or disguised file format. Only valid JPG, PNG, WebP, or GIF files are allowed.",
+      error: `Unsupported or disguised file format. Allowed formats: ${SUPPORTED_IMAGE_FORMATS_LABEL}.`,
       format: "unsupported",
       canonicalMimeType: null,
       canonicalExt: null,
@@ -309,8 +384,7 @@ export function validateBannerMediaBuffer(
     };
   }
 
-  // Reject disguised extensions / mismatched MIME declarations
-  if (extFormat === "other" || (extFormat !== null && extFormat !== detectedFormat)) {
+  if (extFormat === "other" || (extFormat !== null && !compatibleFormatPair(extFormat, detectedFormat))) {
     return {
       valid: false,
       error: `Disguised file rejected: file extension does not match the actual ${detectedFormat.toUpperCase()} image content.`,
@@ -325,7 +399,7 @@ export function validateBannerMediaBuffer(
     };
   }
 
-  if (mimeFormat === "other" || (mimeFormat !== null && mimeFormat !== detectedFormat)) {
+  if (mimeFormat === "other" || (mimeFormat !== null && !compatibleFormatPair(mimeFormat, detectedFormat))) {
     return {
       valid: false,
       error: `Disguised MIME type rejected: declared content type does not match the actual ${detectedFormat.toUpperCase()} image content.`,
@@ -340,7 +414,6 @@ export function validateBannerMediaBuffer(
     };
   }
 
-  // Enforce format-specific file size limits
   const maxAllowedBytes =
     detectedFormat === "gif" ? limits.maxGifBytes : limits.maxImageBytes;
   if (buf.length > maxAllowedBytes) {
@@ -361,7 +434,6 @@ export function validateBannerMediaBuffer(
     };
   }
 
-  // Parse actual dimensions & animation metadata
   let width: number | null = null;
   let height: number | null = null;
   let isAnimated = false;
@@ -389,6 +461,33 @@ export function validateBannerMediaBuffer(
     const webpInfo = parseWebpDimensions(buf);
     width = webpInfo.width;
     height = webpInfo.height;
+    corrupt = !width || !height;
+  } else if (detectedFormat === "tiff") {
+    const tiffInfo = parseTiffDimensions(buf);
+    width = tiffInfo.width;
+    height = tiffInfo.height;
+    corrupt = !width || !height;
+  } else if (detectedFormat === "bmp") {
+    const bmpHdr = parseBmpHeader(buf);
+    width = bmpHdr?.width ?? null;
+    height = bmpHdr?.absHeight ?? null;
+    if (bmpHdr) {
+      try {
+        decodeBmpToRgba(buf, {
+          maxWidth: limits.maxWidth,
+          maxHeight: limits.maxHeight,
+          maxPixels: limits.maxWidth * limits.maxHeight,
+        });
+      } catch {
+        corrupt = true;
+      }
+    } else {
+      corrupt = true;
+    }
+  } else {
+    const isoDims = parseIsobmffDimensions(buf);
+    width = isoDims.width;
+    height = isoDims.height;
     corrupt = !width || !height;
   }
 

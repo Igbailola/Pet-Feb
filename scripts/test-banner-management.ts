@@ -556,9 +556,9 @@ async function run() {
     assert.equal((await runAs(bannerViewerId, `update public.site_banners set draft_alt_text='nope' where placement_key='home.hero' returning placement_key`)).length, 0);
 
     const uploadRouteSrc = readFileSync(join(root, "src/app/api/admin/banners/upload/route.ts"), "utf8");
-    const sizeIdx = uploadRouteSrc.indexOf("file.size > limits.maxGifBytes");
-    const bufIdx = uploadRouteSrc.indexOf("await file.arrayBuffer()");
-    assert.ok(sizeIdx > 0 && bufIdx > sizeIdx);
+    const preSizeIdx = uploadRouteSrc.indexOf("file.size > maxAllowedBytes");
+    const callUploadIdx = uploadRouteSrc.indexOf("await validateProcessAndUploadMedia");
+    assert.ok(preSizeIdx > 0 && callUploadIdx > preSizeIdx);
     assert.ok(uploadRouteSrc.includes("cleanupNewUpload"));
   });
 

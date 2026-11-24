@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Clock } from "lucide-react";
 import type { BlogPost } from "@/lib/public-types";
 import { resolveMediaUrl } from "@/lib/public-types";
+import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 
 interface BlogCatalogProps {
   posts: BlogPost[];
@@ -146,10 +147,11 @@ export function BlogCatalog({ posts, initialCategory }: BlogCatalogProps) {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
                   {/* Featured Image */}
                   <div className="h-64 lg:h-auto bg-gray-100 overflow-hidden relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <ResponsiveMediaImage
                       src={coverUrl}
                       alt={featuredPost.title}
+                      variantRole="card"
+                      sizes="(max-width: 1024px) 100vw, 50vw"
                       className="w-full h-full object-cover"
                     />
                     {/* Location badge */}
@@ -241,10 +243,10 @@ export function BlogCatalog({ posts, initialCategory }: BlogCatalogProps) {
                     <div>
                       {/* Cover Image */}
                       <div className="h-48 bg-gray-100 overflow-hidden relative">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <ResponsiveMediaImage
                           src={coverUrl}
                           alt={post.title}
+                          variantRole="card"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       </div>

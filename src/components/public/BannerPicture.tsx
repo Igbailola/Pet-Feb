@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { deriveProcessedImageVariants } from "@/services/media/formats";
 import type { ResolvedPublicBanner } from "@/services/banners/types";
 
 interface BannerPictureProps {
@@ -11,7 +12,7 @@ interface BannerPictureProps {
 
 /**
  * Renders a resolved public banner image or animated GIF cleanly without stripping
- * animation frames, supporting optional separate mobile imagery via native <picture>.
+ * animation frames, supporting explicit mobile overrides and responsive pre-optimised variants.
  */
 export function BannerPicture({
   banner,
@@ -21,13 +22,21 @@ export function BannerPicture({
 }: BannerPictureProps) {
   const desktopSrc = banner.desktopUrl;
   const mobileSrc = banner.mobileUrl;
+  const desktopVariants = deriveProcessedImageVariants(desktopSrc);
+  const mobileVariants = mobileSrc ? deriveProcessedImageVariants(mobileSrc) : null;
 
   if (mobileSrc && mobileSrc !== desktopSrc) {
     return (
       <picture className="block w-full h-full">
-        <source media="(max-width: 767px)" srcSet={mobileSrc} />
+        <source
+          media="(max-width: 767px)"
+          srcSet={mobileVariants?.srcSet || mobileSrc}
+          sizes="100vw"
+        />
         <img
           src={desktopSrc}
+          srcSet={desktopVariants.srcSet}
+          sizes={desktopVariants.srcSet ? "100vw" : undefined}
           alt={banner.altText}
           className={className}
           loading={loading}
@@ -41,6 +50,8 @@ export function BannerPicture({
     /* eslint-disable-next-line @next/next/no-img-element */
     <img
       src={desktopSrc}
+      srcSet={desktopVariants.srcSet}
+      sizes={desktopVariants.srcSet ? "100vw" : undefined}
       alt={banner.altText}
       className={className}
       loading={loading}

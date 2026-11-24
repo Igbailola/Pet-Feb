@@ -29,6 +29,8 @@ import {
   verifyCustomerEmailOtpAction,
   devBypassCustomerEmailVerificationAction,
   resendCustomerVerificationAction,
+  requestCustomerPasswordResetAction,
+  updateCustomerPasswordAction,
   customerLogoutAction,
   getCustomerProfileAction,
   type CustomerProfile,
@@ -79,17 +81,29 @@ export function CustomerAccountClient({
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") || "";
   const verifiedFromLink = searchParams.get("verified") === "1";
-  const linkError = searchParams.get("error") === "invalid_or_expired_link";
+  const urlErrorParam = searchParams.get("error");
+  const expiredLinkError = urlErrorParam === "expired_link";
+  const linkError =
+    urlErrorParam === "invalid_or_expired_link" || expiredLinkError;
+  const alreadyVerifiedNotice =
+    searchParams.get("notice") === "already_verified";
   const paymentCallbackStatus = searchParams.get("buy_small_payment");
   const paymentCallbackRef = searchParams.get("ref");
 
   const { items, subtotal, isHydrated } = useCart();
 
-  const [viewMode, setViewMode] = useState<"signin" | "register" | "verify">(
-    searchParams.get("mode") === "verify"
+  const initialModeParam = searchParams.get("mode");
+  const [viewMode, setViewMode] = useState<
+    "signin" | "register" | "verify" | "forgot" | "reset_password"
+  >(
+    initialModeParam === "verify"
       ? "verify"
-      : searchParams.get("mode") === "register"
+      : initialModeParam === "register"
       ? "register"
+      : initialModeParam === "forgot"
+      ? "forgot"
+      : initialModeParam === "reset_password"
+      ? "reset_password"
       : "signin"
   );
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
@@ -99,6 +113,7 @@ export function CustomerAccountClient({
   const [showKycForm, setShowKycForm] = useState(false);
   const [verifyEmailInput, setVerifyEmailInput] = useState(initialDevBypassEmail || "");
   const [loginEmail, setLoginEmail] = useState("");
+  const [resendCooldownSeconds, setResendCooldownSeconds] = useState(0);
   const [resendStatus, setResendStatus] = useState<{
     loading?: boolean;
     message?: string;
@@ -152,12 +167,35 @@ export function CustomerAccountClient({
       const res = await customerRegisterAction(prev, fd);
       if (res.requiresEmailVerification) {
         if (res.pendingEmail) setVerifyEmailInput(res.pendingEmail);
+        if (typeof res.cooldownSeconds === "number" && res.cooldownSeconds > 0) {
+          setResendCooldownSeconds(res.cooldownSeconds);
+        }
         setViewMode("verify");
       }
       return res;
     },
     initialAuthState
   );
+
+  const [forgotState, forgotFormAction, forgotPending] = useActionState<
+    CustomerAuthState,
+    FormData
+  >(async (prev, fd) => {
+    return requestCustomerPasswordResetAction(prev, fd);
+  }, initialAuthState);
+
+  const [updatePwState, updatePwFormAction, updatePwPending] = useActionState<
+    CustomerAuthState,
+    FormData
+  >(async (prev, fd) => {
+    const res = await updateCustomerPasswordAction(prev, fd);
+    if (res.success && res.customer) {
+      setCustomer(res.customer);
+      setViewMode("signin");
+      router.replace("/account");
+    }
+    return res;
+  }, initialAuthState);
 
   const [otpState, otpFormAction, otpPending] = useActionState<CustomerAuthState, FormData>(
     async (prev, fd) => {
@@ -283,7 +321,15 @@ export function CustomerAccountClient({
       : null;
 
     if (completedState?.success && completedState.customer?.emailVerified) {
-      if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") && !nextPath.startsWith("/admin")) {
+      if (
+        nextPath &&
+        nextPath.startsWith("/") &&
+        !nextPath.startsWith("//") &&
+        !nextPath.includes("\\") &&
+        !nextPath.startsWith("/admin") &&
+        !nextPath.startsWith("/staff") &&
+        !nextPath.startsWith("/api")
+      ) {
         router.push(nextPath);
       }
     }
@@ -303,6 +349,15 @@ export function CustomerAccountClient({
     router.refresh();
   };
 
+  // Countdown timer for verification resend cooldown
+  useEffect(() => {
+    if (resendCooldownSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldownSeconds((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldownSeconds]);
+
   const handleResendCode = async () => {
     const targetEmail = pendingVerificationEmail.trim();
     if (!targetEmail) {
@@ -310,7 +365,13 @@ export function CustomerAccountClient({
       return;
     }
     setResendStatus({ loading: true });
-    const res = await resendCustomerVerificationAction(targetEmail);
+    const res = await resendCustomerVerificationAction(
+      targetEmail,
+      nextPath || "/account"
+    );
+    if (typeof res.cooldownSeconds === "number" && res.cooldownSeconds > 0) {
+      setResendCooldownSeconds(res.cooldownSeconds);
+    }
     setResendStatus({
       loading: false,
       message: res.message,
@@ -339,7 +400,11 @@ export function CustomerAccountClient({
   }
 
   // ── Authenticated & Email-Verified Customer Dashboard View ─────────
-  if (activeCustomer && activeCustomer.emailVerified) {
+  if (
+    activeCustomer &&
+    activeCustomer.emailVerified &&
+    viewMode !== "reset_password"
+  ) {
     const kycState =
       localKycResult && localKycResult.userId === activeCustomer.id
         ? localKycResult.result
@@ -1034,14 +1099,23 @@ export function CustomerAccountClient({
     );
   }
 
-  // ── Unauthenticated / Unverified Customer View ─────────────────────
+  // ── Unauthenticated / Unverified / Recovery Customer View ────────────────
+  const isForgotMode = viewMode === "forgot";
+  const isResetPasswordMode = viewMode === "reset_password";
+
   const activeError = isVerifyMode
     ? devBypassState.error ||
       otpState.error ||
       (loginState.requiresEmailVerification ? loginState.error : undefined) ||
-      (linkError
-        ? "Your verification link is invalid or has expired. Please enter a 6-digit code or request a new one below."
+      (expiredLinkError
+        ? "This email verification link has expired. Confirm your email address below and click Resend verification link & code to get a fresh one."
+        : linkError
+        ? "Your verification link is invalid or has already been used. Enter a 6-digit code or request a new verification email below."
         : undefined)
+    : isForgotMode
+    ? forgotState.error
+    : isResetPasswordMode
+    ? updatePwState.error
     : viewMode === "signin"
     ? !loginState.requiresEmailVerification
       ? loginState.error
@@ -1064,6 +1138,10 @@ export function CustomerAccountClient({
               <h1 className="font-heading font-bold text-2xl sm:text-3xl text-[#1B1C1C]">
                 {isVerifyMode
                   ? "Verify your email address"
+                  : isForgotMode
+                  ? "Reset your customer password"
+                  : isResetPasswordMode
+                  ? "Create a new password"
                   : viewMode === "signin"
                   ? "Sign in to your Pet-Feb account"
                   : "Create your Pet-Feb customer account"}
@@ -1071,12 +1149,16 @@ export function CustomerAccountClient({
               <p className="text-xs sm:text-sm text-[#5C5C5C] leading-relaxed">
                 {isVerifyMode
                   ? "Account ownership verification is required before signing in and accessing protected account or Buy Small features."
+                  : isForgotMode
+                  ? "Enter your registered customer email address and we will send password reset instructions via email."
+                  : isResetPasswordMode
+                  ? "Choose a new strong password for your verified Pet-Feb customer account."
                   : "Create an account and verify your email to manage Buy Small identity verification (KYC) and track your financing applications. Ordinary outright purchases do not require an account."}
               </p>
             </div>
 
             {/* Segmented Mode Switcher */}
-            {!isVerifyMode && (
+            {!isVerifyMode && !isForgotMode && !isResetPasswordMode && (
               <div className="bg-[#F4F9EC] border border-[#D2E8B5] rounded-[12px] p-1 grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
@@ -1100,6 +1182,19 @@ export function CustomerAccountClient({
                 >
                   Create Account (New)
                 </button>
+              </div>
+            )}
+
+            {/* Already Verified Notice */}
+            {viewMode === "signin" && alreadyVerifiedNotice && (
+              <div
+                role="status"
+                className="bg-[#E8F3DA] border border-[#C3E49E] text-[#1F3A0B] rounded-[12px] px-4 py-3 text-xs sm:text-sm font-medium flex items-start gap-2.5"
+              >
+                <CheckCircle2 className="w-4 h-4 text-[#3F6B1A] shrink-0 mt-0.5" />
+                <span>
+                  Your email address has already been verified. Sign in below with your password.
+                </span>
               </div>
             )}
 
@@ -1267,12 +1362,14 @@ export function CustomerAccountClient({
                   <button
                     type="button"
                     onClick={handleResendCode}
-                    disabled={resendStatus.loading}
-                    className="font-heading font-bold text-[#3F6B1A] hover:underline cursor-pointer disabled:opacity-50"
+                    disabled={resendStatus.loading || resendCooldownSeconds > 0}
+                    className="font-heading font-bold text-[#3F6B1A] hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {resendStatus.loading
-                      ? "Sending new code..."
-                      : "Resend verification code"}
+                      ? "Sending verification email..."
+                      : resendCooldownSeconds > 0
+                      ? `Resend available in ${resendCooldownSeconds}s`
+                      : "Resend verification link & code"}
                   </button>
                   <button
                     type="button"
@@ -1283,6 +1380,118 @@ export function CustomerAccountClient({
                   </button>
                 </div>
               </div>
+            ) : isForgotMode ? (
+              <div className="space-y-4">
+                {forgotState.noticeMessage && (
+                  <div className="bg-[#E8F3DA] border border-[#C3E49E] text-[#1F3A0B] rounded-[12px] px-4 py-3 text-xs sm:text-sm font-medium flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#3F6B1A] shrink-0 mt-0.5" />
+                    <span>{forgotState.noticeMessage}</span>
+                  </div>
+                )}
+
+                <form key="forgot-form" action={forgotFormAction} className="space-y-4">
+                  <input type="hidden" name="redirectTo" value={redirectTarget} />
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="customer-forgot-email"
+                      className="font-heading font-semibold text-xs text-[#1B1C1C] block"
+                    >
+                      Registered Email Address (required)
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-[#767676] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        id="customer-forgot-email"
+                        name="email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full h-[48px] pl-10 pr-4 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={forgotPending}
+                    className="w-full min-h-[50px] rounded-[12px] bg-[#47701E] hover:bg-[#3B5E18] text-white font-heading font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-60"
+                  >
+                    <span>
+                      {forgotPending ? "Sending Reset Link..." : "Send Password Reset Email"}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+
+                  <div className="pt-1 text-center text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("signin")}
+                      className="text-[#5C5C5C] hover:text-black cursor-pointer"
+                    >
+                      Back to Sign In
+                    </button>
+                  </div>
+                </form>
+              </div>
+            ) : isResetPasswordMode ? (
+              <form key="reset-password-form" action={updatePwFormAction} className="space-y-4">
+                <input type="hidden" name="redirectTo" value={redirectTarget} />
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="customer-reset-password"
+                    className="font-heading font-semibold text-xs text-[#1B1C1C] block"
+                  >
+                    New Password (min. 8 characters, required)
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-[#767676] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="customer-reset-password"
+                      name="password"
+                      type="password"
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      placeholder="Create a strong password"
+                      className="w-full h-[48px] pl-10 pr-4 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="customer-reset-confirm"
+                    className="font-heading font-semibold text-xs text-[#1B1C1C] block"
+                  >
+                    Confirm New Password (required)
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-[#767676] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="customer-reset-confirm"
+                      name="confirm_password"
+                      type="password"
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      placeholder="Re-enter your password"
+                      className="w-full h-[48px] pl-10 pr-4 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={updatePwPending}
+                  className="w-full min-h-[50px] rounded-[12px] bg-[#47701E] hover:bg-[#3B5E18] text-white font-heading font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-60"
+                >
+                  <span>{updatePwPending ? "Updating Password..." : "Save New Password"}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </form>
             ) : viewMode === "signin" ? (
               /* Sign In Form */
               <form key="signin-form" action={loginFormAction} className="space-y-4">
@@ -1354,13 +1563,22 @@ export function CustomerAccountClient({
                       Create an account
                     </button>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("verify")}
-                    className="font-heading font-semibold text-[#3F6B1A] hover:underline cursor-pointer"
-                  >
-                    Have a verification code?
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("forgot")}
+                      className="font-heading font-semibold text-[#5C5C5C] hover:text-black hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("verify")}
+                      className="font-heading font-semibold text-[#3F6B1A] hover:underline cursor-pointer"
+                    >
+                      Verify / Resend email
+                    </button>
+                  </div>
                 </div>
               </form>
             ) : (

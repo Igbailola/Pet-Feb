@@ -9,6 +9,7 @@ import { hasPermission } from "@/lib/rbac";
 import { revalidatePath } from "next/cache";
 import { blogPostSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
+import { validateProcessAndUploadMedia } from "@/services/media/storage-upload";
 
 export type ActionResult = { success?: boolean; error?: string };
 
@@ -162,25 +163,38 @@ export async function deleteBlogPost(id: string): Promise<ActionResult> {
 export async function uploadBlogCover(
   _prev: ActionResult,
   formData: FormData
-): Promise<ActionResult & { url?: string }> {
+): Promise<ActionResult & { url?: string; thumbnailUrl?: string | null; originalFormat?: string; outputFormat?: string; wasConverted?: boolean }> {
+  let user;
   try {
-    await requireAnyPermissionAction(["blog.create", "blog.edit"]);
+    user = await requireAnyPermissionAction(["blog.create", "blog.edit"]);
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Access denied" };
   }
 
-  const file = formData.get("file") as File;
-  if (!file || !file.type.startsWith("image/")) {
-    return { error: "Please select an image file" };
+  const file = formData.get("file") as File | null;
+  if (!file || file.size <= 0) {
+    return { error: "Please select an image file to upload." };
   }
 
   const supabase = await createClient();
-  const path = `blog/${Date.now()}-${file.name}`;
-  const { error } = await supabase.storage.from("media").upload(path, file);
-  if (error) return { error: error.message };
+  const uploadRes = await validateProcessAndUploadMedia({
+    supabase,
+    userId: user.id,
+    category: "blog",
+    folder: "blog",
+    file,
+    entityType: "blog_post",
+  });
+  if (!uploadRes.success) {
+    return { error: uploadRes.error };
+  }
 
-  const {
-    data: { publicUrl },
-  } = supabase.storage.from("media").getPublicUrl(path);
-  return { success: true, url: publicUrl };
+  return {
+    success: true,
+    url: uploadRes.data.publicUrl,
+    thumbnailUrl: uploadRes.data.thumbnailUrl,
+    originalFormat: uploadRes.data.processed.originalFormat,
+    outputFormat: uploadRes.data.processed.outputFormat,
+    wasConverted: uploadRes.data.processed.wasConverted,
+  };
 }

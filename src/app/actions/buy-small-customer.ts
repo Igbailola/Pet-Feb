@@ -406,10 +406,8 @@ export async function initiateBuySmallDepositPaymentAction(
     return { error: payInsertErr?.message || "Unable to create payment record." };
   }
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(
-    /\/$/,
-    ""
-  );
+  const { getAppBaseUrl } = await import("@/lib/app-url");
+  const siteUrl = getAppBaseUrl();
   const initRes = await initializePaystackTransaction({
     email: customer.email,
     amountKobo: Math.round(amountNgn * 100),
@@ -512,10 +510,8 @@ export async function initiateBuySmallInstallmentPaymentAction(
     return { error: payInsertErr?.message || "Unable to create payment record." };
   }
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(
-    /\/$/,
-    ""
-  );
+  const { getAppBaseUrl } = await import("@/lib/app-url");
+  const siteUrl = getAppBaseUrl();
   const initRes = await initializePaystackTransaction({
     email: customer.email,
     amountKobo: Math.round(amountNgn * 100),

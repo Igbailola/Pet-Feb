@@ -15,6 +15,7 @@ import type {
   StaffRoleItem,
 } from "@/lib/staff-queries";
 import {
+  resendStaffInvitationAction,
   revokeStaffInvitationAction,
   updateStaffAccessAction,
   updateStaffAccountStatusAction,
@@ -27,9 +28,13 @@ import {
 } from "./staff-badge";
 import {
   Ban,
+  Check,
+  Copy,
   Edit2,
+  Link2,
   Loader2,
   Mail,
+  RefreshCw,
   Search,
   ShieldCheck,
   UserCheck,
@@ -80,6 +85,14 @@ export function StaffDirectoryClient({
   } | null>(null);
 
   const [revokeTarget, setRevokeTarget] = useState<PendingStaffInvitationItem | null>(null);
+  const [resendingInviteId, setResendingInviteId] = useState<string | null>(null);
+  const [resendPreview, setResendPreview] = useState<{
+    fullName: string;
+    email: string;
+    url: string;
+    message: string;
+  } | null>(null);
+  const [copiedPreview, setCopiedPreview] = useState(false);
 
   const departments = Array.from(
     new Set(staffMembers.map((m) => m.department).filter((d): d is string => Boolean(d)))
@@ -178,6 +191,46 @@ export function StaffDirectoryClient({
     });
   };
 
+  const handleResendInvite = async (inv: PendingStaffInvitationItem) => {
+    setResendingInviteId(inv.id);
+    setCopiedPreview(false);
+    try {
+      const res = await resendStaffInvitationAction({ invitationId: inv.id });
+      if (res.error) {
+        showToast(res.error, "error");
+        return;
+      }
+      showToast(
+        res.message || `Activation link refreshed for ${inv.email}.`,
+        "success"
+      );
+      if (res.emailPreviewUrl) {
+        setResendPreview({
+          fullName: inv.full_name,
+          email: inv.email,
+          url: res.emailPreviewUrl,
+          message:
+            res.message ||
+            "Email delivery is disabled in this environment — share this fresh single-use link securely.",
+        });
+      }
+      router.refresh();
+    } finally {
+      setResendingInviteId(null);
+    }
+  };
+
+  const handleCopyPreviewUrl = async () => {
+    if (!resendPreview?.url) return;
+    try {
+      await navigator.clipboard.writeText(resendPreview.url);
+      setCopiedPreview(true);
+      setTimeout(() => setCopiedPreview(false), 2000);
+    } catch {
+      showToast("Copy failed — select and copy the URL manually.", "error");
+    }
+  };
+
   const memberRecentLogs = drawerMember
     ? recentActivity.filter((l) => l.user_id === drawerMember.id).slice(0, 8)
     : [];
@@ -252,6 +305,21 @@ export function StaffDirectoryClient({
                 className="w-full pl-9 pr-3 py-1.5 h-9 rounded-lg border border-[#D1D5DB] bg-white text-xs sm:text-sm text-black focus:outline-none focus:ring-2 focus:ring-[#47701E]/20 focus:border-[#47701E]"
               />
             </div>
+
+            {tab === "invitations" && (
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="Filter invitations by status"
+                className="h-9 rounded-lg border border-[#D1D5DB] bg-white px-2.5 text-xs font-medium text-[#374151]"
+              >
+                <option value="all">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="expired">Expired</option>
+                <option value="accepted">Accepted</option>
+                <option value="revoked">Revoked</option>
+              </select>
+            )}
 
             {tab === "staff" && (
               <>
@@ -411,14 +479,38 @@ export function StaffDirectoryClient({
                       <InvitationStatusBadge status={inv.status} />
                     </td>
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      {inv.status === "pending" && canInvite && (
-                        <button
-                          type="button"
-                          onClick={() => setRevokeTarget(inv)}
-                          className="no-btn-slide px-2.5 py-1 rounded-lg text-xs font-medium bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] cursor-pointer"
-                        >
-                          Revoke
-                        </button>
+                      {canInvite &&
+                      (inv.status === "pending" || inv.status === "expired") ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={resendingInviteId === inv.id || isPending}
+                            onClick={() => handleResendInvite(inv)}
+                            data-testid={`resend-invite-${inv.id}`}
+                            className="no-btn-slide inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F1F7EA] text-[#2F5212] border border-[#D2E8B5] hover:bg-[#E4F0D6] cursor-pointer disabled:opacity-50"
+                          >
+                            {resendingInviteId === inv.id ? (
+                              <Loader2 size={12} className="animate-spin" />
+                            ) : (
+                              <RefreshCw size={12} />
+                            )}
+                            <span>
+                              {inv.status === "expired" ? "Reissue" : "Resend"}
+                            </span>
+                          </button>
+                          {inv.status === "pending" && (
+                            <button
+                              type="button"
+                              disabled={resendingInviteId === inv.id || isPending}
+                              onClick={() => setRevokeTarget(inv)}
+                              className="no-btn-slide px-2.5 py-1 rounded-lg text-xs font-medium bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] cursor-pointer disabled:opacity-50"
+                            >
+                              Revoke
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-[#9CA3AF]">—</span>
                       )}
                     </td>
                   </tr>
@@ -762,6 +854,49 @@ export function StaffDirectoryClient({
         loading={isPending}
         onConfirm={handleRevokeInvite}
       />
+
+      {/* Resend / Reissue Preview Link Dialog (Shown ONLY when Resend is unconfigured in local/dev) */}
+      <Dialog
+        open={Boolean(resendPreview)}
+        onClose={() => setResendPreview(null)}
+        title={`Fresh Invitation Link · ${resendPreview?.fullName ?? ""}`}
+        subtitle={resendPreview?.email}
+        size="md"
+      >
+        {resendPreview && (
+          <div className="space-y-4">
+            <p className="text-xs text-[#374151] leading-relaxed">
+              {resendPreview.message}
+            </p>
+            <div className="rounded-xl border border-[#D2E8B5] bg-[#F4F9EC] p-3.5 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2F5212]">
+                <Link2 size={14} />
+                <span>Single-Use Staff Activation Link</span>
+              </div>
+              <p className="text-[11px] font-mono break-all text-[#1B1C1C] bg-white border border-[#E5E7EB] rounded-lg p-2.5">
+                {resendPreview.url}
+              </p>
+              <button
+                type="button"
+                onClick={handleCopyPreviewUrl}
+                className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] cursor-pointer"
+              >
+                {copiedPreview ? <Check size={13} /> : <Copy size={13} />}
+                <span>{copiedPreview ? "Copied Link" : "Copy Activation Link"}</span>
+              </button>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setResendPreview(null)}
+                className="no-btn-slide px-4 py-2 rounded-lg text-xs font-semibold border border-[#D1D5DB] text-[#374151] hover:bg-[#F9FAFB] cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }
