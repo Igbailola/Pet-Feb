@@ -31,7 +31,7 @@ export function AdminShell({
   attentionTasks = [],
   children,
 }: AdminShellProps) {
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [tabletDrawerOpen, setTabletDrawerOpen] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
 
   const dismissedRaw = useSyncExternalStore(
@@ -57,12 +57,13 @@ export function AdminShell({
   );
 
   return (
-    <div className="flex h-screen bg-[#F9FAFB] text-[#333333] overflow-hidden">
+    <div className="flex h-screen bg-[#F8F8F8] text-[#333333] overflow-hidden">
       <AdminSidebar
         user={user}
         effectiveAttentionCount={effectiveAttentionCount}
-        mobileOpen={mobileSidebarOpen}
-        onCloseMobile={() => setMobileSidebarOpen(false)}
+        mobileOpen={tabletDrawerOpen}
+        onCloseMobile={() => setTabletDrawerOpen(false)}
+        onOpenMobile={() => setTabletDrawerOpen(true)}
         desktopCollapsed={desktopCollapsed}
         onToggleDesktopCollapse={() => setDesktopCollapsed((prev) => !prev)}
       />
@@ -72,11 +73,11 @@ export function AdminShell({
         <AdminHeader
           user={user}
           attentionTasks={attentionTasks}
-          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+          onOpenMobileSidebar={() => setTabletDrawerOpen(true)}
         />
 
-        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
-          <div className="max-w-[1280px] mx-auto">{children}</div>
+        <main className="flex-1 overflow-y-auto px-6 py-6 lg:px-8">
+          <div className="max-w-[1360px] mx-auto">{children}</div>
         </main>
       </div>
     </div>

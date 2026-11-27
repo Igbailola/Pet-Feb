@@ -8,54 +8,104 @@ import {
   hasPermission,
   type AdminSection,
 } from "@/lib/rbac";
-import { canAccessAnyBannerPlacement } from "@/services/banners/placements";
+import { canAccessAnyEditableBannerPlacement } from "@/services/banners/placements";
 import { getAttentionQueue } from "@/lib/attention-queue";
+import { getBuySmallOverviewData } from "@/lib/buy-small-admin-queries";
+import { getTransactionOverviewData } from "@/lib/transaction-overview-queries";
+import { formatNaira } from "@/lib/public-types";
 import { OverviewSummaryCards } from "@/components/admin/overview-summary-cards";
 import { AttentionQueueCard } from "@/components/admin/attention-queue-card";
 import { RecentActivityCard } from "@/components/admin/recent-activity-card";
 import { ErrorState, QuickActionButton } from "@/components/admin/ui";
 import type { ActivityLogEntry } from "@/lib/activity-log";
-import { Plus, ShieldCheck, ShieldAlert, ArrowRight, Users, Image as ImageIcon, CreditCard } from "lucide-react";
+import {
+  ArrowRight,
+  Boxes,
+  CircleCheck,
+  CreditCard,
+  FileChartColumnIncreasing,
+  FileText,
+  FolderKanban,
+  Image as ImageIcon,
+  MessageSquareQuote,
+  Package,
+  Plus,
+  ShieldAlert,
+  ShieldCheck,
+  UserCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
 
 export default async function AdminDashboardPage() {
   const user = await requireStaff();
 
   const hasProducts =
     user.sections.includes("products") ||
-    hasAnyPermission(user.permissions, ["products.view", "products.create", "products.edit", "inventory.view"], user.isSuperAdmin);
+    hasAnyPermission(
+      user.permissions,
+      [
+        "products.view",
+        "products.create",
+        "products.edit",
+        "inventory.view",
+        "inventory.update",
+        "inventory.manage",
+      ],
+      user.isSuperAdmin
+    );
+  const canViewInventory = hasAnyPermission(
+    user.permissions,
+    ["inventory.view", "inventory.update", "inventory.manage"],
+    user.isSuperAdmin
+  );
   const hasBlog =
     user.sections.includes("blog") ||
     hasAnyPermission(user.permissions, ["blog.view", "blog.create", "blog.edit"], user.isSuperAdmin);
   const hasTestimonials =
     user.sections.includes("testimonials") ||
-    hasAnyPermission(user.permissions, ["testimonials.view", "testimonials.create", "testimonials.edit"], user.isSuperAdmin);
+    hasAnyPermission(
+      user.permissions,
+      ["testimonials.view", "testimonials.create", "testimonials.edit"],
+      user.isSuperAdmin
+    );
   const hasVerifications =
     user.sections.includes("verifications") ||
-    hasAnyPermission(user.permissions, ["verifications.view", "verifications.review", "verifications.approve"], user.isSuperAdmin);
-  const hasCms =
-    user.sections.includes("cms") ||
-    hasAnyPermission(user.permissions, ["cms.view", "cms.edit", "cms.publish"], user.isSuperAdmin);
+    hasAnyPermission(
+      user.permissions,
+      ["verifications.view", "verifications.review", "verifications.approve"],
+      user.isSuperAdmin
+    );
   const hasOtherUpdates =
     user.sections.includes("other_updates") ||
-    hasAnyPermission(user.permissions, ["projects.view", "projects.edit", "training.view", "training.manage"], user.isSuperAdmin);
+    hasAnyPermission(
+      user.permissions,
+      ["projects.view", "projects.edit", "training.view", "training.manage"],
+      user.isSuperAdmin
+    );
   const hasBuySmall = hasAnyBuySmallPermission(user.permissions, user.isSuperAdmin);
-  const hasBanners = canAccessAnyBannerPlacement(user);
+  const canViewBuySmallFinance =
+    user.isSuperAdmin ||
+    hasAnyPermission(
+      user.permissions,
+      ["buy_small.payments.view", "buy_small.reports.view"],
+      user.isSuperAdmin
+    );
+  const hasBanners = canAccessAnyEditableBannerPlacement(user);
   const hasTeamAccess = hasAnyPermission(
     user.permissions,
-    ["team.view", "team.invite", "team.manage", "team.requests.review", "team.roles.view"],
+    ["team.view", "team.invite", "team.manage", "team.roles.view"],
     user.isSuperAdmin
   );
 
   const hasAnyAccess =
-    user.isSuperAdmin ||
-    user.sections.length > 0 ||
-    user.permissions.length > 0;
+    user.isSuperAdmin || user.sections.length > 0 || user.permissions.length > 0;
 
   if (!hasAnyAccess) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[65vh] text-center p-6">
-        <div className="w-14 h-14 rounded-2xl bg-[#FEF3C7] flex items-center justify-center mb-4 text-[#92400E]">
-          <ShieldAlert size={28} />
+        <div className="w-14 h-14 rounded-xl bg-[#FDF0CC] border border-[#FBE29A] flex items-center justify-center mb-4 text-[#8A5A00]">
+          <ShieldAlert size={26} />
         </div>
         <h1
           className="text-2xl font-bold text-black mb-2 tracking-tight"
@@ -63,11 +113,11 @@ export default async function AdminDashboardPage() {
         >
           No access assigned
         </h1>
-        <p className="text-[#6B7280] text-sm max-w-md mb-5 leading-relaxed">
-          Your account is registered as staff, but no roles or permissions have been assigned to you yet.
-          Contact a Super Admin to configure your access.
+        <p className="text-[#5C5C5C] text-sm max-w-md mb-5 leading-relaxed">
+          Your account is registered as staff, but no roles or permissions have been assigned to
+          you yet. Contact a Super Admin to configure your workspace permissions.
         </p>
-        <div className="text-xs text-[#333333] bg-white border border-[#E5E7EB] px-4 py-2.5 rounded-lg">
+        <div className="text-xs text-[#333333] bg-white border border-[#D9D9D9] px-4 py-2.5 rounded-lg">
           Signed in as: <span className="font-semibold text-black">{user.email}</span>
         </div>
       </div>
@@ -84,6 +134,8 @@ export default async function AdminDashboardPage() {
     verificationsRes,
     logsRes,
     attentionTasks,
+    txSummarySnapshot,
+    buySmallStats,
   ] = await Promise.all([
     hasProducts
       ? supabase.from("products").select("id, status, in_stock")
@@ -108,6 +160,12 @@ export default async function AdminDashboardPage() {
       .order("created_at", { ascending: false })
       .limit(5),
     getAttentionQueue(user),
+    user.isSuperAdmin
+      ? getTransactionOverviewData({ range: "month" })
+      : Promise.resolve(null),
+    canViewBuySmallFinance
+      ? getBuySmallOverviewData(user.permissions).catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   const productsFailed = Boolean(hasProducts && (productsRes.error || accessoriesRes.error));
@@ -117,28 +175,14 @@ export default async function AdminDashboardPage() {
   const logsFailed = Boolean(logsRes.error);
 
   const failedSources: string[] = [];
-  if (productsFailed) {
-    failedSources.push("Products");
-    console.error("Dashboard products query error:", productsRes.error ?? accessoriesRes.error);
-  }
-  if (blogFailed) {
-    failedSources.push("Journal");
-    console.error("Dashboard blog query error:", blogRes.error);
-  }
-  if (testimonialsFailed) {
-    failedSources.push("Testimonials");
-    console.error("Dashboard testimonials query error:", testimonialsRes.error);
-  }
-  if (verificationsFailed) {
-    failedSources.push("Verifications");
-    console.error("Dashboard verifications query error:", verificationsRes.error);
-  }
-  if (logsFailed) {
-    failedSources.push("Audit Logs");
-    console.error("Dashboard activity logs query error:", logsRes.error);
-  }
+  if (productsFailed) failedSources.push("Products");
+  if (blogFailed) failedSources.push("Journal");
+  if (testimonialsFailed) failedSources.push("Testimonials");
+  if (verificationsFailed) failedSources.push("Verifications");
+  if (logsFailed) failedSources.push("Audit Logs");
 
-  const prods = (productsRes.data as Array<{ id: string; status: string; in_stock?: boolean }>) ?? [];
+  const prods =
+    (productsRes.data as Array<{ id: string; status: string; in_stock?: boolean }>) ?? [];
   const publishedProducts = prods.filter((p) => p.status === "published");
   const draftProducts = prods.filter((p) => p.status === "draft");
   const outOfStockProducts = publishedProducts.filter((p) => p.in_stock === false);
@@ -226,6 +270,10 @@ export default async function AdminDashboardPage() {
   });
 
   const displayName = user.fullName ?? user.email.split("@")[0];
+  const roleLabel = user.isSuperAdmin
+    ? "Super Admin"
+    : user.roleNames[0] || user.department || "Authorised Staff";
+
   const todayFormatted = new Intl.DateTimeFormat("en-GB", {
     weekday: "long",
     day: "numeric",
@@ -236,17 +284,32 @@ export default async function AdminDashboardPage() {
 
   const hasKpiSections = hasProducts || hasVerifications || hasBlog || hasTestimonials;
 
+  // Prioritized header actions
   const prioritizedActions: Array<{
     href: string;
     label: string;
     icon: ReactNode;
   }> = [];
 
+  if (user.isSuperAdmin) {
+    prioritizedActions.push({
+      href: "/admin/transactions",
+      label: "Transaction Overview",
+      icon: <FileChartColumnIncreasing size={15} />,
+    });
+  }
   if (hasProducts && hasPermission(user.permissions, "products.create", user.isSuperAdmin)) {
     prioritizedActions.push({
       href: "/admin/products/new",
       label: "Add Product",
       icon: <Plus size={15} />,
+    });
+  }
+  if (canViewInventory) {
+    prioritizedActions.push({
+      href: "/admin/inventory",
+      label: "Inventory",
+      icon: <Boxes size={15} />,
     });
   }
   if (hasVerifications) {
@@ -256,13 +319,6 @@ export default async function AdminDashboardPage() {
       icon: <ShieldCheck size={15} />,
     });
   }
-  if (hasBuySmall) {
-    prioritizedActions.push({
-      href: "/admin/buy-small",
-      label: "Buy Small",
-      icon: <CreditCard size={15} />,
-    });
-  }
   if (hasBlog && hasPermission(user.permissions, "blog.create", user.isSuperAdmin)) {
     prioritizedActions.push({
       href: "/admin/blog/new",
@@ -270,36 +326,154 @@ export default async function AdminDashboardPage() {
       icon: <Plus size={15} />,
     });
   }
-  if (hasTeamAccess) {
-    prioritizedActions.push({
-      href: "/admin/team",
-      label: "Team & Permissions",
-      icon: <Users size={15} />,
-    });
-  }
-  if (hasBanners) {
-    prioritizedActions.push({
-      href: "/admin/banners",
-      label: "Manage Banners",
-      icon: <ImageIcon size={15} />,
-    });
-  }
 
-  const quickActions = prioritizedActions.slice(0, 2);
+  const quickActions = prioritizedActions.slice(0, 3);
+
+  // Permitted operational workspace shortcuts
+  const workspaceShortcuts: Array<{
+    href: string;
+    title: string;
+    subtitle: string;
+    icon: ReactNode;
+    category: "Financial" | "Operations";
+  }> = [
+    ...(user.isSuperAdmin
+      ? [
+          {
+            href: "/admin/transactions",
+            title: "Transaction Overview",
+            subtitle: "Verified sales, payments, inflows, and product rankings",
+            icon: <FileChartColumnIncreasing size={17} />,
+            category: "Financial" as const,
+          },
+          {
+            href: "/admin/staff",
+            title: "Staff Management",
+            subtitle: "Invite staff, assign approved roles, and manage access status",
+            icon: <UserCheck size={17} />,
+            category: "Operations" as const,
+          },
+        ]
+      : []),
+    ...(hasProducts
+      ? [
+          {
+            href: "/admin/products",
+            title: "Products & Accessories",
+            subtitle: "Manage solar systems, specs, pricing, and images",
+            icon: <Package size={17} />,
+            category: "Operations" as const,
+          },
+        ]
+      : []),
+    ...(canViewInventory
+      ? [
+          {
+            href: "/admin/inventory",
+            title: "Inventory Management",
+            subtitle: "Physical stock counts, thresholds, and movement ledger",
+            icon: <Boxes size={17} />,
+            category: "Operations" as const,
+          },
+        ]
+      : []),
+    ...(hasVerifications
+      ? [
+          {
+            href: "/admin/verifications",
+            title: "Client Verifications",
+            subtitle: "Review customer KYC identity submissions",
+            icon: <ShieldCheck size={17} />,
+            category: "Operations" as const,
+          },
+        ]
+      : []),
+    ...(hasBuySmall
+      ? [
+          {
+            href: "/admin/buy-small",
+            title: "Buy Small Financing",
+            subtitle: "Applications, active installment plans, and repayments",
+            icon: <CreditCard size={17} />,
+            category: "Operations" as const,
+          },
+        ]
+      : []),
+    ...(hasBlog
+      ? [
+          {
+            href: "/admin/blog",
+            title: "Journal",
+            subtitle: "Draft, edit, and publish solar articles",
+            icon: <FileText size={17} />,
+            category: "Operations" as const,
+          },
+        ]
+      : []),
+    ...(hasTestimonials
+      ? [
+          {
+            href: "/admin/testimonials",
+            title: "Testimonials",
+            subtitle: "Curate verified customer reviews",
+            icon: <MessageSquareQuote size={17} />,
+            category: "Operations" as const,
+          },
+        ]
+      : []),
+    ...(hasBanners
+      ? [
+          {
+            href: "/admin/banners",
+            title: "Banners & Promotions",
+            subtitle: "Shop and Training promotional hero placements",
+            icon: <ImageIcon size={17} />,
+            category: "Operations" as const,
+          },
+        ]
+      : []),
+    ...(hasOtherUpdates
+      ? [
+          {
+            href: "/admin/other-updates",
+            title: "Projects & Training",
+            subtitle: "Solar project portfolio and academy programmes",
+            icon: <FolderKanban size={17} />,
+            category: "Operations" as const,
+          },
+        ]
+      : []),
+    ...(hasTeamAccess
+      ? [
+          {
+            href: "/admin/team",
+            title: "Team & Governance",
+            subtitle: "Staff invitations, roles, and granular permissions",
+            icon: <Users size={17} />,
+            category: "Operations" as const,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="space-y-6 pb-8">
-      {/* 1. Welcome Header & Prioritized Quick Actions (capped at top 2 for clean overview) */}
-      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1
-            className="text-xl sm:text-[22px] font-bold text-black tracking-tight"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-          >
-            Welcome back, {displayName}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#6B7280] mt-1">
-            {todayFormatted} · Overview of catalogue, content, and verification operations.
+    <div className="space-y-7 pb-10">
+      {/* 1. Welcome Header & Prioritized Shortcuts */}
+      <section className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-white border border-[#D9D9D9] rounded-xl p-5 sm:p-6">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1
+              className="text-xl sm:text-2xl font-bold text-black tracking-tight"
+              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            >
+              Welcome back, {displayName}
+            </h1>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#E8F3DA] text-[#2F5212] border border-[#D2E8B5]">
+              {roleLabel}
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-[#5C5C5C]">
+            {todayFormatted} · Pet-Feb Solar administration workspace
           </p>
         </div>
 
@@ -328,59 +502,195 @@ export default async function AdminDashboardPage() {
         />
       )}
 
-      {/* 2. Key Metrics (4 concise KPIs) */}
-      {hasKpiSections ? (
-        <OverviewSummaryCards
-          productsStats={productsStats}
-          productsFailed={productsFailed}
-          accessoriesCount={accessoriesCount}
-          blogStats={blogStats}
-          blogFailed={blogFailed}
-          testimonialsStats={testimonialsStats}
-          testimonialsFailed={testimonialsFailed}
-          verificationsStats={verificationsStats}
-          verificationsFailed={verificationsFailed}
-          oldestWaitTime={oldestWaitTime}
-          hasProducts={hasProducts}
-          hasBlog={hasBlog}
-          hasTestimonials={hasTestimonials}
-          hasVerifications={hasVerifications}
-        />
-      ) : (
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2
-              className="text-base font-bold text-black"
-              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-            >
-              Assigned Workspaces
-            </h2>
-            <p className="text-xs text-[#6B7280] mt-0.5">
-              Jump directly to your assigned publishing sections.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {hasCms && (
-              <Link
-                href="/admin/cms"
-                className="no-btn-slide inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#47701E] hover:bg-[#3B5E18] px-3.5 py-2 rounded-lg transition"
+      {/* 2. Financial Summary (Strictly Gated — Visually Separated from Operations) */}
+      {(user.isSuperAdmin || canViewBuySmallFinance) && (
+        <section aria-label="Financial summary" className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Wallet size={15} className="text-[#3F6B1A]" aria-hidden="true" />
+              <h2
+                className="text-xs font-semibold uppercase tracking-wider text-[#3F6B1A]"
+                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
               >
-                Website Content <ArrowRight size={13} />
-              </Link>
-            )}
-            {hasOtherUpdates && (
+                Financial Summary · Verified Records
+              </h2>
+            </div>
+            {user.isSuperAdmin && (
               <Link
-                href="/admin/other-updates"
-                className="no-btn-slide inline-flex items-center gap-1.5 text-xs font-medium text-[#333333] bg-[#F8F9FA] hover:bg-[#F3F4F6] border border-[#E5E7EB] px-3.5 py-2 rounded-lg transition"
+                href="/admin/transactions"
+                className="no-btn-slide inline-flex items-center gap-1 text-xs font-semibold text-[#3F6B1A] hover:underline"
               >
-                Projects &amp; Training <ArrowRight size={13} />
+                <span>Open Transaction Overview</span>
+                <ArrowRight size={13} aria-hidden="true" />
               </Link>
             )}
           </div>
-        </div>
+
+          <div className="bg-white border border-[#D9D9D9] rounded-xl overflow-hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB]">
+              {user.isSuperAdmin && txSummarySnapshot ? (
+                <>
+                  <div className="p-5 space-y-1.5">
+                    <span className="text-xs font-medium text-[#5C5C5C]">Sales Today</span>
+                    <p
+                      className="text-xl font-bold text-black tabular-nums"
+                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    >
+                      {formatNaira(txSummarySnapshot.summary.salesTodayAmount)}
+                    </p>
+                    <p className="text-xs text-[#5C5C5C]">
+                      {txSummarySnapshot.summary.salesTodayCount} verified today
+                    </p>
+                  </div>
+                  <div className="p-5 space-y-1.5">
+                    <span className="text-xs font-medium text-[#5C5C5C]">
+                      Verified Inflows (Month)
+                    </span>
+                    <p
+                      className="text-xl font-bold text-black tabular-nums"
+                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    >
+                      {formatNaira(txSummarySnapshot.summary.totalInflowsAmount)}
+                    </p>
+                    <p className="text-xs text-[#2F5212] inline-flex items-center gap-1 font-medium">
+                      <CircleCheck size={12} aria-hidden="true" />
+                      <span>
+                        {txSummarySnapshot.summary.successfulPaymentsCount} confirmed payments
+                      </span>
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <div className="p-5 space-y-1.5 sm:col-span-2">
+                  <span className="text-xs font-medium text-[#5C5C5C]">
+                    Confirmed Buy Small Collections
+                  </span>
+                  <p
+                    className="text-xl font-bold text-black tabular-nums"
+                    style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                  >
+                    {buySmallStats
+                      ? formatNaira(buySmallStats.totalConfirmedPaymentsReceived)
+                      : "—"}
+                  </p>
+                  <p className="text-xs text-[#5C5C5C]">Server-verified Paystack receipts</p>
+                </div>
+              )}
+
+              <div className="p-5 space-y-1.5">
+                <span className="text-xs font-medium text-[#5C5C5C]">
+                  Active Financed Balances
+                </span>
+                <p
+                  className="text-xl font-bold text-black tabular-nums"
+                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                >
+                  {buySmallStats
+                    ? formatNaira(buySmallStats.totalOutstandingBalanceActive)
+                    : "₦0"}
+                </p>
+                <p className="text-xs text-[#5C5C5C]">
+                  {buySmallStats
+                    ? `${buySmallStats.stillRepayingCustomers} active repayment plans`
+                    : "Buy Small receivables"}
+                </p>
+              </div>
+
+              <div className="p-5 space-y-1.5">
+                <span className="text-xs font-medium text-[#5C5C5C]">
+                  Outflows &amp; Monthly Profit
+                </span>
+                <p
+                  className="text-sm font-bold text-[#333333] pt-0.5"
+                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                >
+                  Awaiting configuration
+                </p>
+                <p className="text-xs text-[#5C5C5C]">
+                  Expense ledger &amp; COGS rules pending
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
       )}
 
-      {/* 3 & 4. Needs Attention + Five Most Recent Activities */}
+      {/* 3. Operational Summary Metrics */}
+      {hasKpiSections && (
+        <section aria-label="Operational summary" className="space-y-2.5">
+          <h2
+            className="text-xs font-semibold uppercase tracking-wider text-[#5C5C5C]"
+            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+          >
+            Operational Summary
+          </h2>
+          <OverviewSummaryCards
+            productsStats={productsStats}
+            productsFailed={productsFailed}
+            accessoriesCount={accessoriesCount}
+            blogStats={blogStats}
+            blogFailed={blogFailed}
+            testimonialsStats={testimonialsStats}
+            testimonialsFailed={testimonialsFailed}
+            verificationsStats={verificationsStats}
+            verificationsFailed={verificationsFailed}
+            oldestWaitTime={oldestWaitTime}
+            hasProducts={hasProducts}
+            hasBlog={hasBlog}
+            hasTestimonials={hasTestimonials}
+            hasVerifications={hasVerifications}
+          />
+        </section>
+      )}
+
+      {/* 4. Permitted Operational Shortcuts */}
+      {workspaceShortcuts.length > 0 && (
+        <section aria-label="Operational shortcuts" className="space-y-2.5">
+          <h2
+            className="text-xs font-semibold uppercase tracking-wider text-[#5C5C5C]"
+            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+          >
+            Permitted Workspaces
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {workspaceShortcuts.map((ws) => (
+              <Link
+                key={ws.href}
+                href={ws.href}
+                className="no-btn-slide group bg-white border border-[#D9D9D9] hover:border-[#47701E] rounded-xl p-4 flex items-start justify-between gap-3 transition focus:outline-none focus:ring-2 focus:ring-black"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <div
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                      ws.category === "Financial"
+                        ? "bg-[#E8F3DA] text-[#2F5212]"
+                        : "bg-[#F2F2F2] text-[#333333] group-hover:bg-[#E8F3DA] group-hover:text-[#2F5212]"
+                    } transition`}
+                  >
+                    {ws.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <p
+                      className="text-sm font-bold text-black group-hover:text-[#2F5212] truncate transition"
+                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    >
+                      {ws.title}
+                    </p>
+                    <p className="text-xs text-[#5C5C5C] mt-0.5 line-clamp-1">{ws.subtitle}</p>
+                  </div>
+                </div>
+                <ArrowRight
+                  size={15}
+                  className="text-[#767676] group-hover:text-[#3F6B1A] shrink-0 mt-1 transition"
+                  aria-hidden="true"
+                />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 5. Needs Attention + Five Most Recent Activities */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
         <div className="xl:col-span-7">
           <AttentionQueueCard tasks={attentionTasks} />

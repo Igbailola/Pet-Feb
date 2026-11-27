@@ -1,3 +1,5 @@
+import type { PublicStockStatus } from "@/services/inventory";
+
 export interface ProductImage {
   id: string;
   product_id: string;
@@ -20,6 +22,8 @@ export interface Accessory {
   price: number;
   image_url: string | null;
   status: "draft" | "published";
+  in_stock?: boolean;
+  stock_status?: PublicStockStatus;
 }
 
 export interface Product {
@@ -31,6 +35,7 @@ export interface Product {
   category: string;
   status: "draft" | "published";
   in_stock: boolean;
+  stock_status?: PublicStockStatus;
   specs: Record<string, string>;
   created_at: string;
   updated_at: string;

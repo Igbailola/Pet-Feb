@@ -59,10 +59,28 @@ function getRouteMeta(pathname: string): RouteMeta {
       breadcrumbs: [{ label: "Dashboard" }],
     };
   }
+  if (pathname.startsWith("/admin/transactions")) {
+    return {
+      title: "Transaction Overview",
+      breadcrumbs: [{ label: "Overview", href: "/admin" }, { label: "Transaction Overview" }],
+    };
+  }
+  if (pathname.startsWith("/admin/staff")) {
+    return {
+      title: "Staff Management",
+      breadcrumbs: [{ label: "Overview", href: "/admin" }, { label: "Staff Management" }],
+    };
+  }
   if (pathname.startsWith("/admin/notifications")) {
     return {
       title: "Notifications",
       breadcrumbs: [{ label: "Overview", href: "/admin" }, { label: "Notifications" }],
+    };
+  }
+  if (pathname.startsWith("/admin/inventory")) {
+    return {
+      title: "Inventory",
+      breadcrumbs: [{ label: "Commerce & Catalogue" }, { label: "Inventory" }],
     };
   }
   if (pathname.startsWith("/admin/products")) {
@@ -232,15 +250,6 @@ function getRouteMeta(pathname: string): RouteMeta {
     };
   }
   if (pathname.startsWith("/admin/team")) {
-    if (pathname === "/admin/team/requests") {
-      return {
-        title: "Access Requests",
-        breadcrumbs: [
-          { label: "Team & Permissions", href: "/admin/team" },
-          { label: "Access Requests" },
-        ],
-      };
-    }
     if (pathname === "/admin/team/roles") {
       return {
         title: "Roles & Permissions",
@@ -350,14 +359,15 @@ export function AdminHeader({
 
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-[#E5E7EB]">
-      <div className="h-14 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        {/* Left: Mobile menu toggle + single-line breadcrumb trail */}
+      <div className="h-16 flex items-center justify-between gap-3 px-6 lg:px-8">
+        {/* Left: Tablet drawer toggle + single-line breadcrumb trail */}
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onOpenMobileSidebar}
-            className="no-btn-slide lg:hidden p-1.5 rounded-lg hover:bg-[#F3F4F6] text-[#374151] transition cursor-pointer shrink-0"
-            aria-label="Open navigation menu"
+            className="no-btn-slide lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg hover:bg-[#F2F2F2] text-[#333333] focus:outline-none focus:ring-2 focus:ring-black transition cursor-pointer shrink-0"
+            aria-label="Open full navigation menu"
+            title="Open navigation drawer"
           >
             <Menu size={19} />
           </button>
@@ -376,24 +386,29 @@ export function AdminHeader({
             {routeMeta.breadcrumbs.map((b, i) => {
               const isLast = i === routeMeta.breadcrumbs.length - 1;
               return (
-                <span key={`${b.label}-${i}`} className="flex items-center gap-1.5 min-w-0">
+                <span
+                  key={`${b.label}-${i}`}
+                  className={`items-center gap-1.5 min-w-0 ${
+                    isLast ? "flex" : "hidden xl:flex"
+                  }`}
+                >
                   <ChevronRight size={13} className="text-[#D1D5DB] shrink-0" />
                   {b.href && !isLast ? (
                     <Link
                       href={b.href}
-                      className="hover:text-black transition truncate hidden sm:inline"
+                      className="hover:text-black transition truncate"
                     >
                       {b.label}
                     </Link>
                   ) : isLast ? (
                     <span
                       aria-current="page"
-                      className="font-medium text-[#23410C] bg-[#F1F7EA] px-2 py-0.5 rounded-md truncate max-w-[200px]"
+                      className="font-medium text-[#1F3A0B] bg-[#E8F3DA] px-2.5 py-0.5 rounded-md truncate max-w-[180px] sm:max-w-[240px]"
                     >
                       {b.label}
                     </span>
                   ) : (
-                    <span className="truncate hidden sm:inline">{b.label}</span>
+                    <span className="truncate">{b.label}</span>
                   )}
                 </span>
               );
@@ -403,7 +418,7 @@ export function AdminHeader({
 
         {/* Right: Scoped Search, Mobile Search Toggle, Real Attention Bell, Staff Account Menu */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <div className="hidden md:block w-60 lg:w-72">
+          <div className="hidden md:block w-44 lg:w-56 xl:w-72">
             <HeaderSearch user={user} />
           </div>
 

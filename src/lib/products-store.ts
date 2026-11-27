@@ -1,4 +1,5 @@
 import type { Product, Accessory } from "./public-types";
+import { resolvePublicStockStatus } from "@/services/inventory";
 
 export const DEFAULT_ACCESSORIES: Accessory[] = [
   {
@@ -828,7 +829,14 @@ export function getEligibleShsProducts(products: Product[]): {
 
   for (const product of source) {
     if (product.status !== "published") continue;
-    if (product.in_stock === false) continue;
+    if (
+      resolvePublicStockStatus({
+        in_stock: product.in_stock,
+        stock_status: product.stock_status,
+      }) === "out_of_stock"
+    ) {
+      continue;
+    }
     if (!isShsCategory(product.category)) continue;
 
     const group = classifyShsProduct(product);
@@ -842,5 +850,64 @@ export function getEligibleShsProducts(products: Product[]): {
   }
 
   return { commercial, residence, unclassified };
+}
+
+/**
+ * Filters Buy Small calculator choices strictly to published products whose resolved
+ * public stock status is NOT out_of_stock. Never falls back to unavailable products.
+ */
+export function filterSelectableBuySmallProducts(products: Product[]): Product[] {
+  if (!Array.isArray(products)) return [];
+  return products.filter(
+    (product) =>
+      product.status === "published" &&
+      resolvePublicStockStatus({
+        in_stock: product.in_stock,
+        stock_status: product.stock_status,
+      }) !== "out_of_stock"
+  );
+}
+
+/**
+ * Resolves up to 3 recommended products for a Product Detail Page.
+ * Never pads a live Supabase catalogue with fabricated demo products; fallback
+ * demo products are permitted ONLY when Supabase is unavailable/unconfigured
+ * and explicit demo fallback is enabled.
+ */
+export function selectRecommendedProducts(params: {
+  currentProductId: string;
+  currentProductSlug: string;
+  publishedProducts: Product[];
+  supabaseConfigured: boolean;
+  demoFallbackAllowed: boolean;
+  fallbackProducts?: Product[];
+}): Product[] {
+  const dbRelated = (params.publishedProducts ?? [])
+    .filter(
+      (p) =>
+        p.id !== params.currentProductId &&
+        p.slug !== params.currentProductSlug &&
+        p.status === "published"
+    )
+    .slice(0, 3);
+
+  if (params.supabaseConfigured || !params.demoFallbackAllowed) {
+    return dbRelated;
+  }
+
+  if (dbRelated.length >= 3) {
+    return dbRelated;
+  }
+
+  const fallbackPool = params.fallbackProducts ?? DEFAULT_PRODUCTS;
+  return [
+    ...dbRelated,
+    ...fallbackPool.filter(
+      (fb) =>
+        fb.id !== params.currentProductId &&
+        fb.slug !== params.currentProductSlug &&
+        !dbRelated.some((r) => r.slug === fb.slug)
+    ),
+  ].slice(0, 3);
 }
 

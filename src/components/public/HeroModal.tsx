@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { X, CheckCircle2, AlertCircle, Info, Zap, ArrowRight } from "lucide-react";
+import { X, Info, Zap, ArrowRight } from "lucide-react";
 import type { Product } from "@/lib/public-types";
 import { formatNaira, resolveMediaUrl } from "@/lib/public-types";
 import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
+import { PublicStockBadge } from "@/components/public/PublicStockBadge";
 
 interface HeroModalProps {
   product: Product | null;
@@ -125,17 +126,11 @@ export function HeroModal({ product }: HeroModalProps) {
                 </span>
               </div>
               <div>
-                {product.in_stock ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    In Stock
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                    Out of Stock
-                  </span>
-                )}
+                <PublicStockBadge
+                  inStock={product.in_stock}
+                  stockStatus={product.stock_status}
+                  size="md"
+                />
               </div>
             </div>
 

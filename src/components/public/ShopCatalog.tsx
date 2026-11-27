@@ -17,6 +17,7 @@ import type { Product } from "@/lib/public-types";
 import { formatNaira, resolveMediaUrl } from "@/lib/public-types";
 import { ProductCardButton } from "@/components/public/ProductCardButton";
 import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
+import { PublicStockBadge } from "@/components/public/PublicStockBadge";
 import { SHOP_CATEGORIES, matchesShopCategory } from "@/lib/products-store";
 
 interface ShopCatalogProps {
@@ -430,15 +431,11 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
                         height={mainImg?.height}
                         className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
                       />
-                      <span
-                        className={`absolute top-3 right-3 z-10 text-[10px] sm:text-[11px] font-heading font-bold px-2.5 py-1 rounded-full shadow-xs ${
-                          product.in_stock
-                            ? "bg-[#E8F3DA]/95 text-[#3F6B1A] border border-[#7BB042]/30"
-                            : "bg-amber-100/95 text-amber-800 border border-amber-300"
-                        }`}
-                      >
-                        {product.in_stock ? "In Stock" : "Pre-order"}
-                      </span>
+                      <PublicStockBadge
+                        inStock={product.in_stock}
+                        stockStatus={product.stock_status}
+                        className="absolute top-3 right-3 z-10 shadow-xs"
+                      />
                     </Link>
 
                     {/* Product Title & Description */}

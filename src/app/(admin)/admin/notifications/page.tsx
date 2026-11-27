@@ -1,3 +1,4 @@
+import { forbidden } from "next/navigation";
 import { requireStaff } from "@/lib/session";
 import { getAttentionQueue } from "@/lib/attention-queue";
 import { NotificationsList } from "@/components/admin/notifications-list";
@@ -9,6 +10,12 @@ export const metadata = {
 
 export default async function AdminNotificationsPage() {
   const user = await requireStaff();
+  const hasAnySection =
+    user.isSuperAdmin || user.sections.length > 0 || user.permissions.length > 0;
+  if (!hasAnySection) {
+    forbidden();
+  }
+
   const tasks = await getAttentionQueue(user);
 
   return (

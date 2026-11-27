@@ -3,7 +3,7 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ShoppingCart, ArrowRight, User, LayoutDashboard } from "lucide-react";
+import { Menu, X, ShoppingCart, ArrowRight, User } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 
 interface NavItem {
@@ -23,7 +23,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function Header({ isStaff = false }: { isStaff?: boolean }) {
+export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const { itemCount, isHydrated } = useCart();
@@ -121,20 +121,8 @@ export function Header({ isStaff = false }: { isStaff?: boolean }) {
             })}
           </nav>
 
-          {/* ── Right Action Area: Admin (Staff Only) + Account + Cart Icon + Get a Quote Primary CTA ── */}
+          {/* ── Right Action Area: Account + Cart Icon + Get a Quote Primary CTA ── */}
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-            {isStaff && (
-              <Link
-                href="/admin"
-                className="no-btn-slide w-11 h-11 xl:w-auto xl:h-11 xl:px-3.5 rounded-full xl:rounded-[12px] bg-[#E8F3DA] hover:bg-[#D5EAC0] border border-[#C3E49E] text-[#1F3A0B] font-heading font-bold text-xs flex items-center justify-center xl:gap-1.5 transition shadow-2xs shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BB042]"
-                aria-label="Admin Dashboard"
-                title="Open Admin Dashboard"
-              >
-                <LayoutDashboard className="w-4 h-4 shrink-0" />
-                <span className="hidden xl:inline">Admin</span>
-              </Link>
-            )}
-
             {/* Customer Account Access */}
             <Link
               href="/account"
@@ -176,17 +164,6 @@ export function Header({ isStaff = false }: { isStaff?: boolean }) {
 
           {/* ── Mobile and Tablet Controls (<1024px) ── */}
           <div className="flex lg:hidden items-center gap-2">
-            {isStaff && (
-              <Link
-                href="/admin"
-                className="no-btn-slide w-10 h-10 rounded-full bg-[#E8F3DA] border border-[#C3E49E] hover:border-[#7BB042] transition-all duration-200 flex items-center justify-center text-[#1F3A0B] shadow-2xs focus:outline-none shrink-0 cursor-pointer"
-                aria-label="Admin Dashboard"
-                title="Open Admin Dashboard"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-              </Link>
-            )}
-
             {/* Mobile Customer Account Shortcut */}
             <Link
               href="/account"
@@ -259,18 +236,8 @@ export function Header({ isStaff = false }: { isStaff?: boolean }) {
               })}
             </nav>
 
-            {/* Prominent Mobile CTA: Admin Dashboard (Staff Only) + Customer Account + Get a Quote */}
+            {/* Prominent Mobile CTA: Customer Account + Get a Quote */}
             <div className="pt-2 border-t border-gray-100 space-y-2">
-              {isStaff && (
-                <Link
-                  href="/admin"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="no-btn-slide w-full inline-flex items-center justify-center gap-2 min-h-[46px] rounded-[12px] bg-[#E8F3DA] border border-[#C3E49E] text-[#1F3A0B] font-heading font-bold text-sm sm:text-base hover:bg-[#D5EAC0] transition text-center"
-                >
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span>Admin Dashboard</span>
-                </Link>
-              )}
               <Link
                 href="/account"
                 onClick={() => setMobileMenuOpen(false)}

@@ -71,19 +71,44 @@ export async function getSiteContent(key: string, fallback: string): Promise<str
 
 import { DEFAULT_PRODUCTS, DEFAULT_ACCESSORIES, isShsCategory } from "./products-store";
 
+const PUBLIC_PRODUCT_COLUMNS_M15 =
+  "id, slug, name, description, price, category, status, specs, in_stock, stock_status, compatibility_bundle_accessory_id, created_at, updated_at, product_images(*)";
+const PUBLIC_PRODUCT_COLUMNS_LEGACY =
+  "id, slug, name, description, price, category, status, specs, in_stock, compatibility_bundle_accessory_id, created_at, updated_at, product_images(*)";
+const PUBLIC_ACCESSORY_COLUMNS_M15 =
+  "id, name, description, price, image_url, status, in_stock, stock_status";
+const PUBLIC_ACCESSORY_COLUMNS_LEGACY =
+  "id, name, description, price, image_url, status";
+
+function isMissingStockStatusColumn(message?: string): boolean {
+  const msg = (message ?? "").toLowerCase();
+  return msg.includes("stock_status") && (msg.includes("does not exist") || msg.includes("schema cache"));
+}
+
 /**
  * Retrieves all published products with their images.
+ * Uses explicit public column projections so exact stock_quantity is never exposed publicly.
  * Falls back to verified DEFAULT_PRODUCTS if database is offline or empty.
  */
 export async function getPublishedProducts(): Promise<Product[]> {
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      const { data: products, error } = await supabase
+      let { data: products, error } = await supabase
         .from("products")
-        .select("*, product_images(*)")
+        .select(PUBLIC_PRODUCT_COLUMNS_M15)
         .eq("status", "published")
         .order("created_at", { ascending: false });
+
+      if (error && isMissingStockStatusColumn(error.message)) {
+        const legacyRes = await supabase
+          .from("products")
+          .select(PUBLIC_PRODUCT_COLUMNS_LEGACY)
+          .eq("status", "published")
+          .order("created_at", { ascending: false });
+        products = legacyRes.data as typeof products;
+        error = legacyRes.error;
+      }
 
       if (!error && Array.isArray(products)) {
         return products.map((p) => {
@@ -116,18 +141,30 @@ export async function getPublishedProducts(): Promise<Product[]> {
 
 /**
  * Retrieves a single published product by slug, including attached accessories and images.
+ * Uses explicit public column projections so exact stock_quantity is never exposed publicly.
  * Falls back to DEFAULT_PRODUCTS if database is offline or empty.
  */
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      const { data: product, error } = await supabase
+      let { data: product, error } = await supabase
         .from("products")
-        .select("*, product_images(*)")
+        .select(PUBLIC_PRODUCT_COLUMNS_M15)
         .eq("slug", slug)
         .eq("status", "published")
         .maybeSingle();
+
+      if (error && isMissingStockStatusColumn(error.message)) {
+        const legacyRes = await supabase
+          .from("products")
+          .select(PUBLIC_PRODUCT_COLUMNS_LEGACY)
+          .eq("slug", slug)
+          .eq("status", "published")
+          .maybeSingle();
+        product = legacyRes.data as typeof product;
+        error = legacyRes.error;
+      }
 
       if (!error) {
         if (!product) return null;
@@ -142,14 +179,24 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
         let accessories: Accessory[] = [];
         if (links && links.length > 0) {
           const accessoryIds = links.map((l) => l.accessory_id);
-          const { data: accData } = await supabase
+          const accRes = await supabase
             .from("accessories")
-            .select("*")
+            .select(PUBLIC_ACCESSORY_COLUMNS_M15)
             .in("id", accessoryIds)
             .eq("status", "published");
+          let accData = accRes.data;
+
+          if (accRes.error && isMissingStockStatusColumn(accRes.error.message)) {
+            const legacyAccRes = await supabase
+              .from("accessories")
+              .select(PUBLIC_ACCESSORY_COLUMNS_LEGACY)
+              .in("id", accessoryIds)
+              .eq("status", "published");
+            accData = legacyAccRes.data as typeof accData;
+          }
 
           if (accData) {
-            const map = new Map(accData.map((a) => [a.id, a]));
+            const map = new Map((accData as unknown as Accessory[]).map((a) => [a.id, a]));
             accessories = links
               .map((l) => map.get(l.accessory_id))
               .filter((a): a is Accessory => Boolean(a));
@@ -171,11 +218,20 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
               null;
 
             if (!compatibilityBundle) {
-              const { data: singleAcc } = await supabase
+              const singleAccRes = await supabase
                 .from("accessories")
-                .select("*")
+                .select(PUBLIC_ACCESSORY_COLUMNS_M15)
                 .eq("id", explicitBundleId)
                 .maybeSingle();
+              let singleAcc = singleAccRes.data;
+              if (singleAccRes.error && isMissingStockStatusColumn(singleAccRes.error.message)) {
+                const legacySingle = await supabase
+                  .from("accessories")
+                  .select(PUBLIC_ACCESSORY_COLUMNS_LEGACY)
+                  .eq("id", explicitBundleId)
+                  .maybeSingle();
+                singleAcc = legacySingle.data as typeof singleAcc;
+              }
               if (singleAcc) {
                 compatibilityBundle = singleAcc as Accessory;
               }
@@ -423,11 +479,21 @@ export async function getHeroModalProduct(): Promise<Product | null> {
       }
 
       // 2. Fallback: first published product with a main image
-      const { data: products } = await supabase
+      const heroRes = await supabase
         .from("products")
-        .select("*, product_images(*)")
+        .select(PUBLIC_PRODUCT_COLUMNS_M15)
         .eq("status", "published")
         .order("created_at", { ascending: false });
+      let products = heroRes.data;
+
+      if (heroRes.error && isMissingStockStatusColumn(heroRes.error.message)) {
+        const legacyHero = await supabase
+          .from("products")
+          .select(PUBLIC_PRODUCT_COLUMNS_LEGACY)
+          .eq("status", "published")
+          .order("created_at", { ascending: false });
+        products = legacyHero.data as typeof products;
+      }
 
       if (products && products.length > 0) {
         const withMainImage = products.find((p) =>

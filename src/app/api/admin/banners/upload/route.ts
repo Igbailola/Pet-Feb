@@ -6,6 +6,7 @@ import {
   canManageBannerPlacement,
   canPerformBannerAction,
   getBannerPlacementDefinition,
+  isEditablePromotionalBanner,
 } from "@/services/banners/placements";
 import {
   appendBannerVersionRecord,
@@ -52,6 +53,16 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Unknown banner placement key." },
         { status: 400 }
+      );
+    }
+
+    if (!isEditablePromotionalBanner(placementKey)) {
+      return NextResponse.json(
+        {
+          error:
+            "This banner placement is locked to static page content. Only Shop and Training promotional hero banners can be modified.",
+        },
+        { status: 403 }
       );
     }
 

@@ -95,7 +95,7 @@ export function BannersManager({
 }: BannersManagerProps) {
   const [items, setItems] = useState<AdminBannerPlacementItem[]>(initialItems);
   const [selectedKey, setSelectedKey] = useState<BannerPlacementKey>(
-    initialItems[0]?.definition.placement_key ?? "home.hero"
+    initialItems[0]?.definition.placement_key ?? "shop.hero"
   );
   const [pageFilter, setPageFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -440,10 +440,10 @@ export function BannersManager({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h2 className="font-heading text-lg font-bold text-[#111827]">
-              Website Banner & GIF Placement Manager
+              Promotional Hero Banners (Shop &amp; Training)
             </h2>
             <p className="text-sm text-[#6B7280] mt-1">
-              Upload, preview, publish, unpublish, or restore banner images and animated GIFs per website placement without editing code.
+              Upload, preview, publish, unpublish, or restore promotional hero banners for the Shop and Training pages. All other public pages preserve their static hero content.
             </p>
           </div>
 

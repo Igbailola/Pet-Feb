@@ -51,6 +51,7 @@ interface StaffDirectoryClientProps {
   viewerIsSuperAdmin: boolean;
   canInvite: boolean;
   canManage: boolean;
+  embedded?: boolean;
 }
 
 export function StaffDirectoryClient({
@@ -62,6 +63,7 @@ export function StaffDirectoryClient({
   viewerIsSuperAdmin,
   canInvite,
   canManage,
+  embedded = false,
 }: StaffDirectoryClientProps) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -240,22 +242,24 @@ export function StaffDirectoryClient({
   );
 
   return (
-    <div className="space-y-6 pb-8">
-      <PageHeader
-        title="Staff Directory & Invitations"
-        description="Manage administrator accounts, assigned roles, departments, onboarding invitations, and access lifecycle."
-        action={
-          canInvite ? (
-            <button
-              type="button"
-              onClick={() => setInviteOpen(true)}
-              className="no-btn-slide inline-flex items-center gap-1.5 bg-[#47701E] text-white text-xs sm:text-sm font-semibold rounded-lg px-4 py-2 hover:bg-[#3B5E18] transition cursor-pointer"
-            >
-              <UserPlus size={15} /> Invite Staff Member
-            </button>
-          ) : undefined
-        }
-      />
+    <div className={embedded ? "space-y-6" : "space-y-6 pb-8"}>
+      {!embedded && (
+        <PageHeader
+          title="Staff Directory & Invitations"
+          description="Manage administrator accounts, assigned roles, departments, onboarding invitations, and access lifecycle."
+          action={
+            canInvite ? (
+              <button
+                type="button"
+                onClick={() => setInviteOpen(true)}
+                className="no-btn-slide inline-flex items-center gap-1.5 bg-[#47701E] text-white text-xs sm:text-sm font-semibold rounded-lg px-4 py-2 hover:bg-[#3B5E18] transition cursor-pointer"
+              >
+                <UserPlus size={15} /> Invite Staff Member
+              </button>
+            ) : undefined
+          }
+        />
+      )}
 
       <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
         {/* Top Tabs & Search */}

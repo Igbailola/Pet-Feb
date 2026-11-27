@@ -406,6 +406,26 @@ export function canManageBannerPlacement(
   return false;
 }
 
+/**
+ * Approved promotional hero banners that staff may edit in the admin dashboard.
+ * All other placements in BANNER_PLACEMENTS remain defined for static hero fallback
+ * rendering and historical record preservation, and cannot be modified via admin.
+ */
+export const EDITABLE_PROMOTIONAL_BANNER_KEYS: readonly BannerPlacementKey[] = [
+  "shop.hero",
+  "training.hero",
+] as const;
+
+const EDITABLE_PROMOTIONAL_BANNER_SET = new Set<string>(
+  EDITABLE_PROMOTIONAL_BANNER_KEYS
+);
+
+export function isEditablePromotionalBanner(
+  placementKey: string
+): placementKey is "shop.hero" | "training.hero" {
+  return EDITABLE_PROMOTIONAL_BANNER_SET.has(placementKey);
+}
+
 export function getAccessibleBannerPlacements(
   user: BannerAccessUser
 ): BannerPlacementDefinition[] {
@@ -414,11 +434,34 @@ export function getAccessibleBannerPlacements(
   );
 }
 
+export function getEditableBannerPlacements(
+  user: BannerAccessUser
+): BannerPlacementDefinition[] {
+  return getAccessibleBannerPlacements(user).filter((item) =>
+    isEditablePromotionalBanner(item.placement_key)
+  );
+}
+
 export function canAccessAnyBannerPlacement(user: BannerAccessUser): boolean {
   return getAccessibleBannerPlacements(user).length > 0;
 }
 
+export function canAccessAnyEditableBannerPlacement(
+  user: BannerAccessUser
+): boolean {
+  return getEditableBannerPlacements(user).length > 0;
+}
+
 export type BannerPermissionAction = "view" | "create" | "edit" | "publish" | "restore";
+
+export function canEditPromotionalBannerPlacement(
+  user: BannerAccessUser,
+  placementKey: string,
+  action: BannerPermissionAction
+): boolean {
+  if (!isEditablePromotionalBanner(placementKey)) return false;
+  return canPerformBannerAction(user, placementKey, action);
+}
 
 export function canPerformBannerAction(
   user: BannerAccessUser,
@@ -467,6 +510,23 @@ export function resolveBannerUiPermissions(user: BannerAccessUser): {
     canEdit: accessible.some((p) => canPerformBannerAction(user, p.placement_key, "edit")),
     canPublish: accessible.some((p) => canPerformBannerAction(user, p.placement_key, "publish")),
     canRestore: accessible.some((p) => canPerformBannerAction(user, p.placement_key, "restore")),
+  };
+}
+
+export function resolveEditableBannerUiPermissions(user: BannerAccessUser): {
+  canView: boolean;
+  canCreate: boolean;
+  canEdit: boolean;
+  canPublish: boolean;
+  canRestore: boolean;
+} {
+  const editable = getEditableBannerPlacements(user);
+  return {
+    canView: editable.some((p) => canEditPromotionalBannerPlacement(user, p.placement_key, "view")),
+    canCreate: editable.some((p) => canEditPromotionalBannerPlacement(user, p.placement_key, "create")),
+    canEdit: editable.some((p) => canEditPromotionalBannerPlacement(user, p.placement_key, "edit")),
+    canPublish: editable.some((p) => canEditPromotionalBannerPlacement(user, p.placement_key, "publish")),
+    canRestore: editable.some((p) => canEditPromotionalBannerPlacement(user, p.placement_key, "restore")),
   };
 }
 

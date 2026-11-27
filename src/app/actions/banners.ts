@@ -7,6 +7,7 @@ import {
   canManageBannerPlacement,
   canPerformBannerAction,
   getBannerPlacementDefinition,
+  isEditablePromotionalBanner,
   sanitizeBannerDestinationUrl,
   type BannerPermissionAction,
 } from "@/services/banners/placements";
@@ -44,6 +45,12 @@ async function authorizePlacement(
   const def = getBannerPlacementDefinition(placementKey);
   if (!def) {
     return { error: "Unknown banner placement." };
+  }
+  if (!isEditablePromotionalBanner(placementKey)) {
+    return {
+      error:
+        "This banner placement is locked to static page content. Only Shop and Training promotional hero banners can be modified.",
+    };
   }
   if (!canManageBannerPlacement(user, placementKey)) {
     return {

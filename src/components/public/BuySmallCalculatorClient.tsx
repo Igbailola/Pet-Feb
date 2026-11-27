@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -19,6 +19,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { formatNaira, type Product } from "@/lib/public-types";
+import { filterSelectableBuySmallProducts } from "@/lib/products-store";
 import { submitBuySmallApplicationAction } from "@/app/actions/buy-small-customer";
 import {
   getCustomerProfileAction,
@@ -70,9 +71,10 @@ export function BuySmallCalculatorClient({
   initialProductSlug,
   initialDeposit: rawInitialDeposit,
 }: BuySmallCalculatorClientProps) {
-  const availableProducts = products.filter((p) => p.in_stock !== false);
-  const selectableProducts =
-    availableProducts.length > 0 ? availableProducts : products;
+  const selectableProducts = useMemo(
+    () => filterSelectableBuySmallProducts(products),
+    [products]
+  );
 
   const initialProduct =
     selectableProducts.find(
@@ -138,7 +140,7 @@ export function BuySmallCalculatorClient({
 
   const planMath = calculateBuySmallPlan({
     productPrice: Number(selectedPkg?.price || 0),
-    installationIncluded: includeInstallation,
+    installationIncluded: Boolean(selectedPkg) && includeInstallation,
     installationFee: STANDARD_INSTALLATION_FEE,
     depositPercent: depositPct,
     frequency,
@@ -437,8 +439,17 @@ export function BuySmallCalculatorClient({
                       <ChevronDown className="w-5 h-5 text-[#8A8A8A] absolute right-3 top-3.5 pointer-events-none" />
                     </div>
                   ) : (
-                    <div className="rounded-[10px] border border-[#D9D9D9] bg-white p-4 text-sm text-[#5C5C5C]">
-                      No published in-stock solar products available yet.
+                    <div
+                      role="status"
+                      className="rounded-[12px] border border-[#F8B4B4] bg-[#FCE8E6] p-4 text-sm text-[#B3261E] space-y-1.5"
+                    >
+                      <p className="font-heading font-bold flex items-center gap-1.5">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>All Eligible Solar Packages Are Currently Out of Stock</span>
+                      </p>
+                      <p className="text-xs text-[#333333] leading-relaxed">
+                        Buy Small installment applications are temporarily unavailable while stock is being replenished. Please contact our engineering sales team for restock dates.
+                      </p>
                     </div>
                   )}
                   <div className="flex items-center justify-between text-[12px] pt-1">

@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Mail, PhoneCall, MapPin, ArrowRight, Check, LayoutDashboard, ShieldCheck } from "lucide-react";
+import { Mail, PhoneCall, MapPin, ArrowRight, Check } from "lucide-react";
 import { getSiteContent } from "@/lib/public-data";
 
-export async function Footer({ isStaff = false }: { isStaff?: boolean }) {
+export async function Footer() {
   const [contactEmail, contactPhone] = await Promise.all([
     getSiteContent("footer.contact_email", "Info@petfeb.com"),
     getSiteContent("footer.contact_phone", "+234 813 585 4054"),
@@ -242,32 +242,6 @@ export async function Footer({ isStaff = false }: { isStaff?: boolean }) {
               <Link href="/buy-small" className="hover:text-white transition">
                 Buy Small Terms
               </Link>
-              {isStaff ? (
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1.5 text-[#7BB042] hover:text-white font-semibold transition"
-                >
-                  <LayoutDashboard className="w-3.5 h-3.5" />
-                  <span>Admin Dashboard</span>
-                </Link>
-              ) : (
-                <div className="inline-flex items-center gap-3">
-                  <Link
-                    href="/staff/login"
-                    className="inline-flex items-center gap-1.5 hover:text-white transition"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#7BB042]" />
-                    <span>Staff Portal</span>
-                  </Link>
-                  <span className="text-white/25" aria-hidden="true">·</span>
-                  <Link
-                    href="/staff/access-request"
-                    className="hover:text-[#7BB042] transition"
-                  >
-                    Request Staff Access
-                  </Link>
-                </div>
-              )}
             </div>
 
             {/* Social Icons with Verified Brand URLs */}

@@ -559,6 +559,18 @@ async function main() {
     (await as<{ n: number }>(U.all, `select count(*)::int n from public.activity_logs`))[0].n >= 0 &&
     (await fails(U.all, `delete from public.activity_logs`)).failed);
 
+  // ── M15 Staff-only inventory_items, ledger & public stock privacy ──
+  const migration15 = readFileSync(
+    join(root, "supabase/migrations/20261125000002_inventory_quantities_ledger_and_guards.sql"),
+    "utf8",
+  );
+  await db.exec(migration15);
+  check("M15 separates private inventory_items from public products and blocks anon & customers",
+    (await as<{ stock_status: string }>(null, `select stock_status from public.products limit 1`)).length === 1 &&
+    (await fails(null, `select * from public.inventory_items`)).failed &&
+    (await as(U.tunde, `select * from public.inventory_items`)).length === 0 &&
+    (await db.query<{ c: number }>(`select count(*)::int c from public.inventory_movements`)).rows[0].c === 0);
+
   console.log(`\n${failures === 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"}`);
   process.exit(failures === 0 ? 0 : 1);
 }

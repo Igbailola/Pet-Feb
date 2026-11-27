@@ -83,13 +83,13 @@ export function StaffActivateForm({
               {tokenError ||
                 "This invitation link is invalid, expired, revoked, or has already been used."}
             </p>
-            <div className="pt-1 flex items-center justify-between text-xs font-semibold">
+            <div className="pt-1 flex items-center justify-between gap-2 text-xs font-semibold">
               <Link href="/staff/login" className="text-[#47701E] hover:underline">
                 Staff Sign In
               </Link>
-              <Link href="/staff/access-request" className="text-[#4B5563] hover:underline">
-                Submit New Request
-              </Link>
+              <span className="text-[#6B7280] font-normal">
+                Contact a Super Admin for a new invite
+              </span>
             </div>
           </div>
         ) : activated ? (

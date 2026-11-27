@@ -19,6 +19,16 @@ import { useCart } from "@/lib/cart-context";
 import { formatNaira } from "@/lib/public-types";
 import { isShsCategory } from "@/lib/products-store";
 import { trackEvent } from "@/lib/analytics";
+import { PublicStockBadge } from "@/components/public/PublicStockBadge";
+import {
+  BULK_ORDER_WHATSAPP_URL,
+  MAX_CART_QUANTITY,
+  MIN_CART_QUANTITY,
+} from "@/lib/cart-validation";
+import {
+  resolvePublicStockStatus,
+  type PublicStockStatus,
+} from "@/services/inventory";
 
 interface CompatibleAccessoryItem {
   id: string;
@@ -36,6 +46,7 @@ interface AddToCartSectionProps {
     description?: string | null;
     price: number;
     in_stock: boolean;
+    stock_status?: PublicStockStatus | null;
     category: string;
     imageUrl?: string | null;
     specs?: Record<string, string>;
@@ -57,6 +68,11 @@ export function AddToCartSection({
 
   // Single source of truth: actual product category determines SHS eligibility
   const isShs = isShsCategory(product.category);
+  const stockStatus = resolvePublicStockStatus({
+    in_stock: product.in_stock,
+    stock_status: product.stock_status,
+  });
+  const isOutOfStock = stockStatus === "out_of_stock";
 
   // Resolve assigned Compatibility Bundle Accessory for SHS products
   const shsBundleItems: CompatibleAccessoryItem[] = (() => {
@@ -78,14 +94,18 @@ export function AddToCartSection({
   const [frequency, setFrequency] = useState<"Weekly" | "Bi-weekly" | "Monthly">("Weekly");
 
   const executeAddToCart = () => {
-    if (!product.in_stock) return;
+    if (isOutOfStock) return;
+    const safeQuantity = Math.max(
+      MIN_CART_QUANTITY,
+      Math.min(MAX_CART_QUANTITY, Math.trunc(quantity))
+    );
 
     trackEvent({
       event: "add_to_cart",
       item_id: product.id,
       item_name: product.name,
       price: product.price,
-      quantity,
+      quantity: safeQuantity,
     });
 
     // Add main solar product (compatibility bundle is automatically included with SHS products, never added as a separate cart item)
@@ -102,7 +122,7 @@ export function AddToCartSection({
             ? `Includes Compatibility Bundle (${shsBundleItems.map((a) => a.name).join(", ")})`
             : undefined,
       },
-      quantity
+      safeQuantity
     );
 
     setJustAdded(true);
@@ -112,7 +132,7 @@ export function AddToCartSection({
   };
 
   const handleBuyNow = () => {
-    if (!product.in_stock || isBuyingNow) return;
+    if (isOutOfStock || isBuyingNow) return;
     setIsBuyingNow(true);
     executeAddToCart();
     router.push("/checkout");
@@ -204,12 +224,12 @@ export function AddToCartSection({
             <span>{product.category}</span>
           </span>
 
-          <div className="bg-[#E8F3DA] border border-[#C3E49E] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full shrink-0">
-            <Check className="w-3.5 h-3.5 text-[#3F6B1A] stroke-[2.5]" />
-            <span className="font-heading font-bold text-[11px] sm:text-xs text-[#3F6B1A] leading-none">
-              {product.in_stock ? "In Stock — Ready to Dispatch" : "Pre-order / Enquire"}
-            </span>
-          </div>
+          <PublicStockBadge
+            inStock={product.in_stock}
+            stockStatus={product.stock_status}
+            size="md"
+            className="shrink-0"
+          />
         </div>
 
         <h1 className="font-heading font-bold text-[24px] sm:text-[28px] lg:text-[32px] text-[#111827] leading-[1.2] tracking-tight">
@@ -341,15 +361,18 @@ export function AddToCartSection({
         )}
 
         {/* Quantity Stepper & Primary Action Buttons */}
-        {product.in_stock ? (
+        {!isOutOfStock ? (
           <div className="space-y-2.5 w-full">
             <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch sm:items-center w-full">
-              {/* Stepper */}
+              {/* Stepper (1..10 max per online order) */}
               <div className="flex items-center justify-between w-full sm:w-[122px] h-[50px] min-h-[50px] shrink-0 bg-white border border-[#D9D9D9] rounded-[12px] px-1.5">
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="no-btn-slide bg-[#F4F6F3] flex items-center justify-center rounded-[8px] w-[36px] h-[36px] cursor-pointer hover:bg-gray-200 active:scale-95 transition text-[#111827] shrink-0"
+                  disabled={quantity <= MIN_CART_QUANTITY}
+                  onClick={() =>
+                    setQuantity((q) => Math.max(MIN_CART_QUANTITY, q - 1))
+                  }
+                  className="no-btn-slide bg-[#F4F6F3] flex items-center justify-center rounded-[8px] w-[36px] h-[36px] cursor-pointer hover:bg-gray-200 active:scale-95 transition text-[#111827] shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
                   aria-label="Decrease quantity"
                 >
                   <Minus className="w-4 h-4 stroke-[2.2]" />
@@ -361,8 +384,11 @@ export function AddToCartSection({
 
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => q + 1)}
-                  className="no-btn-slide bg-[#F4F6F3] flex items-center justify-center rounded-[8px] w-[36px] h-[36px] cursor-pointer hover:bg-gray-200 active:scale-95 transition text-[#111827] shrink-0"
+                  disabled={quantity >= MAX_CART_QUANTITY}
+                  onClick={() =>
+                    setQuantity((q) => Math.min(MAX_CART_QUANTITY, q + 1))
+                  }
+                  className="no-btn-slide bg-[#F4F6F3] flex items-center justify-center rounded-[8px] w-[36px] h-[36px] cursor-pointer hover:bg-gray-200 active:scale-95 transition text-[#111827] shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
                   aria-label="Increase quantity"
                 >
                   <Plus className="w-4 h-4 stroke-[2.2]" />
@@ -406,6 +432,23 @@ export function AddToCartSection({
               </button>
             </div>
 
+            {/* Bulk Order Notice when reaching 10-unit online cap */}
+            {quantity >= MAX_CART_QUANTITY && (
+              <div className="rounded-lg border border-[#F5B82E] bg-[#FDF0CC] px-3.5 py-2 text-xs text-[#8A5A00] flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  Online orders are capped at {MAX_CART_QUANTITY} units per product. Need a bulk order?
+                </span>
+                <a
+                  href={BULK_ORDER_WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-heading font-bold text-black underline"
+                >
+                  Contact Sales Team
+                </a>
+              </div>
+            )}
+
             {/* Direct WhatsApp Product Enquiry Button */}
             <a
               href={whatsappUrl}
@@ -418,13 +461,13 @@ export function AddToCartSection({
             </a>
           </div>
         ) : (
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 space-y-2 w-full">
+          <div className="p-4 rounded-xl bg-[#FCE8E6] border border-[#F8B4B4] text-xs sm:text-sm text-[#B3261E] space-y-2 w-full">
             <p className="font-semibold flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-              This product is currently available on pre-order.
+              <AlertCircle className="w-4 h-4 text-[#B3261E] shrink-0" />
+              This product is currently Out of Stock.
             </p>
-            <p>
-              Contact our sales engineering team via WhatsApp or phone to request an allocation and delivery timeline.
+            <p className="text-[#333333]">
+              Contact our sales engineering team via WhatsApp or phone to check upcoming restock availability and lead times.
             </p>
             <a
               href={whatsappUrl}
@@ -572,13 +615,19 @@ export function AddToCartSection({
             </div>
           </div>
 
-          {/* CTA Button */}
-          <Link
-            href={`/buy-small?product=${encodeURIComponent(product.slug)}`}
-            className="bg-black border-2 border-[#7BB042] text-[#F2F7EC] font-heading font-bold text-sm rounded-[12px] min-h-[46px] px-5 py-2.5 flex items-center justify-center hover:bg-gray-900 transition text-center w-full shadow-sm"
-          >
-            See how Buy Small works
-          </Link>
+          {/* CTA Button — Hidden/Replaced when product is Out of Stock */}
+          {isOutOfStock ? (
+            <div className="rounded-[12px] bg-white border border-[#F8B4B4] px-4 py-3 text-xs text-[#B3261E] font-medium text-center">
+              Buy Small applications are unavailable while this product is Out of Stock. Contact our sales team for restock dates.
+            </div>
+          ) : (
+            <Link
+              href={`/buy-small?product=${encodeURIComponent(product.slug)}`}
+              className="bg-black border-2 border-[#7BB042] text-[#F2F7EC] font-heading font-bold text-sm rounded-[12px] min-h-[46px] px-5 py-2.5 flex items-center justify-center hover:bg-gray-900 transition text-center w-full shadow-sm"
+            >
+              See how Buy Small works
+            </Link>
+          )}
         </div>
       )}
 

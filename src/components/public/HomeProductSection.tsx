@@ -7,6 +7,7 @@ import type { Product } from "@/lib/public-types";
 import { formatNaira, resolveMediaUrl } from "@/lib/public-types";
 import { ProductCardButton } from "@/components/public/ProductCardButton";
 import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
+import { PublicStockBadge } from "@/components/public/PublicStockBadge";
 import { ScrollReveal } from "@/components/motion/ScrollReveal";
 import { StaggerChildren } from "@/components/motion/StaggerChildren";
 
@@ -130,6 +131,11 @@ export function HomeProductSection({ products }: HomeProductSectionProps) {
                     width={mainImg?.width}
                     height={mainImg?.height}
                     className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
+                  />
+                  <PublicStockBadge
+                    inStock={product.in_stock}
+                    stockStatus={product.stock_status}
+                    className="absolute top-3 right-3 z-10 shadow-xs"
                   />
                 </Link>
 

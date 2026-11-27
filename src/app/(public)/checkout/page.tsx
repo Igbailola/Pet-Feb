@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -18,12 +18,32 @@ import {
   Package,
   Wrench,
   ChevronDown,
+  RefreshCw,
+  Trash2,
 } from "lucide-react";
-import { useCart } from "@/lib/cart-context";
+import { getLiveCartSnapshot, useCart } from "@/lib/cart-context";
+import { PublicStockBadge } from "@/components/public/PublicStockBadge";
 import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { formatNaira } from "@/lib/public-types";
 import { trackEvent } from "@/lib/analytics";
-import { getCustomerProfileAction, type CustomerProfile } from "@/app/actions/customer-auth";
+import {
+  getCustomerProfileAction,
+  type CustomerProfile,
+} from "@/app/actions/customer-auth";
+import { revalidatePublicCartAction } from "@/app/actions/cart";
+import {
+  MAX_CART_QUANTITY,
+  MIN_CART_QUANTITY,
+  computeCartFingerprint,
+  confirmDisplayedPriceChanges,
+  evaluateCartRevalidation,
+  getUnconfirmedPriceChanges,
+  hasCartSnapshotChanged,
+  mergePendingPriceChanges,
+  type CartPriceChange,
+  type RevalidatedCartProduct,
+  type UnavailableCartItem,
+} from "@/lib/cart-validation";
 
 const NIGERIAN_STATES = [
   "Lagos State",
@@ -51,9 +71,16 @@ type PropertyType =
   | "Farm / Agricultural";
 
 export default function CheckoutPage() {
-  const { items, subtotal, clearCart, isHydrated } = useCart();
+  const {
+    items,
+    subtotal,
+    removeItem,
+    syncItemsFromCatalog,
+    clearCart,
+    isHydrated,
+  } = useCart();
 
-  // Contact State (pre-filled when signed in via Customer Account)
+  // Contact State (pre-filled when signed in via Customer Account; guest checkout always available)
   const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -121,11 +148,74 @@ export default function CheckoutPage() {
     "Within 48 hours of hardware delivery"
   );
 
-  // Agreement & Submission State
+  // Agreement, Validation & Submission State
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copiedBank, setCopiedBank] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [validatedIdsKey, setValidatedIdsKey] = useState<string | null>(null);
+  const [isManualValidating, setIsManualValidating] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [itemStatuses, setItemStatuses] = useState<
+    Record<string, RevalidatedCartProduct>
+  >({});
+  const [unavailableItems, setUnavailableItems] = useState<UnavailableCartItem[]>([]);
+  const [pendingPriceChanges, setPendingPriceChanges] = useState<CartPriceChange[]>([]);
+  const [acknowledgedPriceKoboById, setAcknowledgedPriceKoboById] = useState<
+    Record<string, number>
+  >({});
+
+  const itemsRef = useRef(items);
+  const pendingPriceChangesRef = useRef(pendingPriceChanges);
+  const acknowledgedKoboRef = useRef(acknowledgedPriceKoboById);
+  const validationInFlightRef = useRef(false);
+  const confirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  useEffect(() => {
+    pendingPriceChangesRef.current = pendingPriceChanges;
+  }, [pendingPriceChanges]);
+
+  useEffect(() => {
+    acknowledgedKoboRef.current = acknowledgedPriceKoboById;
+  }, [acknowledgedPriceKoboById]);
+
+  useEffect(() => {
+    return () => {
+      if (confirmTimerRef.current) {
+        clearTimeout(confirmTimerRef.current);
+      }
+    };
+  }, []);
+
+  const currentIdsKey = useMemo(
+    () =>
+      items
+        .map((i) => i.id)
+        .slice()
+        .sort()
+        .join(","),
+    [items]
+  );
+
+  const unconfirmedPriceChanges = useMemo(
+    () =>
+      getUnconfirmedPriceChanges(
+        pendingPriceChanges,
+        acknowledgedPriceKoboById,
+        items
+      ),
+    [pendingPriceChanges, acknowledgedPriceKoboById, items]
+  );
+  const hasUnconfirmedPriceChanges = unconfirmedPriceChanges.length > 0;
+
+  const isInitialValidating =
+    isHydrated && items.length > 0 && validatedIdsKey !== currentIdsKey;
+  const isValidating = isInitialValidating || isManualValidating;
 
   // Delivery logistics fee calculation
   const deliveryFee = state.includes("Lagos")
@@ -137,7 +227,7 @@ export default function CheckoutPage() {
     : 40000;
 
   const installationFee = wantsInstaller ? 120000 : 0;
-  // Per Figma 6166:1936, Nigerian VAT (7.5%) is Included in hardware prices
+  // Per Figma 6166:1936, Nigerian VAT (7.5%) is Included in hardware prices (unchanged)
   const grandTotal = subtotal + deliveryFee + installationFee;
   const weeklyInstallment = Math.max(15000, Math.round((subtotal * 0.7) / 52));
 
@@ -156,6 +246,131 @@ export default function CheckoutPage() {
     propertyType: PropertyType;
     installWindow: string;
   }>(null);
+
+  const handleConfirmUpdatedPrices = useCallback(() => {
+    const displayed = getUnconfirmedPriceChanges(
+      pendingPriceChangesRef.current,
+      acknowledgedKoboRef.current,
+      itemsRef.current
+    );
+    if (displayed.length === 0) return;
+
+    const { nextPending, nextAcknowledgedKoboById } =
+      confirmDisplayedPriceChanges(
+        pendingPriceChangesRef.current,
+        acknowledgedKoboRef.current,
+        displayed
+      );
+    pendingPriceChangesRef.current = nextPending;
+    acknowledgedKoboRef.current = nextAcknowledgedKoboById;
+    setPendingPriceChanges(nextPending);
+    setAcknowledgedPriceKoboById(nextAcknowledgedKoboById);
+    setFormError(null);
+  }, []);
+
+  // Revalidate cart on checkout load and whenever the set of cart item IDs changes
+  useEffect(() => {
+    if (!isHydrated || !currentIdsKey) {
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      const snapshot = getLiveCartSnapshot();
+      const startIdsKey = snapshot
+        .map((i) => i.id)
+        .slice()
+        .sort()
+        .join(",");
+      if (!startIdsKey) return;
+
+      const res = await revalidatePublicCartAction(snapshot.map((i) => i.id));
+      if (cancelled) return;
+
+      const liveAfter = getLiveCartSnapshot();
+      const afterIdsKey = liveAfter
+        .map((i) => i.id)
+        .slice()
+        .sort()
+        .join(",");
+      if (afterIdsKey !== startIdsKey) {
+        return;
+      }
+
+      const summary = evaluateCartRevalidation(snapshot, res);
+      if (Object.keys(summary.catalogSyncUpdates).length > 0) {
+        syncItemsFromCatalog(summary.catalogSyncUpdates);
+      }
+
+      const nextPending = mergePendingPriceChanges(
+        pendingPriceChangesRef.current,
+        summary.priceChanges,
+        liveAfter
+      );
+      pendingPriceChangesRef.current = nextPending;
+      setPendingPriceChanges(nextPending);
+
+      setValidationError(summary.validationError);
+      setItemStatuses(summary.itemStatuses);
+      setUnavailableItems(summary.unavailableItems);
+      setValidatedIdsKey(startIdsKey);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isHydrated, currentIdsKey, syncItemsFromCatalog]);
+
+  const handleRetryValidation = useCallback(async () => {
+    if (validationInFlightRef.current) return;
+    const snapshot = getLiveCartSnapshot();
+    if (snapshot.length === 0) return;
+
+    const startFingerprint = computeCartFingerprint(snapshot);
+    const keyAtStart = snapshot
+      .map((i) => i.id)
+      .slice()
+      .sort()
+      .join(",");
+
+    validationInFlightRef.current = true;
+    setIsManualValidating(true);
+    setFormError(null);
+
+    try {
+      const res = await revalidatePublicCartAction(snapshot.map((i) => i.id));
+      const liveAfter = getLiveCartSnapshot();
+      if (hasCartSnapshotChanged(startFingerprint, liveAfter)) {
+        setFormError(
+          "Your cart contents changed during verification. Please review your updated cart and retry."
+        );
+        setValidatedIdsKey(null);
+        return;
+      }
+
+      const summary = evaluateCartRevalidation(snapshot, res);
+
+      if (Object.keys(summary.catalogSyncUpdates).length > 0) {
+        syncItemsFromCatalog(summary.catalogSyncUpdates);
+      }
+
+      const nextPending = mergePendingPriceChanges(
+        pendingPriceChangesRef.current,
+        summary.priceChanges,
+        liveAfter
+      );
+      pendingPriceChangesRef.current = nextPending;
+      setPendingPriceChanges(nextPending);
+
+      setValidationError(summary.validationError);
+      setItemStatuses(summary.itemStatuses);
+      setUnavailableItems(summary.unavailableItems);
+      setValidatedIdsKey(keyAtStart);
+    } finally {
+      validationInFlightRef.current = false;
+      setIsManualValidating(false);
+    }
+  }, [syncItemsFromCatalog]);
 
   if (!isHydrated) {
     return (
@@ -343,8 +558,9 @@ export default function CheckoutPage() {
     );
   }
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting || validationInFlightRef.current) return;
     setFormError(null);
 
     const trimmedName = fullName.trim();
@@ -377,62 +593,210 @@ export default function CheckoutPage() {
       return;
     }
 
+    const snapshot = getLiveCartSnapshot();
+    if (snapshot.length === 0) {
+      setFormError("Your cart is empty.");
+      return;
+    }
+
+    const invalidQuantity = snapshot.some(
+      (i) =>
+        !Number.isInteger(i.quantity) ||
+        i.quantity < MIN_CART_QUANTITY ||
+        i.quantity > MAX_CART_QUANTITY
+    );
+    if (invalidQuantity) {
+      setFormError(
+        `Online order quantities must be between ${MIN_CART_QUANTITY} and ${MAX_CART_QUANTITY} units per product.`
+      );
+      return;
+    }
+
+    const preUnconfirmed = getUnconfirmedPriceChanges(
+      pendingPriceChangesRef.current,
+      acknowledgedKoboRef.current,
+      snapshot
+    );
+    if (preUnconfirmed.length > 0) {
+      setFormError(
+        "Please review the updated catalogue prices and click 'Confirm Updated Prices' before placing your order."
+      );
+      return;
+    }
+
+    const startFingerprint = computeCartFingerprint(snapshot);
+    const keyAtStart = snapshot
+      .map((i) => i.id)
+      .slice()
+      .sort()
+      .join(",");
+
+    validationInFlightRef.current = true;
     setIsSubmitting(true);
-    setTimeout(() => {
-      const generatedId = `PFB-ORD-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-      const confirmed = {
-        orderId: generatedId,
-        date: new Date().toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        }),
-        items: [...items],
-        total: grandTotal,
-        fullName: trimmedName,
-        email: trimmedEmail,
-        phone: trimmedPhone,
-        address: trimmedAddress,
-        city: trimmedCity,
-        state,
-        wantsInstaller,
-        propertyType,
-        installWindow,
-      };
 
-      setOrderConfirmed(confirmed);
-      trackEvent({
-        event: "purchase",
-        transaction_id: generatedId,
-        value: grandTotal,
-        currency: "NGN",
-      });
-      try {
-        const stored = JSON.parse(localStorage.getItem("petfeb_orders") || "[]");
-        const updated = [
-          {
-            ...confirmed,
-            status: "Out for Delivery (Lagos Hub Fleet)",
-            placedAt: new Date().toISOString(),
-          },
-          ...stored,
-        ];
-        localStorage.setItem("petfeb_orders", JSON.stringify(updated));
-      } catch {}
-
-      clearCart();
+    const releaseSubmitLock = () => {
+      validationInFlightRef.current = false;
       setIsSubmitting(false);
-    }, 650);
+    };
+
+    try {
+      const freshRes = await revalidatePublicCartAction(snapshot.map((i) => i.id));
+      const liveAfterValidation = getLiveCartSnapshot();
+      if (hasCartSnapshotChanged(startFingerprint, liveAfterValidation)) {
+        setFormError(
+          "Your cart contents changed in another tab or window while verifying availability. Please review your updated cart and submit again."
+        );
+        setValidatedIdsKey(null);
+        releaseSubmitLock();
+        return;
+      }
+
+      const summary = evaluateCartRevalidation(snapshot, freshRes);
+
+      if (Object.keys(summary.catalogSyncUpdates).length > 0) {
+        syncItemsFromCatalog(summary.catalogSyncUpdates);
+      }
+
+      const nextPending = mergePendingPriceChanges(
+        pendingPriceChangesRef.current,
+        summary.priceChanges,
+        liveAfterValidation
+      );
+      pendingPriceChangesRef.current = nextPending;
+      setPendingPriceChanges(nextPending);
+
+      setValidationError(summary.validationError);
+      setItemStatuses(summary.itemStatuses);
+      setUnavailableItems(summary.unavailableItems);
+      setValidatedIdsKey(keyAtStart);
+
+      if (!summary.ok) {
+        setFormError(
+          summary.validationError ||
+            "We could not verify live product availability and prices. Please retry before placing your order."
+        );
+        releaseSubmitLock();
+        return;
+      }
+
+      if (summary.unavailableItems.length > 0) {
+        setFormError(
+          "One or more items in your cart are no longer available for online purchase. Please remove them before placing your order."
+        );
+        releaseSubmitLock();
+        return;
+      }
+
+      const postUnconfirmed = getUnconfirmedPriceChanges(
+        nextPending,
+        acknowledgedKoboRef.current,
+        liveAfterValidation
+      );
+      if (postUnconfirmed.length > 0) {
+        setFormError(
+          "One or more product prices in your cart have changed. Please review the updated total, click 'Confirm Updated Prices', and submit your order again."
+        );
+        releaseSubmitLock();
+        return;
+      }
+
+      const verifiedItems = snapshot.map((item) => {
+        const live = summary.itemStatuses[item.id];
+        return {
+          ...item,
+          name: live?.name ?? item.name,
+          slug: live?.slug ?? item.slug,
+          price:
+            typeof live?.price === "number" && Number.isFinite(live.price)
+              ? live.price
+              : item.price,
+        };
+      });
+      const verifiedSubtotal = verifiedItems.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+      );
+      const verifiedGrandTotal = verifiedSubtotal + deliveryFee + installationFee;
+
+      // Keep validationInFlightRef and isSubmitting active across the entire 650ms confirmation delay
+      confirmTimerRef.current = setTimeout(() => {
+        confirmTimerRef.current = null;
+
+        // Re-check live cart fingerprint before clearing cart or finalizing mock order
+        const liveBeforeClear = getLiveCartSnapshot();
+        if (hasCartSnapshotChanged(startFingerprint, liveBeforeClear)) {
+          setFormError(
+            "Your cart was modified in another tab before order confirmation completed. Your updated cart was preserved—please review it and submit again."
+          );
+          setValidatedIdsKey(null);
+          releaseSubmitLock();
+          return;
+        }
+
+        const generatedId = `PFB-ORD-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+        const confirmed = {
+          orderId: generatedId,
+          date: new Date().toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+          items: verifiedItems,
+          total: verifiedGrandTotal,
+          fullName: trimmedName,
+          email: trimmedEmail,
+          phone: trimmedPhone,
+          address: trimmedAddress,
+          city: trimmedCity,
+          state,
+          wantsInstaller,
+          propertyType,
+          installWindow,
+        };
+
+        setOrderConfirmed(confirmed);
+        trackEvent({
+          event: "purchase",
+          transaction_id: generatedId,
+          value: verifiedGrandTotal,
+          currency: "NGN",
+        });
+        try {
+          const stored = JSON.parse(localStorage.getItem("petfeb_orders") || "[]");
+          const updated = [
+            {
+              ...confirmed,
+              status: "Out for Delivery (Lagos Hub Fleet)",
+              placedAt: new Date().toISOString(),
+            },
+            ...stored,
+          ];
+          localStorage.setItem("petfeb_orders", JSON.stringify(updated));
+        } catch {}
+
+        clearCart();
+        releaseSubmitLock();
+      }, 650);
+    } catch {
+      setFormError(
+        "Unable to verify live cart availability right now. Please check your connection and try again."
+      );
+      releaseSubmitLock();
+    }
   };
+
+  const isSubmitBlockedByValidation =
+    isValidating ||
+    Boolean(validationError) ||
+    unavailableItems.length > 0 ||
+    hasUnconfirmedPriceChanges;
 
   return (
     <div className="bg-[#FBF9F8] pb-20 overflow-x-clip font-sans">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-[32px] pt-6 sm:pt-10 space-y-[24px]">
         {/* ── Section 1: Stepper & Progress Meter Bar (Node 6167:2766) ── */}
         <div className="border-b border-[#D9D9D9] pb-[17px] pt-[16px] px-2 sm:px-[24px] flex flex-col md:flex-row md:items-center justify-between gap-4">
-          {/* 3-Step Text Stepper */}
           <div className="flex flex-wrap items-center gap-3 sm:gap-[24px]">
-            {/* Step 1: Completed */}
             <div className="flex items-center gap-[8px]">
               <span className="size-[24px] rounded-full bg-[#E8F3DA] border border-[rgba(123,176,66,0.4)] flex items-center justify-center shrink-0">
                 <Check className="w-3.5 h-3.5 text-[#3F6B1A] stroke-[2.5]" />
@@ -444,7 +808,6 @@ export default function CheckoutPage() {
 
             <span className="font-heading text-[14px] text-[#C2C9B5] select-none">/</span>
 
-            {/* Step 2: Active */}
             <div className="flex items-center gap-[8px]">
               <span className="size-[24px] rounded-full bg-[#3D6A00] text-white font-heading font-bold text-[12px] flex items-center justify-center shrink-0 shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
                 2
@@ -456,7 +819,6 @@ export default function CheckoutPage() {
 
             <span className="font-heading text-[14px] text-[#C2C9B5] select-none">/</span>
 
-            {/* Step 3: Upcoming */}
             <div className="flex items-center gap-[8px]">
               <span className="size-[24px] rounded-full bg-[#F0EDED] text-[#42493A] font-heading font-semibold text-[12px] flex items-center justify-center shrink-0">
                 3
@@ -466,8 +828,6 @@ export default function CheckoutPage() {
               </span>
             </div>
           </div>
-
-          {/* Progress meter removed (non-essential) */}
         </div>
 
         {/* ── Section 2: Page Heading Row (Node 6166:1951) ──────────── */}
@@ -487,11 +847,141 @@ export default function CheckoutPage() {
             className="inline-flex items-center gap-1.5 sm:gap-[8px] font-sans font-medium text-sm sm:text-[16px] text-[#3F6B1A] hover:text-[#2c4c11] transition self-start sm:self-auto"
           >
             <ArrowLeft className="w-4 h-4 sm:w-[22px] sm:h-[22px]" />
-            <span>Continue shopping</span>
+            <span>Back to Cart</span>
           </Link>
         </div>
 
-        {/* Hero banner image removed from checkout (non-essential) */}
+        {/* ── Live Checkout Revalidation Banners ────────────────────── */}
+        {isInitialValidating && (
+          <div
+            role="status"
+            className="bg-white border border-[#D6E7C4] rounded-[12px] px-4 py-3 text-xs sm:text-sm text-[#1F3A0B] flex items-center gap-2.5"
+          >
+            <RefreshCw className="w-4 h-4 text-[#7BB042] animate-spin shrink-0" />
+            <span className="font-medium">
+              Verifying live stock availability and pricing for your order...
+            </span>
+          </div>
+        )}
+
+        {validationError && !isInitialValidating && (
+          <div
+            role="alert"
+            className="bg-[#FCE8E6] border border-[#F8B4B4] rounded-[12px] p-4 text-xs sm:text-sm text-[#B3261E] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-5 h-5 text-[#B3261E] shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-heading font-bold">
+                  Order Verification Required
+                </p>
+                <p className="text-[#333333]">{validationError}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleRetryValidation}
+              disabled={isValidating}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#B3261E] hover:bg-[#921f18] text-white font-heading font-bold text-xs transition shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isManualValidating ? "animate-spin" : ""}`}
+              />
+              <span>Retry Verification</span>
+            </button>
+          </div>
+        )}
+
+        {hasUnconfirmedPriceChanges && (
+          <div
+            role="alert"
+            className="bg-[#FDF0CC] border border-[#F5B82E] rounded-[12px] p-4 text-xs sm:text-sm text-[#8A5A00] space-y-3"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <p className="font-heading font-bold text-[#1B1C1C] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-[#8A5A00] shrink-0" />
+                  <span>
+                    Catalogue Prices Updated — Confirmation Required
+                  </span>
+                </p>
+                <p className="text-xs text-[#42493A]">
+                  Your order summary and total payable have been updated. Please confirm the updated prices below before placing your order.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleConfirmUpdatedPrices}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-black hover:bg-neutral-800 text-white font-heading font-bold text-xs transition shrink-0 cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5 text-[#7BB042]" />
+                <span>Confirm Updated Prices</span>
+              </button>
+            </div>
+            <ul className="space-y-1.5 text-[#333333] border-t border-[#F5B82E]/50 pt-2.5">
+              {unconfirmedPriceChanges.map((change) => (
+                <li key={change.id} className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-[#1B1C1C]">{change.name}:</span>
+                  <span className="line-through text-gray-500">
+                    {formatNaira(change.oldPrice)}
+                  </span>
+                  <span aria-hidden="true">→</span>
+                  <span className="font-heading font-bold text-[#1B1C1C]">
+                    {formatNaira(change.newPrice)}
+                  </span>
+                  <span className="text-xs text-[#5C5C5C]">
+                    per unit (Qty: {change.quantity})
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {unavailableItems.length > 0 && !isInitialValidating && (
+          <div
+            role="alert"
+            className="bg-[#FCE8E6] border border-[#F8B4B4] rounded-[12px] p-4 text-xs sm:text-sm text-[#B3261E] space-y-2.5"
+          >
+            <p className="font-heading font-bold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-[#B3261E] shrink-0" />
+              <span>
+                Remove unavailable items before placing your order
+              </span>
+            </p>
+            <ul className="space-y-2 text-[#333333]">
+              {unavailableItems.map((u) => (
+                <li
+                  key={u.id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/90 border border-[#F8B4B4] rounded-[10px] px-3 py-2"
+                >
+                  <div>
+                    <span className="font-semibold text-[#1B1C1C]">{u.name}: </span>
+                    <span>{u.message}</span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {u.status === "project_enquiry_only" && (
+                      <Link
+                        href="/installation"
+                        className="px-3 py-1 rounded-md bg-black text-white font-heading font-bold text-xs hover:bg-neutral-800 transition"
+                      >
+                        Request Quote
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => removeItem(u.id)}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-[#B3261E] text-white font-heading font-bold text-xs hover:bg-[#921f18] transition cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {formError && (
           <div
@@ -535,7 +1025,7 @@ export default function CheckoutPage() {
                     href="/account?next=/checkout"
                     className="text-xs font-heading font-semibold text-[#3F6B1A] hover:underline"
                   >
-                    Have an account? Sign in
+                    Have an account? Sign in (Guest checkout available)
                   </Link>
                 )}
               </div>
@@ -741,7 +1231,6 @@ export default function CheckoutPage() {
 
                 {/* Two Black Selectable Radio Option Cards (Node 6166:2529) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-[16px]">
-                  {/* Option 1: Yes, I want an installer */}
                   <div
                     role="radio"
                     aria-checked={wantsInstaller}
@@ -793,7 +1282,6 @@ export default function CheckoutPage() {
                     </div>
                   </div>
 
-                  {/* Option 2: No, I'll arrange my own */}
                   <div
                     role="radio"
                     aria-checked={!wantsInstaller}
@@ -846,10 +1334,8 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* Revealed Configuration for "Yes" (Node 6166:2560) */}
                 {wantsInstaller && (
                   <div className="bg-black border border-[#EBEBEB] rounded-[12px] p-4 sm:p-[21px] space-y-[16px]">
-                    {/* Select Site Property Type */}
                     <div className="space-y-[8px]">
                       <label className="font-heading font-semibold text-[14px] text-white leading-[16px] block">
                         Select Site Property Type:
@@ -882,7 +1368,6 @@ export default function CheckoutPage() {
                       </div>
                     </div>
 
-                    {/* Preferred Installation Window */}
                     <div className="space-y-[6px]">
                       <label
                         htmlFor="checkout-install-window"
@@ -911,7 +1396,6 @@ export default function CheckoutPage() {
                       </div>
                     </div>
 
-                    {/* Turnkey Installation Banner Note (Node 6166:2581) */}
                     <div className="bg-[#F4F9EC] border border-[rgba(123,176,66,0.3)] rounded-[8px] p-[13px] flex items-start gap-[10px]">
                       <ShieldCheck className="w-4 h-4 text-[#3F6B1A] shrink-0 mt-0.5" />
                       <p className="font-sans text-[13px] sm:text-[14px] text-[#3F6B1A] leading-[18px]">
@@ -948,14 +1432,14 @@ export default function CheckoutPage() {
                 <span className="font-sans text-[14px] text-[#42493A] leading-[19.5px]">
                   I agree to Pet-Feb&apos;s{" "}
                   <Link
-                    href="/about"
+                    href="/terms"
                     className="font-semibold text-[#3D6A00] underline hover:text-[#2a4a00]"
                   >
                     Terms of Service
                   </Link>
                   ,{" "}
                   <Link
-                    href="/about"
+                    href="/support#faqs"
                     className="font-semibold text-[#3D6A00] underline hover:text-[#2a4a00]"
                   >
                     Equipment Warranty Terms
@@ -975,23 +1459,49 @@ export default function CheckoutPage() {
               <div className="bg-[#F2F7EC] border border-[#D6E7C4] rounded-[10px] p-[13px] flex items-center gap-[8px]">
                 <ShieldCheck className="w-4 h-4 text-[#577D2F] shrink-0" />
                 <span className="font-sans text-[14px] text-[#577D2F] leading-[16px]">
-                  Protected Checkout: 256-bit SSL encrypted transaction with verified Paystack payment gateway.
+                  Protected Checkout: 256-bit SSL encrypted transaction with live catalogue verification.
                 </span>
               </div>
 
-              {/* Primary Paystack Button (Node 6166:2607) */}
+              {/* Inline price confirmation gate inside Review & Pay */}
+              {hasUnconfirmedPriceChanges && (
+                <div className="rounded-[10px] border border-[#F5B82E] bg-[#FDF0CC] p-3.5 text-xs text-[#8A5A00] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <span className="font-medium text-[#1B1C1C]">
+                    Catalogue prices changed. Confirm the updated total ({formatNaira(grandTotal)}) before placing your order.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleConfirmUpdatedPrices}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[8px] bg-black hover:bg-neutral-800 text-white font-heading font-bold text-xs transition shrink-0 cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5 text-[#7BB042]" />
+                    <span>Confirm Updated Prices</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Primary Submit Button (Node 6166:2607) */}
               <button
                 type="submit"
-                disabled={isSubmitting || !agreeTerms}
-                className="w-full h-[56px] rounded-[10px] bg-[#7BB042] hover:bg-[#70A03C] text-white font-heading font-semibold text-[18px] sm:text-[20px] tracking-[0.18px] flex items-center justify-center gap-[12px] shadow-[0px_4px_12px_0px_rgba(123,176,66,0.28)] transition cursor-pointer disabled:opacity-50"
+                disabled={isSubmitting || !agreeTerms || isSubmitBlockedByValidation}
+                className="w-full h-[56px] rounded-[10px] bg-[#7BB042] hover:bg-[#70A03C] text-white font-heading font-semibold text-[18px] sm:text-[20px] tracking-[0.18px] flex items-center justify-center gap-[12px] shadow-[0px_4px_12px_0px_rgba(123,176,66,0.28)] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Lock className="w-5 h-5 shrink-0" />
-                <span>
-                  {isSubmitting
-                    ? "Processing Secure Dispatch..."
-                    : `Pay ${formatNaira(grandTotal)} with Paystack`}
-                </span>
-                {!isSubmitting && <CreditCard className="w-[18px] h-[18px] shrink-0 opacity-90" />}
+                {isSubmitting || isInitialValidating ? (
+                  <>
+                    <RefreshCw className="w-5 h-5 animate-spin shrink-0" />
+                    <span>
+                      {isInitialValidating
+                        ? "Verifying Cart Availability..."
+                        : "Validating & Processing Order..."}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-5 h-5 shrink-0" />
+                    <span>Pay {formatNaira(grandTotal)} with Paystack</span>
+                    <CreditCard className="w-[18px] h-[18px] shrink-0 opacity-90" />
+                  </>
+                )}
               </button>
 
               {/* Secondary Buy Small Link (Node 6166:2614) */}
@@ -1001,7 +1511,7 @@ export default function CheckoutPage() {
                   className="inline-flex items-center justify-center gap-[6px] font-heading font-semibold text-[14px] text-[#3D6A00] hover:underline"
                 >
                   <span>
-                    Or finance this order with Buy Small (from {formatNaira(weeklyInstallment)}/week)
+                    Or finance eligible SHS systems with Buy Small (from {formatNaira(weeklyInstallment)}/week)
                   </span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
@@ -1009,15 +1519,16 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* ── RIGHT COLUMN (5 Cols): Sticky Order Summary & Trust Rail (Node 6166:2620) ── */}
+          {/* ── RIGHT COLUMN (5 Cols): Sticky Order Summary (Node 6166:2620) ── */}
           <aside className="lg:col-span-5 flex flex-col gap-[20px] lg:sticky lg:top-24">
-            {/* Order Summary Card (Node 6166:2621) */}
             <div className="bg-white border border-[#D9D9D9] rounded-[16px] p-5 sm:p-[25px] space-y-[16px] relative overflow-hidden shadow-[0px_4px_16px_-4px_rgba(31,58,11,0.08),0px_2px_6px_-1px_rgba(31,58,11,0.04)]">
-              {/* Header */}
               <div className="border-b border-[#D9D9D9] pb-[12px] flex items-center justify-between relative">
                 <h2 className="font-heading font-bold text-[20px] text-[#1B1C1C] leading-[28px]">
                   Order Summary
                 </h2>
+                <span className="text-[11px] font-sans text-[#5C5C5C]">
+                  Not reserved until confirmed
+                </span>
               </div>
 
               {/* Item List */}
@@ -1032,9 +1543,19 @@ export default function CheckoutPage() {
                       ? "https://framerusercontent.com/images/9U0RV4PI8oglCnV4u5NLQd7ybU.png?width=4096&height=2304"
                       : "https://framerusercontent.com/images/ocdKtoAy5td6vuIpwSctRNAePKU.jpg?width=765&height=1020";
                   const displayImg = item.imageUrl || fallbackImg;
+                  const liveStatus = itemStatuses[item.id];
+                  const isUnavailable =
+                    Boolean(liveStatus) && liveStatus.status !== "valid";
 
                   return (
-                    <div key={item.id} className="flex items-start gap-[12px]">
+                    <div
+                      key={item.id}
+                      className={`flex items-start gap-[12px] ${
+                        isUnavailable
+                          ? "rounded-lg border border-[#F8B4B4] bg-[#FCE8E6]/50 p-2"
+                          : ""
+                      }`}
+                    >
                       <div className="size-[56px] rounded-[8px] bg-[#F0EDED] border border-[#D9D9D9] p-[5px] shrink-0 flex items-center justify-center overflow-hidden">
                         <ResponsiveMediaImage
                           src={displayImg}
@@ -1043,16 +1564,36 @@ export default function CheckoutPage() {
                           className="max-h-full max-w-full object-contain"
                         />
                       </div>
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 space-y-1">
                         <h3 className="font-heading font-semibold text-[14px] text-[#1B1C1C] leading-[17.5px] truncate">
                           {item.name}
                         </h3>
-                        <p className="font-sans text-[12px] text-[#5C5C5C] leading-[16px] truncate mt-0.5">
-                          {item.specsSummary || "Dual-MPPT · 48V Pure Sine"} (x{item.quantity})
+                        <p className="font-sans text-[12px] text-[#5C5C5C] leading-[16px] truncate">
+                          Qty: {item.quantity}
+                          {item.specsSummary ? ` · ${item.specsSummary}` : ""}
                         </p>
-                        <span className="font-heading font-semibold text-[12px] text-[#1B1C1C] leading-[16px] mt-1 block">
-                          {formatNaira(item.price * item.quantity)}
-                        </span>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                          <span className="font-heading font-semibold text-[12px] text-[#1B1C1C] leading-[16px]">
+                            {formatNaira(item.price * item.quantity)}
+                          </span>
+                          {liveStatus?.status === "valid" ? (
+                            <PublicStockBadge
+                              inStock={liveStatus.inStock}
+                              stockStatus={liveStatus.stockStatus}
+                              size="sm"
+                            />
+                          ) : liveStatus?.status === "out_of_stock" ? (
+                            <PublicStockBadge
+                              inStock={false}
+                              stockStatus="out_of_stock"
+                              size="sm"
+                            />
+                          ) : isUnavailable ? (
+                            <span className="text-[11px] font-heading font-bold text-[#B3261E]">
+                              Unavailable
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
                   );
@@ -1106,9 +1647,6 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            {/* Trust rail card removed (non-essential marketing) */}
-
-            {/* Engineering / Compliance Note (Node 6166:2729) */}
             <p className="font-sans text-[11px] text-[#5C5C5C] text-center px-[8px] leading-[16.5px]">
               *Turnkey installation schedules and delivery logistics are coordinated directly with our dispatch engineering desk following payment confirmation.
             </p>

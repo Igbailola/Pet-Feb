@@ -24,7 +24,11 @@ import {
   type StaffInvitationRecordRow,
 } from "@/services/staff/invitation-service";
 import { isStaffSchemaPendingError } from "@/lib/staff-queries";
-import { ALL_GRANULAR_PERMISSIONS, type StaffAccountStatus } from "@/services/staff/permissions";
+import {
+  ALL_GRANULAR_PERMISSIONS,
+  isRetiredPermission,
+  type StaffAccountStatus,
+} from "@/services/staff/permissions";
 
 export type TeamActionResult = {
   success?: boolean;
@@ -36,9 +40,9 @@ export type TeamActionResult = {
 };
 
 function revalidateTeamPaths(staffId?: string) {
+  revalidatePath("/admin/staff");
   revalidatePath("/admin/team");
   revalidatePath("/admin/team/staff");
-  revalidatePath("/admin/team/requests");
   revalidatePath("/admin/team/roles");
   revalidatePath("/admin/activity");
   revalidatePath("/admin");
@@ -140,7 +144,11 @@ export async function inviteStaffMemberAction(input: {
 
   const normalizedEmail = parsed.data.email.toLowerCase();
   const safeDirectPerms = Array.from(
-    new Set(parsed.data.directPermissions.filter((p) => isValidGranularPermission(p)))
+    new Set(
+      parsed.data.directPermissions.filter(
+        (p) => isValidGranularPermission(p) && !isRetiredPermission(p)
+      )
+    )
   );
 
   if (parsed.data.roleIds.length === 0 && safeDirectPerms.length === 0) {
@@ -581,7 +589,11 @@ export async function updateStaffAccessAction(input: {
   }
 
   const safeDirectPerms = Array.from(
-    new Set(input.directPermissions.filter((p) => isValidGranularPermission(p)))
+    new Set(
+      input.directPermissions.filter(
+        (p) => isValidGranularPermission(p) && !isRetiredPermission(p)
+      )
+    )
   );
   const safeRoleIds = Array.from(new Set(input.roleIds.filter(Boolean)));
 
@@ -905,7 +917,11 @@ export async function upsertStaffRoleAction(input: {
   }
 
   const safePerms = Array.from(
-    new Set(parsed.data.permissions.filter((p) => isValidGranularPermission(p)))
+    new Set(
+      parsed.data.permissions.filter(
+        (p) => isValidGranularPermission(p) && !isRetiredPermission(p)
+      )
+    )
   );
 
   if (!actor.isSuperAdmin && safePerms.some((p) => p.startsWith("team."))) {

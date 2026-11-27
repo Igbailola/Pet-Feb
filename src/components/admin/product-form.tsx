@@ -67,10 +67,16 @@ export function ProductForm({
   product,
   allAccessories,
   attachedIds,
+  stockIsVerified = false,
+  canViewInventory = false,
+  canUpdateStock = true,
 }: {
   product?: Product;
   allAccessories: Accessory[];
   attachedIds: string[];
+  stockIsVerified?: boolean;
+  canViewInventory?: boolean;
+  canUpdateStock?: boolean;
 }) {
   const isEdit = !!product;
   const router = useRouter();
@@ -541,15 +547,38 @@ export function ProductForm({
             </FormField>
 
             <FormField label="Availability" name="in_stock">
-              <Select
-                id="in_stock"
-                name="in_stock"
-                defaultValue={product?.in_stock === false ? "false" : "true"}
-                className="w-full rounded-lg border border-[#8A8A8A] px-4 py-2.5 text-sm text-[#333] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent transition bg-white"
-              >
-                <option value="true">In stock</option>
-                <option value="false">Out of stock</option>
-              </Select>
+              {stockIsVerified || (isEdit && !canUpdateStock) ? (
+                <div className="rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3.5 py-2.5 text-xs text-[#333333] flex items-center justify-between gap-2">
+                  <input
+                    type="hidden"
+                    name="in_stock"
+                    value={product?.in_stock === false ? "false" : "true"}
+                  />
+                  <span>
+                    {stockIsVerified
+                      ? `Managed via verified stock (${product?.in_stock === false ? "Out of stock" : "In stock"})`
+                      : `Managed by Inventory (${product?.in_stock === false ? "Out of stock" : "In stock"})`}
+                  </span>
+                  {canViewInventory && (
+                    <Link
+                      href="/admin/inventory"
+                      className="font-semibold text-[#47701E] hover:underline shrink-0"
+                    >
+                      Open Inventory
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <Select
+                  id="in_stock"
+                  name="in_stock"
+                  defaultValue={product?.in_stock === false ? "false" : "true"}
+                  className="w-full rounded-lg border border-[#8A8A8A] px-4 py-2.5 text-sm text-[#333] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent transition bg-white"
+                >
+                  <option value="true">In stock</option>
+                  <option value="false">Out of stock</option>
+                </Select>
+              )}
             </FormField>
           </div>
 

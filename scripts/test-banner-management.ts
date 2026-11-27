@@ -5,11 +5,17 @@ import { PGlite } from "@electric-sql/pglite";
 import { validateBannerMediaBuffer } from "@/services/banners/media-validator";
 import {
   BANNER_PLACEMENTS,
+  EDITABLE_PROMOTIONAL_BANNER_KEYS,
   canAccessAnyBannerPlacement,
+  canAccessAnyEditableBannerPlacement,
+  canEditPromotionalBannerPlacement,
   canManageBannerPlacement,
   canPerformBannerAction,
   getAccessibleBannerPlacements,
+  getEditableBannerPlacements,
+  isEditablePromotionalBanner,
   resolveBannerUiPermissions,
+  resolveEditableBannerUiPermissions,
   resolvePublicBannerFromPublishedTable,
   resolvePublicBannerFromRow,
   sanitizeBannerDestinationUrl,
@@ -560,6 +566,65 @@ async function run() {
     const callUploadIdx = uploadRouteSrc.indexOf("await validateProcessAndUploadMedia");
     assert.ok(preSizeIdx > 0 && callUploadIdx > preSizeIdx);
     assert.ok(uploadRouteSrc.includes("cleanupNewUpload"));
+  });
+
+  await test("Phase 1C.3: editable promotional hero banners restricted strictly to Shop and Training only", () => {
+    const root = process.cwd();
+
+    // 1. Only shop.hero and training.hero are editable; all 14 static definitions remain intact
+    assert.deepEqual([...EDITABLE_PROMOTIONAL_BANNER_KEYS], ["shop.hero", "training.hero"]);
+    assert.equal(BANNER_PLACEMENTS.length, 14);
+    assert.equal(isEditablePromotionalBanner("shop.hero"), true);
+    assert.equal(isEditablePromotionalBanner("training.hero"), true);
+    for (const lockedKey of [
+      "home.hero",
+      "about.hero",
+      "contact.hero",
+      "projects.hero",
+      "blog.hero",
+      "buy_small.hero",
+      "home.promo_band",
+      "blog.training_cta",
+    ]) {
+      assert.equal(isEditablePromotionalBanner(lockedKey), false);
+    }
+
+    // 2. Super Admin sees only shop.hero and training.hero in editable list and cannot edit locked placements
+    const superAdmin = { isSuperAdmin: true, sections: [], permissions: [] };
+    assert.deepEqual(
+      getEditableBannerPlacements(superAdmin).map((p) => p.placement_key),
+      ["shop.hero", "training.hero"]
+    );
+    assert.equal(canAccessAnyEditableBannerPlacement(superAdmin), true);
+    assert.equal(canEditPromotionalBannerPlacement(superAdmin, "shop.hero", "publish"), true);
+    assert.equal(canEditPromotionalBannerPlacement(superAdmin, "training.hero", "edit"), true);
+    assert.equal(canEditPromotionalBannerPlacement(superAdmin, "home.hero", "edit"), false);
+    assert.equal(canEditPromotionalBannerPlacement(superAdmin, "about.hero", "publish"), false);
+
+    // 3. CMS-only or Buy Small-only staff have zero editable banner placements
+    const cmsOnlyStaff = { isSuperAdmin: false, sections: [], permissions: ["cms.edit"] };
+    assert.equal(canAccessAnyEditableBannerPlacement(cmsOnlyStaff), false);
+    assert.equal(getEditableBannerPlacements(cmsOnlyStaff).length, 0);
+    assert.deepEqual(resolveEditableBannerUiPermissions(cmsOnlyStaff), {
+      canView: false,
+      canCreate: false,
+      canEdit: false,
+      canPublish: false,
+      canRestore: false,
+    });
+
+    // 4. Server actions, upload route, admin page, sidebar, and public query enforce isEditablePromotionalBanner
+    const actionsSrc = readFileSync(join(root, "src/app/actions/banners.ts"), "utf8");
+    const uploadSrc = readFileSync(join(root, "src/app/api/admin/banners/upload/route.ts"), "utf8");
+    const pageSrc = readFileSync(join(root, "src/app/(admin)/admin/banners/page.tsx"), "utf8");
+    const sidebarSrc = readFileSync(join(root, "src/components/admin/admin-sidebar.tsx"), "utf8");
+    const queriesSrc = readFileSync(join(root, "src/lib/banner-queries.ts"), "utf8");
+    assert.ok(actionsSrc.includes("isEditablePromotionalBanner(placementKey)"));
+    assert.ok(uploadSrc.includes("isEditablePromotionalBanner(placementKey)"));
+    assert.ok(pageSrc.includes("canAccessAnyEditableBannerPlacement(user)"));
+    assert.ok(sidebarSrc.includes("canAccessAnyEditableBannerPlacement(user)"));
+    assert.ok(queriesSrc.includes("getEditableBannerPlacements(user)"));
+    assert.ok(queriesSrc.includes("isEditablePromotionalBanner(key)"));
   });
 
   console.log(`\nBanner Acceptance Suite: ${passed} passed, ${failed} failed.`);

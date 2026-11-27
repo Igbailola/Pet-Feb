@@ -25,6 +25,28 @@ function formatTimestamp(ts: string) {
   }
 }
 
+function formatSectionLabel(section: string, entityType?: string): string {
+  if (entityType === "staff_auth" || entityType === "staff_invitation" || entityType === "staff_role") {
+    return "Team & Access";
+  }
+  switch (section) {
+    case "products":
+      return "Products";
+    case "blog":
+      return "Journal";
+    case "testimonials":
+      return "Testimonials";
+    case "verifications":
+      return "Verifications";
+    case "other_updates":
+      return "Projects & Training";
+    case "cms":
+      return "Platform";
+    default:
+      return section.replace(/_/g, " ");
+  }
+}
+
 export function RecentActivityCard({ logs, failed = false }: RecentActivityCardProps) {
   const recentLogs = logs.slice(0, 5);
 
@@ -89,7 +111,7 @@ export function RecentActivityCard({ logs, failed = false }: RecentActivityCardP
                         </span>
                       </p>
                       <div className="flex items-center gap-1.5 mt-1 text-[11px] text-[#6B7280]">
-                        <span className="capitalize">{log.section.replace(/_/g, " ")}</span>
+                        <span>{formatSectionLabel(log.section, log.entity_type)}</span>
                         <span aria-hidden="true">·</span>
                         <span>{formatTimestamp(log.created_at)}</span>
                       </div>

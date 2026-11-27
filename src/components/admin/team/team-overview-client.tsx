@@ -10,7 +10,6 @@ import {
   Activity,
   ArrowRight,
   Clock,
-  Inbox,
   Shield,
   ShieldAlert,
   UserPlus,
@@ -48,7 +47,7 @@ const RESPONSIBILITY_DOMAINS = [
   },
   {
     area: "Team & Governance",
-    permissions: ["team.invite", "team.manage", "team.requests.review", "team.roles.manage"],
+    permissions: ["team.invite", "team.manage", "team.roles.manage"],
   },
 ];
 
@@ -67,14 +66,13 @@ export function TeamOverviewClient({
 
   const activeStaff = bundle.staffMembers.filter((m) => m.account_status === "active");
   const inactiveStaffCount = bundle.staffMembers.length - activeStaff.length;
-  const pendingRequestsCount = bundle.accessRequests.filter((r) => r.status === "pending").length;
   const pendingInvitesCount = bundle.invitations.filter((i) => i.status === "pending").length;
 
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
         title="Team & Permissions Overview"
-        description="Central visibility across administrators, departmental ownership, pending onboarding requests, and governance accountability."
+        description="Central visibility across administrators, departmental ownership, invite-only onboarding, and governance accountability."
         action={
           <div className="flex flex-wrap items-center gap-2">
             {canInvite && (
@@ -98,7 +96,7 @@ export function TeamOverviewClient({
       )}
 
       {/* KPI Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Link
           href="/admin/team/staff"
           className="bg-white rounded-xl border border-[#E5E7EB] p-5 hover:border-[#D1D5DB] transition group"
@@ -117,41 +115,6 @@ export function TeamOverviewClient({
             {inactiveStaffCount} suspended or deactivated
           </p>
         </Link>
-
-        {viewerIsSuperAdmin ? (
-          <Link
-            href="/admin/team/requests"
-            className="bg-white rounded-xl border border-[#E5E7EB] p-5 hover:border-[#D1D5DB] transition"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#6B7280]">Pending Access Requests</span>
-              <Inbox size={16} className="text-[#D97706]" />
-            </div>
-            <p
-              className="text-2xl font-bold text-black mt-2"
-              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-            >
-              {pendingRequestsCount}
-            </p>
-            <p className="text-[11px] text-[#6B7280] mt-1">Awaiting Super Admin decision</p>
-          </Link>
-        ) : (
-          <div className="bg-[#F9FAFB] rounded-xl border border-[#E5E7EB] p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#6B7280]">Access Requests</span>
-              <Inbox size={16} className="text-[#9CA3AF]" />
-            </div>
-            <p
-              className="text-sm font-semibold text-[#374151] mt-2"
-              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-            >
-              Super Admin Only
-            </p>
-            <p className="text-[11px] text-[#6B7280] mt-1">
-              Onboarding request review is restricted to Super Admin accounts
-            </p>
-          </div>
-        )}
 
         <Link
           href="/admin/team/staff"

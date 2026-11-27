@@ -1,12 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { PageHeader, EmptyState, Pagination } from "./ui";
+import { ConfirmActionDialog } from "./confirm-action-dialog";
+import { useToast } from "./toast";
 import { Sheet } from "@/components/ui/sheet";
 import type { ActivityLogEntry } from "@/lib/activity-log";
 import { ADMIN_SECTIONS, SECTION_LABELS, type AdminSection } from "@/lib/rbac";
-import { Filter, Search, Clock, User } from "lucide-react";
+import { Filter, Search, Clock, User, Trash2, RotateCcw } from "lucide-react";
 import { Select } from "@/components/ui/select";
+
+const ACTIVITY_CLEARED_KEY = "petfeb_activity_cleared_before";
+const ACTIVITY_CLEARED_EVENT = "petfeb-activity-cleared-change";
+
+function subscribeToActivityCleared(callback: () => void) {
+  window.addEventListener(ACTIVITY_CLEARED_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(ACTIVITY_CLEARED_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getActivityClearedSnapshot(): string {
+  try {
+    return localStorage.getItem(ACTIVITY_CLEARED_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
 
 export function ActivityList({
   logs,
@@ -26,7 +48,46 @@ export function ActivityList({
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selectedLog, setSelectedLog] = useState<ActivityLogEntry | null>(null);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const { showToast } = useToast();
   const pageSize = 15;
+
+  const clearedBeforeRaw = useSyncExternalStore(
+    subscribeToActivityCleared,
+    getActivityClearedSnapshot,
+    () => ""
+  );
+  const clearedBeforeMs = clearedBeforeRaw ? Number(clearedBeforeRaw) : 0;
+
+  const visibleLogs =
+    clearedBeforeMs > 0
+      ? logs.filter((l) => new Date(l.created_at).getTime() > clearedBeforeMs)
+      : logs;
+  const clearedCount = logs.length - visibleLogs.length;
+
+  const handleClearHistory = () => {
+    try {
+      localStorage.setItem(ACTIVITY_CLEARED_KEY, String(Date.now()));
+      window.dispatchEvent(new Event(ACTIVITY_CLEARED_EVENT));
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+    setSelectedLog(null);
+    setPage(1);
+    setClearConfirmOpen(false);
+    showToast("Staff activity history cleared from view.", "success");
+  };
+
+  const handleRestoreHistory = () => {
+    try {
+      localStorage.removeItem(ACTIVITY_CLEARED_KEY);
+      window.dispatchEvent(new Event(ACTIVITY_CLEARED_EVENT));
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+    setPage(1);
+    showToast("Cleared activity history restored.", "success");
+  };
 
   const getAuthorName = (log: ActivityLogEntry) =>
     log.actor_name_snapshot ||
@@ -39,11 +100,11 @@ export function ActivityList({
     log.actor_email_snapshot || log.profiles?.email || null;
 
   const staffOptions = Array.from(
-    new Map(logs.map((l) => [l.user_id, getAuthorName(l)])).entries()
+    new Map(visibleLogs.map((l) => [l.user_id, getAuthorName(l)])).entries()
   ).sort((a, b) => a[1].localeCompare(b[1]));
 
   const departmentOptions = Array.from(
-    new Set(logs.map((l) => l.department).filter((d): d is string => Boolean(d)))
+    new Set(visibleLogs.map((l) => l.department).filter((d): d is string => Boolean(d)))
   ).sort();
 
   const sectionOptions = canViewTeamScope
@@ -54,7 +115,7 @@ export function ActivityList({
 
   const nowMs = new Date().getTime();
 
-  const filtered = logs.filter((log) => {
+  const filtered = visibleLogs.filter((log) => {
     if (sectionFilter !== "all" && log.section !== sectionFilter) return false;
     if (staffFilter !== "all" && log.user_id !== staffFilter) return false;
     if (departmentFilter !== "all" && (log.department || "") !== departmentFilter) return false;
@@ -127,6 +188,30 @@ export function ActivityList({
       <PageHeader
         title="Staff Activity & Audit Logs"
         description="Append-only accountability trail with immutable actor snapshots across all authorised actions."
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {clearedCount > 0 && (
+              <button
+                type="button"
+                onClick={handleRestoreHistory}
+                className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg text-xs font-semibold border border-[#D1D5DB] bg-white text-[#374151] hover:bg-[#F9FAFB] transition cursor-pointer"
+              >
+                <RotateCcw size={13} />
+                <span>Restore History ({clearedCount})</span>
+              </button>
+            )}
+            {visibleLogs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setClearConfirmOpen(true)}
+                className="no-btn-slide inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-semibold bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] transition cursor-pointer"
+              >
+                <Trash2 size={13} />
+                <span>Clear History</span>
+              </button>
+            )}
+          </div>
+        }
       />
 
       {/* Unified Toolbar & Table Container */}
@@ -460,6 +545,16 @@ export function ActivityList({
           </div>
         )}
       </Sheet>
+
+      <ConfirmActionDialog
+        open={clearConfirmOpen}
+        onClose={() => setClearConfirmOpen(false)}
+        title="Clear Staff Activity History"
+        description="This clears the displayed activity feed up to now so older entries do not pile up. New staff actions will continue to appear, and underlying audit records remain safely preserved in the immutable database log."
+        confirmLabel="Clear History"
+        variant="danger"
+        onConfirm={handleClearHistory}
+      />
     </div>
   );
 }

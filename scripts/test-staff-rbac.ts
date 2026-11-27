@@ -6,7 +6,7 @@
  * Run: npx tsx scripts/test-staff-rbac.ts
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { DEMO_USERS } from "./demo-users";
@@ -565,10 +565,6 @@ async function main() {
        values('Duplicate Prospect', 'PROSPECT@petfeb.test', 'Operations', 'Another try', 'pending')`
     );
     assert.equal(dupPending, true);
-
-    const onboardingSrc = readFileSync(join(root, "src/app/actions/staff-onboarding.ts"), "utf8");
-    assert.ok(onboardingSrc.includes('error.code === "23505"'));
-    assert.ok(onboardingSrc.includes("NEUTRAL_ACCESS_REQUEST_SUCCESS_MESSAGE"));
   });
 
   await test("14. Explicit RBAC role synced to staff_sections does NOT escalate banner writes & banners.view stays read-only in SQL", async () => {
@@ -755,10 +751,122 @@ async function main() {
     assert.equal(blocked.allowed, false);
     assert.ok(blocked.retryAfterSeconds > 0);
     clearRateLimitStateForTests();
+  });
 
+  await test("17. Phase 1C.1 invite-only enforcement: public access requests & portal links removed + M14 revokes client access", async () => {
+    // Obsolete routes and components must be removed
+    assert.equal(existsSync(join(root, "src/app/staff/access-request/page.tsx")), false);
+    assert.equal(existsSync(join(root, "src/components/public/StaffAccessRequestForm.tsx")), false);
+    assert.equal(existsSync(join(root, "src/app/(admin)/admin/team/requests/page.tsx")), false);
+    assert.equal(existsSync(join(root, "src/components/admin/team/access-requests-client.tsx")), false);
+
+    // Onboarding action keeps activation but removes public/admin access-request handlers
     const onboardingSrc = readFileSync(join(root, "src/app/actions/staff-onboarding.ts"), "utf8");
-    assert.ok(onboardingSrc.includes("releaseSlidingWindowRateLimitHit"));
-    assert.ok(onboardingSrc.includes('error.code === "PGRST205"'));
+    assert.ok(onboardingSrc.includes("export async function activateStaffInvitationAction"));
+    assert.equal(onboardingSrc.includes("submitStaffAccessRequestAction"), false);
+    assert.equal(onboardingSrc.includes("reviewStaffAccessRequestAction"), false);
+
+    // Public header and footer expose NO admin/staff portal links while preserving customer /account
+    const headerSrc = readFileSync(join(root, "src/components/public/Header.tsx"), "utf8");
+    const footerSrc = readFileSync(join(root, "src/components/public/Footer.tsx"), "utf8");
+    assert.ok(headerSrc.includes('href="/account"'));
+    assert.equal(headerSrc.includes('href="/admin"'), false);
+    assert.equal(headerSrc.includes("/staff/login"), false);
+    assert.equal(headerSrc.includes("/staff/access-request"), false);
+    assert.equal(footerSrc.includes('href="/admin"'), false);
+    assert.equal(footerSrc.includes("/staff/login"), false);
+    assert.equal(footerSrc.includes("/staff/access-request"), false);
+
+    // Staff login & activation screens no longer link to /staff/access-request
+    const staffLoginSrc = readFileSync(join(root, "src/app/staff/login/page.tsx"), "utf8");
+    const staffActivateSrc = readFileSync(join(root, "src/components/public/StaffActivateForm.tsx"), "utf8");
+    assert.equal(staffLoginSrc.includes("/staff/access-request"), false);
+    assert.equal(staffActivateSrc.includes("/staff/access-request"), false);
+
+    // Apply additive M14 migration twice (idempotent) and verify client INSERT/SELECT/UPDATE/DELETE/TRUNCATE all fail
+    const m14Sql = readFileSync(
+      join(root, "supabase/migrations/20261125000001_retire_public_staff_access_requests.sql"),
+      "utf8"
+    );
+    await db.exec(m14Sql);
+    await db.exec(m14Sql);
+
+    // Anon and authenticated (including Super Admin via client role) cannot insert/select/update/delete/truncate
+    for (const actor of [null, UID_CONTENT, UID_SUPER] as Array<string | null>) {
+      assert.equal(
+        await mustFail(
+          db,
+          actor,
+          `insert into public.staff_access_requests(full_name, email, department, requested_responsibilities, status)
+           values('Blocked User', 'blocked@petfeb.test', 'Operations', 'Should fail', 'pending')`
+        ),
+        true
+      );
+      assert.equal(await mustFail(db, actor, `select id from public.staff_access_requests`), true);
+      assert.equal(
+        await mustFail(db, actor, `update public.staff_access_requests set status='approved'`),
+        true
+      );
+      assert.equal(await mustFail(db, actor, `delete from public.staff_access_requests`), true);
+    }
+
+    // Historical rows remain preserved and readable via service_role; staff_invitations remains operational
+    const historicalRows = await db.query<{ c: number }>(`select count(*)::int as c from public.staff_access_requests`);
+    assert.ok(historicalRows.rows[0].c >= 1);
+    const invRolesCheck = await asUser<{ slug: string }>(db, UID_SUPER, `select slug from public.staff_roles where slug='super_admin'`);
+    assert.equal(invRolesCheck.length, 1);
+  });
+
+  await test("18. Phase 1C.3: /admin/notifications enforces forbidden() and team.requests.review is retired from active UI & new assignments", async () => {
+    const root = process.cwd();
+    const {
+      ACTIVE_PERMISSION_CATALOG,
+      ALL_GRANULAR_PERMISSIONS,
+      RETIRED_PERMISSIONS,
+      isRetiredPermission,
+    } = await import("@/services/staff/permissions");
+
+    // 1. Notifications page enforces server-side forbidden() aligned with sidebar hasAnySection
+    const notifSrc = readFileSync(
+      join(root, "src/app/(admin)/admin/notifications/page.tsx"),
+      "utf8"
+    );
+    assert.ok(notifSrc.includes('import { forbidden } from "next/navigation"'));
+    assert.ok(notifSrc.includes("user.isSuperAdmin"));
+    assert.ok(notifSrc.includes("user.sections.length > 0"));
+    assert.ok(notifSrc.includes("user.permissions.length > 0"));
+    assert.ok(notifSrc.includes("forbidden()"));
+
+    // 2. team.requests.review is retired from ACTIVE_PERMISSION_CATALOG but kept in ALL_GRANULAR_PERMISSIONS for M11 compatibility
+    assert.equal(isRetiredPermission("team.requests.review"), true);
+    assert.equal(RETIRED_PERMISSIONS.has("team.requests.review"), true);
+    assert.equal(
+      ACTIVE_PERMISSION_CATALOG.some((p) => p.key === "team.requests.review"),
+      false
+    );
+    assert.equal(
+      (ALL_GRANULAR_PERMISSIONS as readonly string[]).includes("team.requests.review"),
+      true
+    );
+
+    // 3. Role editor, staff direct permission editor, and team server actions exclude retired permissions
+    const rolesUiSrc = readFileSync(
+      join(root, "src/components/admin/team/roles-permissions-client.tsx"),
+      "utf8"
+    );
+    const staffDetailUiSrc = readFileSync(
+      join(root, "src/components/admin/team/staff-detail-client.tsx"),
+      "utf8"
+    );
+    const teamActionsSrc = readFileSync(
+      join(root, "src/app/actions/team.ts"),
+      "utf8"
+    );
+    assert.ok(rolesUiSrc.includes("ACTIVE_PERMISSION_CATALOG"));
+    assert.equal(/\bPERMISSION_CATALOG\.filter/.test(rolesUiSrc), false);
+    assert.ok(staffDetailUiSrc.includes("ACTIVE_PERMISSION_CATALOG"));
+    assert.equal(/\bPERMISSION_CATALOG\.filter/.test(staffDetailUiSrc), false);
+    assert.ok(teamActionsSrc.includes("!isRetiredPermission(p)"));
   });
 
   console.log(`\nStaff RBAC & Modal Summary: ${passed} passed, ${failed} failed`);

@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { SessionUser } from "@/lib/session";
-import { hasAnyPermission } from "@/lib/rbac";
+import { hasAnyPermission, hasPermission } from "@/lib/rbac";
 
 export type AttentionTask = {
   id: string;
@@ -60,41 +60,117 @@ export async function getAttentionQueue(user: SessionUser): Promise<AttentionTas
     }
   }
 
-  // 2. Products Attention
-  if (
-    user.isSuperAdmin ||
+  // 2. Products & Inventory Attention (strictly separated)
+  const canEditProducts = hasPermission(user.permissions, "products.edit", user.isSuperAdmin);
+  const canViewInventory = hasAnyPermission(
+    user.permissions,
+    ["inventory.view", "inventory.update", "inventory.manage"],
+    user.isSuperAdmin
+  );
+  const hasProductsOrInventory =
+    canViewInventory ||
+    canEditProducts ||
     user.sections.includes("products") ||
-    hasAnyPermission(user.permissions, ["products.view", "inventory.view"], user.isSuperAdmin)
-  ) {
+    hasAnyPermission(
+      user.permissions,
+      ["products.view", "products.create", "products.publish", "products.delete"],
+      user.isSuperAdmin
+    );
+
+  if (hasProductsOrInventory) {
     try {
-      const { data: prods } = await supabase
-        .from("products")
-        .select("id, name, status, in_stock, product_images(id, is_main)")
-        .limit(50);
+      const [{ data: prods }, accRes, invRes] = await Promise.all([
+        supabase
+          .from("products")
+          .select("id, name, status, in_stock, product_images(id, is_main)")
+          .limit(50),
+        canViewInventory
+          ? supabase.from("accessories").select("id, name, status").limit(50)
+          : Promise.resolve({ data: null, error: null }),
+        canViewInventory
+          ? supabase
+              .from("inventory_items")
+              .select("item_type, item_id, stock_quantity, low_stock_threshold, stock_is_verified")
+              .limit(100)
+          : Promise.resolve({ data: null, error: null }),
+      ]);
+
+      const accs = accRes.data;
+      const invRows = invRes.data;
+      const invErr = invRes.error;
+
+      const invMap = new Map<
+        string,
+        { stock_quantity: number | null; low_stock_threshold: number; stock_is_verified: boolean }
+      >();
+      if (canViewInventory && !invErr && Array.isArray(invRows)) {
+        for (const r of invRows as Array<{
+          item_type: string;
+          item_id: string;
+          stock_quantity: number | null;
+          low_stock_threshold: number;
+          stock_is_verified: boolean;
+        }>) {
+          invMap.set(`${r.item_type}:${r.item_id}`, r);
+        }
+      }
 
       for (const p of prods ?? []) {
-        const isOut = p.in_stock === false;
         const isDraft = p.status === "draft";
         const isPublished = p.status === "published";
         const images = (p.product_images as { id: string; is_main: boolean }[]) ?? [];
         const hasMainImage = images.some((img) => img.is_main);
 
-        // Published out-of-stock
-        if (isPublished && isOut) {
-          tasks.push({
-            id: `prod-oos-${p.id}`,
-            type: "product_out_of_stock",
-            title: p.name,
-            tag: "Out of Stock",
-            tagColor: "red",
-            description: "Published product is flagged as out of stock.",
-            href: `/admin/products/${p.id}`,
-            actionLabel: "Open",
-          });
+        if (canViewInventory) {
+          const inv = invMap.get(`product:${p.id}`);
+          const isOut = inv?.stock_is_verified
+            ? (inv.stock_quantity ?? 0) <= 0
+            : p.in_stock === false;
+          const isFewLeft = Boolean(
+            inv?.stock_is_verified &&
+              (inv.stock_quantity ?? 0) > 0 &&
+              (inv.stock_quantity ?? 0) <= inv.low_stock_threshold
+          );
+          const isUnverified = Boolean(!invErr && inv && !inv.stock_is_verified);
+
+          if (isPublished && isOut) {
+            tasks.push({
+              id: `prod-oos-${p.id}`,
+              type: "product_out_of_stock",
+              title: p.name,
+              tag: "Out of Stock",
+              tagColor: "red",
+              description: "Published product is currently out of stock.",
+              href: "/admin/inventory",
+              actionLabel: "Inventory",
+            });
+          } else if (isPublished && isFewLeft) {
+            tasks.push({
+              id: `prod-low-${p.id}`,
+              type: "product_out_of_stock",
+              title: p.name,
+              tag: "Few Left",
+              tagColor: "amber",
+              description: "Verified product stock is at or below its low-stock threshold.",
+              href: "/admin/inventory",
+              actionLabel: "Inventory",
+            });
+          } else if (isPublished && isUnverified) {
+            tasks.push({
+              id: `prod-unv-${p.id}`,
+              type: "product_out_of_stock",
+              title: p.name,
+              tag: "Unverified Stock",
+              tagColor: "gray",
+              description: "Legacy product awaits initial physical stock count.",
+              href: "/admin/inventory",
+              actionLabel: "Record Count",
+            });
+          }
         }
 
-        // Draft waiting to be published
-        if (isDraft) {
+        // Draft & missing image alerts only link to product editor when staff can edit products
+        if (isDraft && canEditProducts) {
           tasks.push({
             id: `prod-draft-${p.id}`,
             type: "product_draft",
@@ -107,8 +183,7 @@ export async function getAttentionQueue(user: SessionUser): Promise<AttentionTas
           });
         }
 
-        // Product with no main image
-        if (isPublished && !hasMainImage) {
+        if (isPublished && !hasMainImage && canEditProducts) {
           tasks.push({
             id: `prod-no-img-${p.id}`,
             type: "product_missing_image",
@@ -119,6 +194,52 @@ export async function getAttentionQueue(user: SessionUser): Promise<AttentionTas
             href: `/admin/products/${p.id}`,
             actionLabel: "Open",
           });
+        }
+      }
+
+      if (canViewInventory && !invErr) {
+        for (const a of accs ?? []) {
+          if (a.status !== "published") continue;
+          const inv = invMap.get(`accessory:${a.id}`);
+          if (!inv) continue;
+          if (inv.stock_is_verified && (inv.stock_quantity ?? 0) <= 0) {
+            tasks.push({
+              id: `acc-oos-${a.id}`,
+              type: "product_out_of_stock",
+              title: `${a.name} (Accessory)`,
+              tag: "Out of Stock",
+              tagColor: "red",
+              description: "Accessory is currently out of stock.",
+              href: "/admin/inventory",
+              actionLabel: "Inventory",
+            });
+          } else if (
+            inv.stock_is_verified &&
+            (inv.stock_quantity ?? 0) > 0 &&
+            (inv.stock_quantity ?? 0) <= inv.low_stock_threshold
+          ) {
+            tasks.push({
+              id: `acc-low-${a.id}`,
+              type: "product_out_of_stock",
+              title: `${a.name} (Accessory)`,
+              tag: "Few Left",
+              tagColor: "amber",
+              description: "Accessory stock is at or below its low-stock threshold.",
+              href: "/admin/inventory",
+              actionLabel: "Inventory",
+            });
+          } else if (!inv.stock_is_verified) {
+            tasks.push({
+              id: `acc-unv-${a.id}`,
+              type: "product_out_of_stock",
+              title: `${a.name} (Accessory)`,
+              tag: "Unverified Stock",
+              tagColor: "gray",
+              description: "Accessory awaits initial physical stock count.",
+              href: "/admin/inventory",
+              actionLabel: "Record Count",
+            });
+          }
         }
       }
     } catch (e) {

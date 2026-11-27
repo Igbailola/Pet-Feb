@@ -13,7 +13,7 @@ import {
   updateStaffAccountStatusAction,
 } from "@/app/actions/team";
 import {
-  PERMISSION_CATALOG,
+  ACTIVE_PERMISSION_CATALOG,
   PERMISSION_RESOURCES,
   type PermissionResource,
 } from "@/services/staff/permissions";
@@ -258,7 +258,7 @@ export function StaffDetailClient({
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {PERMISSION_RESOURCES.map((resource: PermissionResource) => {
-              const perms = PERMISSION_CATALOG.filter((p) => p.resource === resource);
+              const perms = ACTIVE_PERMISSION_CATALOG.filter((p) => p.resource === resource);
               return (
                 <div
                   key={resource}

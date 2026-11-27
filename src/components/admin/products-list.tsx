@@ -18,6 +18,8 @@ import { deleteProduct, toggleProductStock } from "@/app/actions/products";
 import { useToast } from "./toast";
 import { Sheet } from "@/components/ui/sheet";
 import { ConfirmActionDialog } from "./confirm-action-dialog";
+import { StockStatusBadge } from "./inventory/stock-status-badge";
+import { resolvePublicStockStatus, type PublicStockStatus } from "@/services/inventory";
 import { Plus, Search, Loader2, Package, CheckCircle2, AlertTriangle, Wrench, Edit2, Trash2 } from "lucide-react";
 
 type Product = {
@@ -29,6 +31,7 @@ type Product = {
   category: string;
   status: string;
   in_stock?: boolean;
+  stock_status?: PublicStockStatus | null;
   created_at?: string;
   updated_at?: string;
   product_images?: { id: string; url: string; alt_text?: string | null; is_main: boolean }[];
@@ -39,18 +42,23 @@ type SortOption = "updated_desc" | "updated_asc" | "name_asc" | "name_desc";
 export function ProductsList({
   products,
   accessories,
+  verifiedProductIds = [],
   canCreate = true,
   canEdit = true,
   canDelete = true,
+  canViewInventory = false,
   canUpdateStock = true,
 }: {
   products: Product[];
   accessories: { id: string; name: string }[];
+  verifiedProductIds?: string[];
   canCreate?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
+  canViewInventory?: boolean;
   canUpdateStock?: boolean;
 }) {
+  const verifiedSet = new Set(verifiedProductIds);
   const router = useRouter();
   const { showToast } = useToast();
   const [search, setSearch] = useState("");
@@ -116,6 +124,9 @@ export function ProductsList({
           showToast(
             `Marked "${product.name}" as ${nextStock ? "in stock" : "out of stock"}`,
             "success"
+          );
+          setDrawerProduct((prev) =>
+            prev && prev.id === product.id ? { ...prev, in_stock: nextStock } : prev
           );
           router.refresh();
         }
@@ -346,34 +357,54 @@ export function ProductsList({
                           className="px-5 py-3.5 whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <button
-                            type="button"
-                            onClick={() => handleStockToggle(p)}
-                            disabled={isToggling || !canUpdateStock}
-                            title={
-                              !canUpdateStock
-                                ? "View-only access"
-                                : isOut
-                                ? "Click to mark In stock"
-                                : "Click to mark Out of stock"
-                            }
-                            className={`no-btn-slide inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border transition cursor-pointer disabled:opacity-50 ${
-                              isOut
-                                ? "bg-[#FEF2F2] text-[#B3261E] border-[#FECACA] hover:bg-[#FEE2E2]"
-                                : "bg-[#F1F7EA] text-[#23410C] border-[#D4E8BE] hover:bg-[#E4F0D7]"
-                            }`}
-                          >
-                            {isToggling ? (
-                              <Loader2 size={11} className="animate-spin" />
-                            ) : (
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  isOut ? "bg-[#DC261E]" : "bg-[#47701E]"
-                                }`}
+                          {verifiedSet.has(p.id) ? (
+                            <div className="inline-flex items-center gap-2">
+                              <StockStatusBadge
+                                status={resolvePublicStockStatus({
+                                  in_stock: p.in_stock,
+                                  stock_status: p.stock_status,
+                                })}
+                                compact
                               />
-                            )}
-                            <span>{isOut ? "Out of stock" : "In stock"}</span>
-                          </button>
+                              {canViewInventory && (
+                                <Link
+                                  href="/admin/inventory"
+                                  className="text-[11px] font-semibold text-[#47701E] hover:underline"
+                                >
+                                  Inventory
+                                </Link>
+                              )}
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleStockToggle(p)}
+                              disabled={isToggling || !canUpdateStock}
+                              title={
+                                !canUpdateStock
+                                  ? "Manage stock in Inventory"
+                                  : isOut
+                                  ? "Click to mark legacy item In stock"
+                                  : "Click to mark legacy item Out of stock"
+                              }
+                              className={`no-btn-slide inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border transition cursor-pointer disabled:opacity-50 ${
+                                isOut
+                                  ? "bg-[#FEF2F2] text-[#B3261E] border-[#FECACA] hover:bg-[#FEE2E2]"
+                                  : "bg-[#F1F7EA] text-[#23410C] border-[#D4E8BE] hover:bg-[#E4F0D7]"
+                              }`}
+                            >
+                              {isToggling ? (
+                                <Loader2 size={11} className="animate-spin" />
+                              ) : (
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    isOut ? "bg-[#DC261E]" : "bg-[#47701E]"
+                                  }`}
+                                />
+                              )}
+                              <span>{isOut ? "Out of stock" : "In stock"}</span>
+                            </button>
+                          )}
                         </td>
                         <td
                           className="px-5 py-3.5 text-right whitespace-nowrap"
@@ -461,23 +492,33 @@ export function ProductsList({
                       </span>
                       <div className="flex items-center gap-2">
                         <StatusBadge status={p.status} />
-                        <button
-                          type="button"
-                          onClick={() => handleStockToggle(p)}
-                          disabled={isToggling || !canUpdateStock}
-                          className={`no-btn-slide inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border disabled:opacity-50 ${
-                            isOut
-                              ? "bg-[#FEF2F2] text-[#B3261E] border-[#FECACA]"
-                              : "bg-[#F1F7EA] text-[#23410C] border-[#D4E8BE]"
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              isOut ? "bg-[#DC261E]" : "bg-[#47701E]"
-                            }`}
+                        {verifiedSet.has(p.id) ? (
+                          <StockStatusBadge
+                            status={resolvePublicStockStatus({
+                              in_stock: p.in_stock,
+                              stock_status: p.stock_status,
+                            })}
+                            compact
                           />
-                          <span>{isOut ? "Out of stock" : "In stock"}</span>
-                        </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleStockToggle(p)}
+                            disabled={isToggling || !canUpdateStock}
+                            className={`no-btn-slide inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border disabled:opacity-50 ${
+                              isOut
+                                ? "bg-[#FEF2F2] text-[#B3261E] border-[#FECACA]"
+                                : "bg-[#F1F7EA] text-[#23410C] border-[#D4E8BE]"
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isOut ? "bg-[#DC261E]" : "bg-[#47701E]"
+                              }`}
+                            />
+                            <span>{isOut ? "Out of stock" : "In stock"}</span>
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -548,20 +589,26 @@ export function ProductsList({
               </div>
 
               <div className="flex items-center gap-2">
-                {canUpdateStock && (
-                  <button
-                    type="button"
-                    disabled={togglingId === drawerProduct.id}
-                    onClick={() => {
-                      handleStockToggle(drawerProduct);
-                      setDrawerProduct((prev) =>
-                        prev ? { ...prev, in_stock: prev.in_stock === false } : null
-                      );
-                    }}
-                    className="no-btn-slide px-3 py-2 rounded-lg text-xs font-medium border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FAFB] cursor-pointer"
-                  >
-                    {drawerProduct.in_stock === false ? "Mark In Stock" : "Mark Out of Stock"}
-                  </button>
+                {verifiedSet.has(drawerProduct.id) ? (
+                  canViewInventory ? (
+                    <Link
+                      href="/admin/inventory"
+                      className="no-btn-slide px-3 py-2 rounded-lg text-xs font-semibold border border-[#C3E49E] bg-[#E8F3DA] text-[#1F3A0B] hover:bg-[#D5EAC0]"
+                    >
+                      Manage in Inventory
+                    </Link>
+                  ) : null
+                ) : (
+                  canUpdateStock && (
+                    <button
+                      type="button"
+                      disabled={togglingId === drawerProduct.id}
+                      onClick={() => handleStockToggle(drawerProduct)}
+                      className="no-btn-slide px-3 py-2 rounded-lg text-xs font-medium border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F9FAFB] disabled:opacity-50 cursor-pointer"
+                    >
+                      {drawerProduct.in_stock === false ? "Mark In Stock" : "Mark Out of Stock"}
+                    </button>
+                  )
                 )}
                 {canEdit && (
                   <Link

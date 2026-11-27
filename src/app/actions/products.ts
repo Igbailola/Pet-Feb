@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { productSchema, accessorySchema, productImageSchema } from "@/schemas/content";
 import { logActivity } from "@/lib/activity-log";
 import { isShsCategory } from "@/lib/products-store";
+import { formatInventoryDbError } from "@/lib/inventory-queries";
 import { validateProcessAndUploadMedia } from "@/services/media/storage-upload";
 
 function isMissingProductImageMetaCol(message?: string | null): boolean {
@@ -241,7 +242,7 @@ export async function updateProduct(_prev: ActionResult, formData: FormData): Pr
 export async function toggleProductStock(id: string, inStock: boolean): Promise<ActionResult> {
   let user;
   try {
-    user = await requireAnyPermissionAction(["inventory.update", "inventory.manage", "products.edit"]);
+    user = await requireAnyPermissionAction(["inventory.update", "inventory.manage"]);
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : "Access denied" };
   }
@@ -250,7 +251,7 @@ export async function toggleProductStock(id: string, inStock: boolean): Promise<
   const prodName = prod?.name ?? "Product";
 
   const { error } = await supabase.from("products").update({ in_stock: inStock }).eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: formatInventoryDbError(error.message, error.code) };
 
   await logActivity({
     userId: user.id,

@@ -10,7 +10,7 @@ import { useToast } from "@/components/admin/toast";
 import { deleteStaffRoleAction, upsertStaffRoleAction } from "@/app/actions/team";
 import type { StaffRoleItem } from "@/lib/staff-queries";
 import {
-  PERMISSION_CATALOG,
+  ACTIVE_PERMISSION_CATALOG,
   PERMISSION_RESOURCES,
   type PermissionResource,
 } from "@/services/staff/permissions";
@@ -51,12 +51,14 @@ interface RolesPermissionsClientProps {
   roles: StaffRoleItem[];
   canManageRoles: boolean;
   viewerIsSuperAdmin: boolean;
+  embedded?: boolean;
 }
 
 export function RolesPermissionsClient({
   roles,
   canManageRoles,
   viewerIsSuperAdmin,
+  embedded = false,
 }: RolesPermissionsClientProps) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -93,7 +95,11 @@ export function RolesPermissionsClient({
     setDepartment(role.department || "Operations");
     setDescription(role.description || "");
     setIsActive(role.is_active);
-    setSelectedPerms([...role.permissions]);
+    setSelectedPerms(
+      role.permissions.filter((p) =>
+        ACTIVE_PERMISSION_CATALOG.some((c) => c.key === p)
+      )
+    );
     setFormError(null);
     setEditorOpen(true);
   };
@@ -107,7 +113,7 @@ export function RolesPermissionsClient({
 
   const toggleGroup = (resource: PermissionResource) => {
     if (editingRole?.is_super_admin) return;
-    const keys = PERMISSION_CATALOG.filter((p) => p.resource === resource).map((p) => p.key);
+    const keys = ACTIVE_PERMISSION_CATALOG.filter((p) => p.resource === resource).map((p) => p.key);
     const allChecked = keys.every((k) => selectedPerms.includes(k));
     setSelectedPerms((prev) =>
       allChecked
@@ -167,25 +173,27 @@ export function RolesPermissionsClient({
   });
 
   return (
-    <div className="space-y-6 pb-8">
-      <PageHeader
-        title="Roles & Permissions Matrix"
-        description="Configure named role templates with resource-level least-privilege boundaries."
-        action={
-          canManageRoles ? (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="no-btn-slide inline-flex items-center gap-1.5 bg-[#47701E] text-white text-xs sm:text-sm font-semibold rounded-lg px-4 py-2 hover:bg-[#3B5E18] transition cursor-pointer"
-            >
-              <Plus size={15} /> Create Role
-            </button>
-          ) : undefined
-        }
-      />
+    <div className={embedded ? "space-y-6" : "space-y-6 pb-8"}>
+      {!embedded && (
+        <PageHeader
+          title="Roles & Permissions Matrix"
+          description="Configure named role templates with resource-level least-privilege boundaries."
+          action={
+            canManageRoles ? (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="no-btn-slide inline-flex items-center gap-1.5 bg-[#47701E] text-white text-xs sm:text-sm font-semibold rounded-lg px-4 py-2 hover:bg-[#3B5E18] transition cursor-pointer"
+              >
+                <Plus size={15} /> Create Role
+              </button>
+            ) : undefined
+          }
+        />
+      )}
 
       <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#E5E7EB] flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full max-w-sm">
             <Search
               size={14}
@@ -199,9 +207,20 @@ export function RolesPermissionsClient({
               className="w-full pl-9 pr-3 py-1.5 h-9 rounded-lg border border-[#D1D5DB] text-xs sm:text-sm text-black focus:outline-none focus:ring-2 focus:ring-[#47701E]/20 focus:border-[#47701E]"
             />
           </div>
-          <span className="text-xs text-[#6B7280] font-medium shrink-0">
-            {filtered.length} role{filtered.length === 1 ? "" : "s"}
-          </span>
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="text-xs text-[#6B7280] font-medium">
+              {filtered.length} role{filtered.length === 1 ? "" : "s"}
+            </span>
+            {embedded && canManageRoles && (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="no-btn-slide inline-flex items-center gap-1.5 bg-[#47701E] text-white text-xs font-semibold rounded-lg px-3.5 py-2 hover:bg-[#3B5E18] transition cursor-pointer"
+              >
+                <Plus size={14} /> Create Role
+              </button>
+            )}
+          </div>
         </div>
 
         {filtered.length === 0 ? (
@@ -366,7 +385,7 @@ export function RolesPermissionsClient({
               <h4 className="text-xs font-semibold text-black mb-2">Included Permissions</h4>
               <div className="space-y-2">
                 {PERMISSION_RESOURCES.map((res) => {
-                  const groupPerms = PERMISSION_CATALOG.filter(
+                  const groupPerms = ACTIVE_PERMISSION_CATALOG.filter(
                     (p) =>
                       p.resource === res &&
                       (drawerRole.is_super_admin || drawerRole.permissions.includes(p.key))
@@ -491,7 +510,7 @@ export function RolesPermissionsClient({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[42dvh] overflow-y-auto pr-1">
               {PERMISSION_RESOURCES.map((resource) => {
-                const groupPerms = PERMISSION_CATALOG.filter((p) => p.resource === resource);
+                const groupPerms = ACTIVE_PERMISSION_CATALOG.filter((p) => p.resource === resource);
                 const groupAllChecked = groupPerms.every((gp) => selectedPerms.includes(gp.key));
                 return (
                   <div

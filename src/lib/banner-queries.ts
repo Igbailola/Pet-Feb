@@ -2,7 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { allowDemoFallback, isSupabaseConfigured } from "@/lib/public-data";
 import type { SessionUser } from "@/lib/session";
 import {
-  getAccessibleBannerPlacements,
+  getEditableBannerPlacements,
+  isEditablePromotionalBanner,
   resolvePublicBannerFromPublishedTable,
   resolvePublicBannerFromRow,
 } from "@/services/banners/placements";
@@ -26,7 +27,8 @@ export async function getPublishedBanners(
     result[key] = resolvePublicBannerFromRow(key, null);
   }
 
-  if (keys.length === 0) return result;
+  const editableKeys = keys.filter((key) => isEditablePromotionalBanner(key));
+  if (editableKeys.length === 0) return result;
   if (!isSupabaseConfigured()) {
     return result;
   }
@@ -36,7 +38,7 @@ export async function getPublishedBanners(
     const { data, error } = await supabase
       .from("published_banners")
       .select("*")
-      .in("placement_key", keys);
+      .in("placement_key", editableKeys);
 
     if (error) {
       if (!isBannerSchemaPendingError(error.message) && !allowDemoFallback()) {
@@ -79,9 +81,9 @@ export interface AdminBannersOverviewResult {
 }
 
 export async function getAdminBannersOverview(
-  user: Pick<SessionUser, "sections" | "permissions">
+  user: Pick<SessionUser, "sections" | "permissions" | "isSuperAdmin" | "roles">
 ): Promise<AdminBannersOverviewResult> {
-  const definitions = getAccessibleBannerPlacements(user);
+  const definitions = getEditableBannerPlacements(user);
   const limits = getBannerUploadLimits();
 
   if (definitions.length === 0 || !isSupabaseConfigured()) {

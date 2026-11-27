@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, CheckCircle2, Package } from "lucide-react";
-import { DataTable, StatusBadge, type DataTableColumn } from "./ui";
+import { DataTable, type DataTableColumn } from "./ui";
+import { StockStatusBadge, UnverifiedStockBadge } from "./inventory/stock-status-badge";
+import type { PublicStockStatus } from "@/services/inventory";
 
 export interface OutOfStockProductAlert {
   id: string;
   name: string;
   category: string;
+  itemType?: "product" | "accessory";
+  stockStatus?: PublicStockStatus;
+  stockIsVerified?: boolean;
   updatedAt: string | null;
 }
 
@@ -50,7 +55,12 @@ export function InventoryAlertsCard({
     {
       key: "status",
       header: "Availability",
-      cell: () => <StatusBadge status="out_of_stock" />,
+      cell: (item) =>
+        item.stockIsVerified === false ? (
+          <UnverifiedStockBadge compact />
+        ) : (
+          <StockStatusBadge status={item.stockStatus ?? "out_of_stock"} compact />
+        ),
     },
     {
       key: "updated",
@@ -62,9 +72,9 @@ export function InventoryAlertsCard({
       key: "action",
       header: "",
       className: "text-right whitespace-nowrap",
-      cell: (item) => (
+      cell: () => (
         <Link
-          href={`/admin/products/${item.id}`}
+          href="/admin/inventory"
           className="no-btn-slide inline-flex items-center gap-1 text-xs font-bold text-[#1F3A0B] bg-[#E8F3DA] hover:bg-[#D5EAC0] border border-[#C3E49E] px-2.5 py-1 rounded-lg transition"
         >
           Manage <ArrowRight size={12} />
@@ -99,7 +109,7 @@ export function InventoryAlertsCard({
                 Inventory Alerts
               </h2>
               <p className="text-xs text-[#6B7280]">
-                Published catalogue items flagged out of stock
+                Products &amp; accessories flagged Few Left, Out of Stock, or Unverified
               </p>
             </div>
           </div>
@@ -116,10 +126,10 @@ export function InventoryAlertsCard({
               {outOfStockProducts.length === 1 ? "alert" : "alerts"}
             </span>
             <Link
-              href="/admin/products"
+              href="/admin/inventory"
               className="no-btn-slide text-xs font-semibold text-[#1F3A0B] hover:underline"
             >
-              View catalogue
+              Open inventory
             </Link>
           </div>
         </div>
@@ -146,12 +156,16 @@ export function InventoryAlertsCard({
               <div className="min-w-0 space-y-1">
                 <p className="text-xs font-bold text-black truncate">{item.name}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status="out_of_stock" />
+                  {item.stockIsVerified === false ? (
+                    <UnverifiedStockBadge compact />
+                  ) : (
+                    <StockStatusBadge status={item.stockStatus ?? "out_of_stock"} compact />
+                  )}
                   <span className="text-[11px] text-[#6B7280]">{item.category}</span>
                 </div>
               </div>
               <Link
-                href={`/admin/products/${item.id}`}
+                href="/admin/inventory"
                 className="no-btn-slide inline-flex items-center gap-1 text-xs font-bold text-[#1F3A0B] bg-[#E8F3DA] hover:bg-[#D5EAC0] border border-[#C3E49E] px-3 py-1.5 min-h-[36px] rounded-lg shrink-0 transition"
               >
                 Manage <ArrowRight size={12} />
@@ -162,8 +176,11 @@ export function InventoryAlertsCard({
       </div>
 
       <div className="px-5 py-3 bg-[#F8F9FA] border-t border-[#F3F4F6] text-[11px] text-[#6B7280]">
-        Tracks live availability status (<code>in_stock</code>). Unit-level low-stock thresholds
-        will appear once the Inventory module is added.
+        Manage verified physical counts, restocks, and low-stock alerts in{" "}
+        <Link href="/admin/inventory" className="font-semibold text-[#1F3A0B] hover:underline">
+          Inventory Management
+        </Link>
+        .
       </div>
     </section>
   );

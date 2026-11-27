@@ -84,29 +84,12 @@ export interface PendingStaffInvitationItem {
   created_at: string;
 }
 
-export interface StaffAccessRequestItem {
-  id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
-  department: string;
-  requested_responsibilities: string;
-  message: string | null;
-  status: "pending" | "approved" | "rejected";
-  reviewed_by: string | null;
-  reviewer_name_snapshot: string | null;
-  reviewer_note: string | null;
-  decided_at: string | null;
-  created_at: string;
-}
-
 export interface TeamManagementBundle {
   schemaPending: boolean;
   schemaMessage?: string;
   staffMembers: StaffDirectoryMember[];
   roles: StaffRoleItem[];
   invitations: PendingStaffInvitationItem[];
-  accessRequests: StaffAccessRequestItem[];
   recentActivity: ActivityLogEntry[];
 }
 
@@ -132,21 +115,17 @@ export async function getTeamManagementBundle(
       staffMembers: [],
       roles: [],
       invitations: [],
-      accessRequests: [],
       recentActivity: [],
     };
   }
 
-  const [rolesRes, rpRes, urRes, spRes, ssRes, reqRes, invRes, actRes] =
+  const [rolesRes, rpRes, urRes, spRes, ssRes, invRes, actRes] =
     await Promise.all([
       supabase.from("staff_roles").select("*").order("is_super_admin", { ascending: false }).order("name"),
       supabase.from("staff_role_permissions").select("role_id, permission"),
       supabase.from("staff_user_roles").select("user_id, role_id"),
       supabase.from("staff_permissions").select("user_id, permission"),
       supabase.from("staff_sections").select("user_id, section"),
-      viewer.isSuperAdmin
-        ? supabase.from("staff_access_requests").select("*").order("created_at", { ascending: false }).limit(100)
-        : Promise.resolve({ data: [], error: null }),
       viewer.isSuperAdmin || viewer.permissions.includes("team.view")
         ? supabase
             .from("staff_invitations")
@@ -173,7 +152,6 @@ export async function getTeamManagementBundle(
       staffMembers: [],
       roles: [],
       invitations: [],
-      accessRequests: [],
       recentActivity: [],
     };
   }
@@ -312,8 +290,6 @@ export async function getTeamManagementBundle(
     };
   });
 
-  const accessRequests = (reqRes.data ?? []) as StaffAccessRequestItem[];
-
   const recentActivity: ActivityLogEntry[] = (
     (actRes.data ?? []) as Record<string, unknown>[]
   ).map((l) => {
@@ -347,7 +323,6 @@ export async function getTeamManagementBundle(
     staffMembers,
     roles,
     invitations,
-    accessRequests,
     recentActivity,
   };
 }

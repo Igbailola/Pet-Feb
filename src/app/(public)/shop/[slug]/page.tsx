@@ -13,95 +13,27 @@ import {
   Package,
 } from "lucide-react";
 import {
+  allowDemoFallback,
   getProductBySlug,
   getPublishedProducts,
   getPublishedBlogPosts,
+  isSupabaseConfigured,
   formatNaira,
   resolveMediaUrl,
 } from "@/lib/public-data";
-import { isShsCategory } from "@/lib/products-store";
+import { isShsCategory, selectRecommendedProducts } from "@/lib/products-store";
 import type { Product } from "@/lib/public-types";
 import { AddToCartSection } from "@/components/public/AddToCartSection";
 import { ProductMediaGallery } from "@/components/public/ProductMediaGallery";
 import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { ProductFaqSection, type ProductFaq } from "@/components/public/ProductFaqSection";
 import { TechnicalSpecsAccordion } from "@/components/public/TechnicalSpecsAccordion";
+import { PublicStockBadge } from "@/components/public/PublicStockBadge";
+import { resolvePublicStockStatus } from "@/services/inventory";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
-
-const FALLBACK_RECOMMENDED_PRODUCTS: Product[] = [
-  {
-    id: "sample-micro-inverter",
-    name: "Growatt 5kVA SPF 5000ES Hybrid Inverter",
-    slug: "growatt-5kva-spf-hybrid-inverter",
-    category: "Inverters",
-    description: "Integrated 100A MPPT solar charge controller with pure sine wave output.",
-    price: 1250000,
-    status: "published",
-    in_stock: true,
-    specs: { "Min, Order": "1unit" },
-    created_at: "2026-01-01",
-    updated_at: "2026-01-01",
-    product_images: [
-      {
-        id: "1",
-        url: "/products/inv-hybrid-max-main.jpg",
-        is_main: true,
-        product_id: "sample-1",
-        sort_order: 1,
-        alt_text: "Growatt 5kVA SPF Hybrid Inverter",
-      },
-    ],
-  },
-  {
-    id: "sample-lithium-battery",
-    name: "Felicity 5.12kWh 48V 100Ah LiFePO4 Lithium Battery",
-    slug: "felicity-5kwh-lithium-battery",
-    category: "Batteries",
-    description: "High-density LiFePO4 rack battery with smart BMS.",
-    price: 1450000,
-    status: "published",
-    in_stock: true,
-    specs: { "Min, Order": "1unit" },
-    created_at: "2026-01-01",
-    updated_at: "2026-01-01",
-    product_images: [
-      {
-        id: "2",
-        url: "/products/bat-lifepo4-5kwh-sub1.jpg",
-        is_main: true,
-        product_id: "sample-2",
-        sort_order: 1,
-        alt_text: "Felicity 5.12kWh LiFePO4 Lithium Battery",
-      },
-    ],
-  },
-  {
-    id: "sample-mono-panel",
-    name: "550W Tier-1 Monocrystalline Half-Cell Solar Panel",
-    slug: "tier1-550w-mono-solar-panel",
-    category: "Solar Panels",
-    description: "High-efficiency multi-busbar PERC solar module.",
-    price: 125000,
-    status: "published",
-    in_stock: true,
-    specs: { "Min, Order": "1unit" },
-    created_at: "2026-01-01",
-    updated_at: "2026-01-01",
-    product_images: [
-      {
-        id: "3",
-        url: "/products/panel-mono-550w-main.jpg",
-        is_main: true,
-        product_id: "sample-3",
-        sort_order: 1,
-        alt_text: "550W Tier-1 Monocrystalline Half-Cell Solar Panel",
-      },
-    ],
-  },
-];
 
 function getSystemPowerMatrix(product: Product) {
   const name = product.name.toLowerCase();
@@ -256,16 +188,13 @@ export default async function ProductDetailPage({ params }: PageProps) {
     getPublishedBlogPosts(),
   ]);
 
-  const dbRelated = allProducts.filter((p) => p.id !== product.id).slice(0, 3);
-  const relatedProducts =
-    dbRelated.length >= 3
-      ? dbRelated
-      : [
-          ...dbRelated,
-          ...FALLBACK_RECOMMENDED_PRODUCTS.filter(
-            (fb) => fb.slug !== product.slug && !dbRelated.some((r) => r.slug === fb.slug)
-          ),
-        ].slice(0, 3);
+  const relatedProducts = selectRecommendedProducts({
+    currentProductId: product.id,
+    currentProductSlug: product.slug,
+    publishedProducts: allProducts,
+    supabaseConfigured: isSupabaseConfigured(),
+    demoFallbackAllowed: allowDemoFallback(),
+  });
 
   const relatedArticles = blogPosts.slice(0, 3);
 
@@ -302,9 +231,15 @@ export default async function ProductDetailPage({ params }: PageProps) {
       priceCurrency: "NGN",
       price: product.price,
       itemCondition: "https://schema.org/NewCondition",
-      availability: product.in_stock
-        ? "https://schema.org/InStock"
-        : "https://schema.org/PreOrder",
+      availability: (() => {
+        const st = resolvePublicStockStatus({
+          in_stock: product.in_stock,
+          stock_status: product.stock_status,
+        });
+        if (st === "out_of_stock") return "https://schema.org/OutOfStock";
+        if (st === "few_left") return "https://schema.org/LimitedAvailability";
+        return "https://schema.org/InStock";
+      })(),
       seller: {
         "@type": "Organization",
         name: "Pet-Feb Solar",
@@ -387,6 +322,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
                     description: product.description,
                     price: product.price,
                     in_stock: product.in_stock,
+                    stock_status: product.stock_status,
                     category: product.category,
                     imageUrl: displayMainImg,
                     specs: product.specs,
@@ -612,101 +548,108 @@ export default async function ProductDetailPage({ params }: PageProps) {
       </section>
 
       {/* ── Recommended Products Section (Yellow Card) ────────────────────────────────── */}
-      <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-10 sm:mb-12">
-        <div className="bg-[#F5B82E] border border-[#D9D9D9] rounded-[24px] sm:rounded-[28px] p-4 sm:p-8 lg:p-10 relative overflow-hidden">
-          <div className="flex flex-col gap-1.5 max-w-[742px] mb-6 sm:mb-7 relative">
-            <div className="flex items-center gap-2.5">
-              <div className="w-[22px] h-[22px] rounded-full bg-black flex items-center justify-center shrink-0">
-                <Check className="w-3.5 h-3.5 text-[#F5B82E] stroke-[3]" />
-              </div>
-              <h2 className="font-heading font-bold text-[20px] sm:text-[26px] text-black leading-tight">
-                Recommended Solar Solutions
-              </h2>
-            </div>
-            <p className="font-sans font-normal text-xs sm:text-sm lg:text-base text-[#242424] leading-relaxed">
-              Explore complementary equipment and alternate capacity options to match your energy demand.
-            </p>
-          </div>
-
-          {/* 3 Uniform Product Cards with Full-Size Uncropped Image Containers */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch relative">
-            {relatedProducts.map((rel) => {
-              const relMainImg =
-                rel.product_images?.find((img) => img.is_main) ||
-                rel.product_images?.[0];
-              const relImg =
-                relMainImg?.url ||
-                (rel.category.toLowerCase().includes("battery")
-                  ? "/products/bat-lifepo4-5kwh-sub1.jpg"
-                  : "/products/inv-hybrid-max-main.jpg");
-
-              const specSummary =
-                rel.specs?.["Min, Order"] ||
-                rel.specs?.["Min Order"] ||
-                "Min. Order: 1 unit";
-
-              return (
-                <div
-                  key={rel.id}
-                  className="bg-white rounded-[20px] p-4 sm:p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition-all group h-full"
-                >
-                  <div className="flex flex-col gap-3.5 w-full">
-                    {/* Tall Full-Image Stage (Uniform Card Height + Zero Cropping) */}
-                    <Link
-                      href={`/shop/${rel.slug}`}
-                      className="h-[300px] sm:h-[340px] rounded-[16px] bg-[#F4F6F3] overflow-hidden relative flex items-center justify-center p-2"
-                      aria-label={`View ${rel.name}`}
-                    >
-                      <ResponsiveMediaImage
-                        src={resolveMediaUrl(relImg) || relImg}
-                        alt={rel.name}
-                        variantRole="card"
-                        thumbnailUrl={relMainImg?.thumbnail_url}
-                        mobileUrl={relMainImg?.mobile_url}
-                        width={relMainImg?.width}
-                        height={relMainImg?.height}
-                        className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-300"
-                      />
-                    </Link>
-
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-heading font-bold uppercase tracking-wider text-[#3F6B1A] bg-[#E8F3DA] px-2.5 py-0.5 rounded-full inline-block">
-                        {rel.category}
-                      </span>
-                      <h3 className="font-heading font-bold text-[17px] sm:text-[19px] text-black line-clamp-1 pt-0.5">
-                        <Link
-                          href={`/shop/${rel.slug}`}
-                          className="hover:text-[#3F6B1A] transition"
-                        >
-                          {rel.name}
-                        </Link>
-                      </h3>
-                    </div>
-
-                    <div className="flex items-end justify-between gap-2 pt-1 border-t border-gray-100">
-                      <span className="font-heading font-bold text-[19px] sm:text-[21px] text-[#111827]">
-                        {formatNaira(rel.price)}
-                      </span>
-                      <span className="font-sans text-xs text-[#5C5C5C]">
-                        {specSummary}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 w-full">
-                    <Link
-                      href={`/shop/${rel.slug}`}
-                      className="bg-black text-[#F2F7EC] font-heading font-bold text-sm sm:text-[15px] rounded-[12px] min-h-[46px] px-4 py-2.5 flex items-center justify-center hover:bg-[#3F6B1A] transition text-center w-full"
-                    >
-                      View Details
-                    </Link>
-                  </div>
+      {relatedProducts.length > 0 && (
+        <section className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 mb-10 sm:mb-12">
+          <div className="bg-[#F5B82E] border border-[#D9D9D9] rounded-[24px] sm:rounded-[28px] p-4 sm:p-8 lg:p-10 relative overflow-hidden">
+            <div className="flex flex-col gap-1.5 max-w-[742px] mb-6 sm:mb-7 relative">
+              <div className="flex items-center gap-2.5">
+                <div className="w-[22px] h-[22px] rounded-full bg-black flex items-center justify-center shrink-0">
+                  <Check className="w-3.5 h-3.5 text-[#F5B82E] stroke-[3]" />
                 </div>
-              );
-            })}
+                <h2 className="font-heading font-bold text-[20px] sm:text-[26px] text-black leading-tight">
+                  Recommended Solar Solutions
+                </h2>
+              </div>
+              <p className="font-sans font-normal text-xs sm:text-sm lg:text-base text-[#242424] leading-relaxed">
+                Explore complementary equipment and alternate capacity options to match your energy demand.
+              </p>
+            </div>
+
+            {/* Uniform Product Cards with Full-Size Uncropped Image Containers */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch relative">
+              {relatedProducts.map((rel) => {
+                const relMainImg =
+                  rel.product_images?.find((img) => img.is_main) ||
+                  rel.product_images?.[0];
+                const relImg =
+                  relMainImg?.url ||
+                  (rel.category.toLowerCase().includes("battery")
+                    ? "/products/bat-lifepo4-5kwh-sub1.jpg"
+                    : "/products/inv-hybrid-max-main.jpg");
+
+                const specSummary =
+                  rel.specs?.["Min, Order"] ||
+                  rel.specs?.["Min Order"] ||
+                  "Min. Order: 1 unit";
+
+                return (
+                  <div
+                    key={rel.id}
+                    className="bg-white rounded-[20px] p-4 sm:p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition-all group h-full"
+                  >
+                    <div className="flex flex-col gap-3.5 w-full">
+                      {/* Tall Full-Image Stage (Uniform Card Height + Zero Cropping) */}
+                      <Link
+                        href={`/shop/${rel.slug}`}
+                        className="h-[300px] sm:h-[340px] rounded-[16px] bg-[#F4F6F3] overflow-hidden relative flex items-center justify-center p-2"
+                        aria-label={`View ${rel.name}`}
+                      >
+                        <ResponsiveMediaImage
+                          src={resolveMediaUrl(relImg) || relImg}
+                          alt={rel.name}
+                          variantRole="card"
+                          thumbnailUrl={relMainImg?.thumbnail_url}
+                          mobileUrl={relMainImg?.mobile_url}
+                          width={relMainImg?.width}
+                          height={relMainImg?.height}
+                          className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                        <PublicStockBadge
+                          inStock={rel.in_stock}
+                          stockStatus={rel.stock_status}
+                          className="absolute top-3 right-3 z-10 shadow-xs"
+                        />
+                      </Link>
+
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-heading font-bold uppercase tracking-wider text-[#3F6B1A] bg-[#E8F3DA] px-2.5 py-0.5 rounded-full inline-block">
+                          {rel.category}
+                        </span>
+                        <h3 className="font-heading font-bold text-[17px] sm:text-[19px] text-black line-clamp-1 pt-0.5">
+                          <Link
+                            href={`/shop/${rel.slug}`}
+                            className="hover:text-[#3F6B1A] transition"
+                          >
+                            {rel.name}
+                          </Link>
+                        </h3>
+                      </div>
+
+                      <div className="flex items-end justify-between gap-2 pt-1 border-t border-gray-100">
+                        <span className="font-heading font-bold text-[19px] sm:text-[21px] text-[#111827]">
+                          {formatNaira(rel.price)}
+                        </span>
+                        <span className="font-sans text-xs text-[#5C5C5C]">
+                          {specSummary}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 w-full">
+                      <Link
+                        href={`/shop/${rel.slug}`}
+                        className="bg-black text-[#F2F7EC] font-heading font-bold text-sm sm:text-[15px] rounded-[12px] min-h-[46px] px-4 py-2.5 flex items-center justify-center hover:bg-[#3F6B1A] transition text-center w-full"
+                      >
+                        View Details
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ── PHASE 3 J: Related Educational & Installation Articles ─────────────────────── */}
       {relatedArticles.length > 0 && (

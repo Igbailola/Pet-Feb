@@ -111,6 +111,20 @@ export interface PermissionDefinition {
   description: string;
   isSensitive?: boolean;
   planned?: boolean;
+  deprecated?: boolean;
+}
+
+/**
+ * Retired permissions kept in ALL_GRANULAR_PERMISSIONS strictly for historical
+ * database/migration compatibility (e.g. M11 check constraints and existing rows).
+ * They must not be shown in active UI or assigned to new roles/staff.
+ */
+export const RETIRED_PERMISSIONS: ReadonlySet<GranularPermission> = new Set<GranularPermission>([
+  "team.requests.review",
+]);
+
+export function isRetiredPermission(permission: string): boolean {
+  return RETIRED_PERMISSIONS.has(permission as GranularPermission);
 }
 
 export const PERMISSION_CATALOG: PermissionDefinition[] = [
@@ -121,7 +135,7 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
   // Team & Roles
   { key: "team.view", resource: "team", resourceLabel: "Team Management", actionLabel: "View Staff", description: "View staff directory and profiles.", isSensitive: true },
   { key: "team.invite", resource: "team", resourceLabel: "Team Management", actionLabel: "Invite Staff", description: "Send and revoke staff activation invitations.", isSensitive: true },
-  { key: "team.requests.review", resource: "team", resourceLabel: "Team Management", actionLabel: "Review Requests", description: "Approve or reject staff access requests.", isSensitive: true },
+  { key: "team.requests.review", resource: "team", resourceLabel: "Team Management", actionLabel: "Review Requests (Retired)", description: "Retired: public staff access requests have been removed (kept for historical migration compatibility).", isSensitive: true, deprecated: true },
   { key: "team.manage", resource: "team", resourceLabel: "Team Management", actionLabel: "Manage Accounts", description: "Assign permissions, suspend, or deactivate staff.", isSensitive: true },
   { key: "team.roles.view", resource: "team", resourceLabel: "Roles & Permissions", actionLabel: "View Roles", description: "View configured staff roles and permissions.", isSensitive: true },
   { key: "team.roles.manage", resource: "team", resourceLabel: "Roles & Permissions", actionLabel: "Manage Roles", description: "Create, edit, or deactivate role templates.", isSensitive: true },
@@ -200,6 +214,9 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
   { key: "support.view", resource: "support", resourceLabel: "Customer Support", actionLabel: "View", description: "View customer inquiries and support requests.", planned: true },
   { key: "support.manage", resource: "support", resourceLabel: "Customer Support", actionLabel: "Manage Follow-Ups", description: "Handle customer inquiries and support updates.", planned: true },
 ];
+
+export const ACTIVE_PERMISSION_CATALOG: PermissionDefinition[] =
+  PERMISSION_CATALOG.filter((p) => !p.deprecated);
 
 export const PERMISSION_MAP: Record<GranularPermission, PermissionDefinition> =
   PERMISSION_CATALOG.reduce(

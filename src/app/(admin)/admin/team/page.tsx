@@ -11,7 +11,6 @@ export default async function AdminTeamOverviewPage() {
     "team.view",
     "team.invite",
     "team.manage",
-    "team.requests.review",
     "team.roles.view",
     "team.roles.manage",
   ]);
