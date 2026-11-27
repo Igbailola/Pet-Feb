@@ -22,6 +22,8 @@ import {
   RefreshCw,
   KeyRound,
   FlaskConical,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import {
   customerLoginAction,
@@ -111,6 +113,12 @@ export function CustomerAccountClient({
   const [loadingSession, setLoadingSession] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [showKycForm, setShowKycForm] = useState(false);
+  // Password visibility toggles — independent per form field, never reset on submit
+  const [loginPwVisible, setLoginPwVisible] = useState(false);
+  const [regPwVisible, setRegPwVisible] = useState(false);
+  const [regConfirmPwVisible, setRegConfirmPwVisible] = useState(false);
+  const [resetPwVisible, setResetPwVisible] = useState(false);
+  const [resetConfirmPwVisible, setResetConfirmPwVisible] = useState(false);
   const [verifyEmailInput, setVerifyEmailInput] = useState(initialDevBypassEmail || "");
   const [loginEmail, setLoginEmail] = useState("");
   const [resendCooldownSeconds, setResendCooldownSeconds] = useState(0);
@@ -1451,13 +1459,22 @@ export function CustomerAccountClient({
                     <input
                       id="customer-reset-password"
                       name="password"
-                      type="password"
+                      type={resetPwVisible ? "text" : "password"}
                       required
                       minLength={8}
                       autoComplete="new-password"
                       placeholder="Create a strong password"
-                      className="w-full h-[48px] pl-10 pr-4 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
+                      className="w-full h-[48px] pl-10 pr-11 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
                     />
+                    <button
+                      type="button"
+                      aria-label={resetPwVisible ? "Hide password" : "Show password"}
+                      onClick={() => setResetPwVisible((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#767676] hover:text-[#1B1C1C] focus:outline-none cursor-pointer"
+                      tabIndex={0}
+                    >
+                      {resetPwVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
 
@@ -1473,13 +1490,22 @@ export function CustomerAccountClient({
                     <input
                       id="customer-reset-confirm"
                       name="confirm_password"
-                      type="password"
+                      type={resetConfirmPwVisible ? "text" : "password"}
                       required
                       minLength={8}
                       autoComplete="new-password"
                       placeholder="Re-enter your password"
-                      className="w-full h-[48px] pl-10 pr-4 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
+                      className="w-full h-[48px] pl-10 pr-11 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
                     />
+                    <button
+                      type="button"
+                      aria-label={resetConfirmPwVisible ? "Hide password" : "Show password"}
+                      onClick={() => setResetConfirmPwVisible((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#767676] hover:text-[#1B1C1C] focus:outline-none cursor-pointer"
+                      tabIndex={0}
+                    >
+                      {resetConfirmPwVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
 
@@ -1532,12 +1558,21 @@ export function CustomerAccountClient({
                     <input
                       id="customer-login-password"
                       name="password"
-                      type="password"
+                      type={loginPwVisible ? "text" : "password"}
                       required
                       autoComplete="current-password"
                       placeholder="Enter your password"
-                      className="w-full h-[48px] pl-10 pr-4 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
+                      className="w-full h-[48px] pl-10 pr-11 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
                     />
+                    <button
+                      type="button"
+                      aria-label={loginPwVisible ? "Hide password" : "Show password"}
+                      onClick={() => setLoginPwVisible((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#767676] hover:text-[#1B1C1C] focus:outline-none cursor-pointer"
+                      tabIndex={0}
+                    >
+                      {loginPwVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
 
@@ -1664,13 +1699,22 @@ export function CustomerAccountClient({
                       <input
                         id="customer-reg-password"
                         name="password"
-                        type="password"
+                        type={regPwVisible ? "text" : "password"}
                         required
                         minLength={8}
                         autoComplete="new-password"
                         placeholder="Create password (8+ chars)"
-                        className="w-full h-[48px] pl-10 pr-4 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
+                        className="w-full h-[48px] pl-10 pr-11 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
                       />
+                      <button
+                        type="button"
+                        aria-label={regPwVisible ? "Hide password" : "Show password"}
+                        onClick={() => setRegPwVisible((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#767676] hover:text-[#1B1C1C] focus:outline-none cursor-pointer"
+                        tabIndex={0}
+                      >
+                        {regPwVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
                     </div>
                   </div>
 
@@ -1686,13 +1730,22 @@ export function CustomerAccountClient({
                       <input
                         id="customer-reg-confirm"
                         name="confirm_password"
-                        type="password"
+                        type={regConfirmPwVisible ? "text" : "password"}
                         required
                         minLength={8}
                         autoComplete="new-password"
                         placeholder="Confirm password"
-                        className="w-full h-[48px] pl-10 pr-4 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
+                        className="w-full h-[48px] pl-10 pr-11 rounded-[10px] border border-[#8A8A8A] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-black"
                       />
+                      <button
+                        type="button"
+                        aria-label={regConfirmPwVisible ? "Hide password" : "Show password"}
+                        onClick={() => setRegConfirmPwVisible((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#767676] hover:text-[#1B1C1C] focus:outline-none cursor-pointer"
+                        tabIndex={0}
+                      >
+                        {regConfirmPwVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
                     </div>
                   </div>
                 </div>

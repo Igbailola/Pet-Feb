@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, ShoppingCart, ArrowRight, User } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
+import { useCustomerSession } from "@/context/CustomerSessionContext";
+import { CustomerAvatar } from "@/components/public/CustomerAvatar";
 
 interface NavItem {
   href: string;
@@ -28,6 +30,7 @@ export function Header() {
   const pathname = usePathname();
   const { itemCount, isHydrated } = useCart();
   const navRef = useRef<HTMLDivElement>(null);
+  const { customer } = useCustomerSession();
 
   // Close mobile menu on route change
   const [prevPathname, setPrevPathname] = useState(pathname);
@@ -121,17 +124,19 @@ export function Header() {
             })}
           </nav>
 
-          {/* ── Right Action Area: Account + Cart Icon + Get a Quote Primary CTA ── */}
+          {/* ── Right Action Area (Desktop ≥ 1024px) ── */}
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-            {/* Customer Account Access */}
-            <Link
-              href="/account"
-              className="w-11 h-11 xl:w-12 xl:h-12 rounded-full bg-[#F2F7EC] border border-[#D6E7C4] hover:border-[#7BB042] hover:bg-[#E8F3DA] transition-all duration-200 flex items-center justify-center text-[#3F6B1A] shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BB042] shrink-0 cursor-pointer"
-              aria-label="Customer Account"
-              title="Customer Account & Sign In"
-            >
-              <User className="w-5 h-5" />
-            </Link>
+            {/* When signed in: show avatar linked to account. When signed out: nothing here. */}
+            {customer ? (
+              <Link
+                href="/account"
+                aria-label={`${customer.fullName || "Customer"} — account & profile`}
+                title="Your account"
+                className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BB042] rounded-full"
+              >
+                <CustomerAvatar customer={customer} size="md" />
+              </Link>
+            ) : null}
 
             {/* Standalone Accessible Circular Cart Control */}
             <Link
@@ -153,26 +158,29 @@ export function Header() {
               </span>
             </Link>
 
-            {/* Primary Navigation CTA: Get a Quote */}
-            <Link
-              href="/installation"
-              className="min-w-[136px] xl:min-w-[148px] h-[46px] xl:h-[48px] px-4 inline-flex items-center justify-center rounded-[12px] bg-[#47701E] text-white font-heading font-bold text-xs xl:text-sm hover:bg-[#3B5E18] active:bg-[#2F4B13] transition-colors shadow-xs shrink-0 focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:ring-offset-2"
-            >
-              Get a Quote
-            </Link>
+            {/* Primary CTA: "Get Started" for unauthenticated visitors only */}
+            {!customer ? (
+              <Link
+                href="/account?mode=register"
+                className="min-w-[136px] xl:min-w-[148px] h-[46px] xl:h-[48px] px-4 inline-flex items-center justify-center rounded-[12px] bg-[#47701E] text-white font-heading font-bold text-xs xl:text-sm hover:bg-[#3B5E18] active:bg-[#2F4B13] transition-colors shadow-xs shrink-0 focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:ring-offset-2"
+              >
+                Get Started
+              </Link>
+            ) : null}
           </div>
 
           {/* ── Mobile and Tablet Controls (<1024px) ── */}
           <div className="flex lg:hidden items-center gap-2">
-            {/* Mobile Customer Account Shortcut */}
-            <Link
-              href="/account"
-              className="w-10 h-10 rounded-full bg-[#F2F7EC] border border-[#D6E7C4] hover:border-[#7BB042] transition-all duration-200 flex items-center justify-center text-[#3F6B1A] shadow-2xs focus:outline-none shrink-0 cursor-pointer"
-              aria-label="Customer Account"
-              title="Customer Account & Sign In"
-            >
-              <User className="w-4 h-4" />
-            </Link>
+            {/* Mobile: avatar for signed-in customers; nothing for guests */}
+            {customer ? (
+              <Link
+                href="/account"
+                aria-label={`${customer.fullName || "Customer"} — account & profile`}
+                className="focus:outline-none shrink-0"
+              >
+                <CustomerAvatar customer={customer} size="sm" />
+              </Link>
+            ) : null}
 
             {/* Mobile Standalone Circular Cart Shortcut */}
             <Link
@@ -236,24 +244,29 @@ export function Header() {
               })}
             </nav>
 
-            {/* Prominent Mobile CTA: Customer Account + Get a Quote */}
+            {/* Mobile CTA area */}
             <div className="pt-2 border-t border-gray-100 space-y-2">
-              <Link
-                href="/account"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full inline-flex items-center justify-center gap-2 min-h-[46px] rounded-[12px] bg-[#F2F7EC] border border-[#D6E7C4] text-[#3F6B1A] font-heading font-bold text-sm sm:text-base hover:bg-[#E8F3DA] transition text-center"
-              >
-                <User className="w-4 h-4" />
-                <span>Customer Account / Sign In</span>
-              </Link>
-              <Link
-                href="/installation"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full inline-flex items-center justify-center gap-2 min-h-[50px] rounded-[12px] bg-[#47701E] text-white font-heading font-bold text-sm sm:text-base hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-xs text-center"
-              >
-                <span>Get a Quote</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+              {customer ? (
+                /* Signed-in: link to account profile */
+                <Link
+                  href="/account"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[46px] rounded-[12px] bg-[#F2F7EC] border border-[#D6E7C4] text-[#3F6B1A] font-heading font-bold text-sm sm:text-base hover:bg-[#E8F3DA] transition text-center"
+                >
+                  <User className="w-4 h-4" aria-hidden="true" />
+                  <span>My Account</span>
+                </Link>
+              ) : (
+                /* Unauthenticated: Get Started */
+                <Link
+                  href="/account?mode=register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[50px] rounded-[12px] bg-[#47701E] text-white font-heading font-bold text-sm sm:text-base hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-xs text-center"
+                >
+                  <span>Get Started</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              )}
             </div>
           </div>
         </div>

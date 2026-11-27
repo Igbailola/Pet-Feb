@@ -304,7 +304,7 @@ Breadcrumb, category chip, H1, meta row (author, date, read time, share icons: c
 - Empty: per card friendly empty state ("No orders yet today", "No overdue installments") with `circle-check` and no action noise.
 - Error: per card inline error with "Retry"; a failed card never breaks the others.
 - No permission: card hidden, not shown as locked.
-- Session expired: modal "Session expired, sign in again" redirecting to `/admin/login`.
+- Session expired: modal "Session expired, sign in again" redirecting to `/staff/login`.
 
 **Mobile (390px):** sidebar becomes a drawer from the top bar; bottom tab bar (Dashboard, Orders, Tasks, Notifications, More) role-aware; KPI cards as a horizontally scrolling row (2 visible); chart full width with simplified legend; tables become stacked cards with status chip top right; "Needs attention" appears right after the KPIs; quick actions in a floating action button opening a bottom sheet.
 
@@ -491,6 +491,8 @@ Breadcrumb, category chip, H1, meta row (author, date, read time, share icons: c
 
 ---
 
-## 15. Auth screens (staff only; same chrome rules)
+## 15. Auth screens (staff & customer separation)
 
-`/admin/login`, `/admin/accept-invite`, `/admin/reset-password`: centred 440px white card on `#F4F9EC` with the sun-arc in a corner, logo, H2, email/password inputs (password with show/hide `eye`), Primary full-width button (#7BB042, black text), link "Forgot password?". Accept-invite: shows invited name and role chip, set password with a strength meter (power meter bar) and rules list. States: invalid or expired link (alert with "Request a new invite"), rate limited, wrong credentials (generic message, no account enumeration), success then redirect.
+- **Staff authentication (`/staff/login`, with legacy `/admin/login` permanently redirecting to `/staff/login`):** Shared staff sign-in portal for all staff roles, including Super Admins. Minimalist centred card on `#F8F8F8` with Pet-Feb logo, H1 "Pet-Feb Admin Portal", email/password inputs (password with show/hide `eye`), and primary `#47701E` Sign In button. Notice copy states: "Invite-only access · Managed by Pet-Feb Super Admins".
+- **Staff invitation activation (`/staff/activate?token=...`):** Invite-only onboarding screen validating a single-use CSPRNG hashed token. Displays invited name, email, department, assigned role names, and expiry, then lets the invited staff member set their password and proceed to `/staff/login?activated=1`. (Authenticated staff password changes are handled via `changePasswordAction`; self-service staff password reset is not yet implemented.)
+- **Customer authentication & recovery (`/account` and `/auth/confirm`):** Separate customer-only sign-in, registration, email OTP/link confirmation, and password recovery flow. Staff accounts are blocked from `/account` and `/auth/confirm` and redirected to `/staff/login?reason=staff_portal_required`.

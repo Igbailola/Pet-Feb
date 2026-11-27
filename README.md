@@ -420,7 +420,7 @@ Pet-Feb Solar uses **Resend** across both public customer onboarding and interna
     - `<NEXT_PUBLIC_APP_URL>/account`
     - `<NEXT_PUBLIC_APP_URL>/account?*`
     - `<NEXT_PUBLIC_APP_URL>/buy-small`
-    *(Staff routes `/staff/activate`, `/staff/login`, `/staff/access-request` use custom CSPRNG tokens / Resend REST API and stay isolated from Supabase customer confirmation callbacks.)*
+    *(Staff routes `/staff/activate` and `/staff/login` use custom CSPRNG invitation tokens / Resend REST API and stay isolated from Supabase customer confirmation callbacks on `/account` and `/auth/confirm`.)*
 - **Supabase Dashboard -> Authentication -> Email Templates:**
   - Use the branded templates saved in [`supabase/templates/confirm-signup.html`](supabase/templates/confirm-signup.html) and [`supabase/templates/reset-password.html`](supabase/templates/reset-password.html):
   - **Confirm signup (`type=signup`):** link directly to

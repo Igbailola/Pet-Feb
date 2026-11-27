@@ -75,7 +75,7 @@ Before live customer or staff emails can deliver cleanly to arbitrary test inbox
   - `https://<staging-host>/buy-small`
   *(If testing on local dev with staging SMTP temporarily: add `http://localhost:3000/auth/confirm*` and `http://localhost:3000/account*` explicitly; remove localhost allowlist entries before production cutover.)*
 
-*(Staff routes `/staff/activate`, `/staff/login`, `/staff/access-request` do NOT use Supabase customer email confirmation links; they validate CSPRNG hashed tokens via the server action and send emails via Resend REST API.)*
+*(Staff routes `/staff/activate` and `/staff/login` do NOT use Supabase customer email confirmation links; `/staff/activate` validates CSPRNG hashed invitation tokens via server action and sends invitation emails via Resend REST API, while customer signup/recovery uses `/account` and `/auth/confirm`.)*
 
 ### 3.4 Email Templates (`Authentication -> Email Templates`)
 Paste the verified Go `html/template` files from this repository:

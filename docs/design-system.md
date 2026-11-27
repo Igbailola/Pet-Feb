@@ -469,7 +469,7 @@ Public route groups:
 - Redirects from legacy URLs: `/project` to `/projects`, `/blog-post/[slug]` to `/blog/[slug]`, `/marketplace` to `/shop`.
 
 ### 7.2 Admin (staff only)
-Auth routes (no sidebar, centred card on `green-50`, logo above): `/admin/login`, `/admin/accept-invite`, `/admin/reset-password`.
+Staff auth routes (no sidebar, centred card): `/staff/login` (shared staff & Super Admin sign-in; legacy `/admin/login` permanently redirects here) and `/staff/activate` (invite-only staff activation). Customer authentication, email confirmation, and password recovery remain separate on `/account` and `/auth/confirm`.
 
 Sidebar groups (items hidden if the user lacks permission):
 

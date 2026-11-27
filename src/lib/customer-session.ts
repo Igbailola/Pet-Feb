@@ -35,6 +35,12 @@ export interface CustomerProfile {
   emailVerified: boolean;
   verificationStatus: KycVerificationStatus;
   latestSubmission?: CustomerSubmissionSummary | null;
+  /**
+   * Storage path of the customer's avatar in the `customer-avatars` bucket,
+   * e.g. `<user_id>/avatar.webp`. Never a signed URL — always resolve at render time.
+   * Null when no avatar has been uploaded.
+   */
+  avatarPath?: string | null;
 }
 
 export const CUSTOMER_SESSION_COOKIE = "petfeb_customer_session";
@@ -61,6 +67,7 @@ export async function getFallbackVerifiedCustomer(): Promise<CustomerProfile | n
         emailVerified: true,
         verificationStatus: parsed.verificationStatus || "not_started",
         latestSubmission: parsed.latestSubmission ?? null,
+        avatarPath: parsed.avatarPath ?? null,
       };
     }
   } catch {
@@ -90,7 +97,7 @@ export async function getVerifiedCustomer(): Promise<CustomerProfile | null> {
 
         let { data: profile } = await supabase
           .from("profiles")
-          .select("id, email, full_name, phone, is_staff, verification_status")
+          .select("id, email, full_name, phone, is_staff, verification_status, avatar_path")
           .eq("id", user.id)
           .maybeSingle();
 
@@ -117,7 +124,7 @@ export async function getVerifiedCustomer(): Promise<CustomerProfile | null> {
               is_staff: false,
               verification_status: "not_started",
             })
-            .select("id, email, full_name, phone, is_staff, verification_status")
+            .select("id, email, full_name, phone, is_staff, verification_status, avatar_path")
             .maybeSingle();
           profile = inserted ?? null;
         }
@@ -191,6 +198,7 @@ export async function getVerifiedCustomer(): Promise<CustomerProfile | null> {
           phone: profile?.phone || metaPhone || "",
           emailVerified: true,
           verificationStatus,
+          avatarPath: (profile as { avatar_path?: string | null } | null)?.avatar_path ?? null,
           latestSubmission: latestSub
             ? {
                 id: latestSub.id,

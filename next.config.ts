@@ -42,6 +42,11 @@ const nextConfig: NextConfig = {
         destination: "/shop",
         permanent: true,
       },
+      {
+        source: "/admin/login",
+        destination: "/staff/login",
+        permanent: true,
+      },
     ];
   },
 };

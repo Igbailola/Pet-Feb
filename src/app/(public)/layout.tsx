@@ -4,6 +4,7 @@ import { HashScroller } from "@/components/public/HashScroller";
 import { RevealOnScroll } from "@/components/public/RevealOnScroll";
 import { WhatsAppAiWidget } from "@/components/public/WhatsAppAiWidget";
 import { CartProvider } from "@/lib/cart-context";
+import { CustomerSessionProvider } from "@/context/CustomerSessionContext";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -72,18 +73,20 @@ export default async function PublicLayout({
 }) {
   return (
     <CartProvider>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
-      />
-      <div className="public-site flex flex-col min-h-screen bg-[#F8F9FA] text-[#333333]">
-        <Header />
-        <HashScroller />
-        <RevealOnScroll />
-        <main className="flex-1">{children}</main>
-        <Footer />
-        <WhatsAppAiWidget />
-      </div>
+      <CustomerSessionProvider>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        />
+        <div className="public-site flex flex-col min-h-screen bg-[#F8F9FA] text-[#333333]">
+          <Header />
+          <HashScroller />
+          <RevealOnScroll />
+          <main className="flex-1">{children}</main>
+          <Footer />
+          <WhatsAppAiWidget />
+        </div>
+      </CustomerSessionProvider>
     </CartProvider>
   );
 }
