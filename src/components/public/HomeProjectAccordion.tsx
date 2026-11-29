@@ -76,6 +76,7 @@ export function HomeProjectAccordion() {
               onClick={() => toggle(proj.id)}
               className="w-full px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-[#cde0ba] transition"
               aria-expanded={isExpanded}
+              aria-controls={`project-panel-${proj.id}`}
             >
               <span className="font-heading font-bold text-base sm:text-lg text-gray-950">
                 {proj.title}
@@ -98,6 +99,7 @@ export function HomeProjectAccordion() {
             <AnimatePresence initial={false}>
               {isExpanded && (
                 <motion.div
+                  id={`project-panel-${proj.id}`}
                   initial={
                     prefersReducedMotion
                       ? { opacity: 1 }
@@ -137,7 +139,7 @@ export function HomeProjectAccordion() {
                         <div>
                           <Link
                             href={`/projects/${proj.slug}`}
-                            className="inline-flex items-center justify-center w-full sm:w-auto px-6 py-3 rounded-[12px] text-xs sm:text-sm font-bold bg-[#7BB042] text-white hover:bg-[#6AA035] transition text-center"
+                            className="inline-flex items-center justify-center w-full sm:w-auto px-6 py-3 rounded-[12px] text-xs sm:text-sm font-bold bg-[#47701E] text-white hover:bg-[#3B5E18] transition text-center"
                           >
                             More Details
                           </Link>

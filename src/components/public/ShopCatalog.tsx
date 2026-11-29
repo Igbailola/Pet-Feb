@@ -18,6 +18,7 @@ import { formatNaira, resolveMediaUrl } from "@/lib/public-types";
 import { ProductCardButton } from "@/components/public/ProductCardButton";
 import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { PublicStockBadge } from "@/components/public/PublicStockBadge";
+import { MobileSwipeHint } from "@/components/public/MobileSwipeHint";
 import { SHOP_CATEGORIES, matchesShopCategory } from "@/lib/products-store";
 
 interface ShopCatalogProps {
@@ -395,8 +396,15 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
           </div>
         </div>
       ) : (
-        <div className="space-y-8 sm:space-y-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7 items-stretch">
+        <div className="space-y-4 sm:space-y-10">
+          {paginatedProducts.length > 3 && (
+            <MobileSwipeHint count={paginatedProducts.length} label="products" tone="dark" />
+          )}
+          <div
+            className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7 items-stretch ${
+              paginatedProducts.length > 3 ? "mobile-card-rail" : ""
+            }`}
+          >
             {paginatedProducts.map((product, idx) => {
               const mainImg =
                 product.product_images?.find((img) => img.is_main) ||
@@ -471,7 +479,7 @@ export function ShopCatalog({ products, initialCategory }: ShopCatalogProps) {
 
                     <ProductCardButton
                       href={`/shop/${product.slug}`}
-                      className="w-full py-3 sm:py-3.5 px-4 rounded-[12px] text-sm sm:text-[15px] font-heading font-bold shadow-xs"
+                      className="w-full min-h-[48px] px-6 rounded-[12px] text-[15px] sm:text-[16px] font-heading font-bold shadow-xs"
                       ariaLabel={`View details for ${product.name}`}
                     >
                       View Details

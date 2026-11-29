@@ -68,7 +68,7 @@ export function AboutHowWeWork() {
             aria-hidden="true"
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-6 relative z-10">
+          <div className="mobile-z-stack grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-6 relative z-10">
             {WORK_STEPS.map((step) => {
               const Icon = step.icon;
               return (

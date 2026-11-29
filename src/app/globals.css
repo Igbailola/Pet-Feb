@@ -5,6 +5,90 @@
   --foreground: #333333;
   --font-heading: var(--font-space-grotesk), "Space Grotesk", sans-serif;
   --font-body: var(--font-roboto), Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* ── Pet-Feb Global Design System Tokens (4px base) ───────────────── */
+  /* Brand Colours */
+  --pf-green-primary: #7bb042;
+  --pf-green-cta: #47701e;
+  --pf-green-cta-hover: #3b5e18;
+  --pf-green-text: #3f6b1a;
+  --pf-green-deep: #1f3a0b;
+  --pf-green-soft: #e8f3da;
+  --pf-amber: #f5b82e;
+  --pf-amber-hover: #e6a71a;
+  --pf-amber-text: #8a5a00;
+  --pf-white: #ffffff;
+  --pf-grey: #333333;
+  --pf-grey-secondary: #5c5c5c;
+  --pf-grey-border: #8a8a8a;
+  --pf-grey-divider: #d9d9d9;
+  --pf-black: #000000;
+  --pf-error: #b3261e;
+
+  /* Spacing Scale (4px base) */
+  --pf-space-1: 4px;
+  --pf-space-2: 8px;
+  --pf-space-3: 12px;
+  --pf-space-4: 16px;
+  --pf-space-5: 20px;
+  --pf-space-6: 24px;
+  --pf-space-8: 32px;
+  --pf-space-10: 40px;
+  --pf-space-12: 48px;
+  --pf-space-16: 64px;
+  --pf-space-20: 80px;
+
+  /* Button Dimensions */
+  --pf-btn-primary-h: 48px;
+  --pf-btn-primary-px: 24px;
+  --pf-btn-primary-fs: 16px;
+  --pf-btn-lg-h: 56px;
+  --pf-btn-lg-px: 28px;
+  --pf-btn-lg-fs: 16px;
+  --pf-btn-sm-h: 44px;
+  --pf-btn-sm-px: 16px;
+  --pf-btn-sm-fs: 14px;
+  --pf-btn-icon-size: 44px;
+
+  /* Interactive Pill & Status Badge Dimensions */
+  --pf-pill-h: 40px;
+  --pf-pill-px: 16px;
+  --pf-pill-fs: 14px;
+  --pf-badge-sm-h: 26px;
+  --pf-badge-sm-px: 12px;
+  --pf-badge-sm-fs: 12px;
+  --pf-badge-md-h: 30px;
+  --pf-badge-md-px: 14px;
+  --pf-badge-md-fs: 13px;
+
+  /* Icon Scale & Gap */
+  --pf-icon-inline: 16px;
+  --pf-icon-btn: 18px;
+  --pf-icon-std: 20px;
+  --pf-icon-nav: 20px;
+  --pf-icon-lg: 24px;
+  --pf-icon-feature: 32px;
+  --pf-icon-gap: 8px;
+
+  /* Form Controls */
+  --pf-input-h: 48px;
+  --pf-input-px: 16px;
+  --pf-input-py: 12px;
+  --pf-input-fs: 16px;
+  --pf-label-fs: 14px;
+  --pf-input-radius: 8px;
+
+  /* Typography Scale */
+  --pf-h1-desktop: 40px;
+  --pf-h1-mobile: 32px;
+  --pf-h2-desktop: 32px;
+  --pf-h2-mobile: 26px;
+  --pf-h3-desktop: 24px;
+  --pf-h3-mobile: 22px;
+  --pf-h4: 20px;
+  --pf-body: 16px;
+  --pf-supporting: 14px;
+  --pf-meta: 12px;
 }
 
 @theme inline {
@@ -135,7 +219,7 @@ h1, h2, h3, h4, h5, h6 {
   left: 0;
   width: 200%;
   height: 100%;
-  background: linear-gradient(to right, #ffffff 50%, #47701e 50%);
+  background: linear-gradient(to right, #e8f3da 50%, #47701e 50%);
   transform: translateX(-50%);
   transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
   z-index: 1;
@@ -243,7 +327,7 @@ h1, h2, h3, h4, h5, h6 {
   --btn-slide-hover-border: #47701e;
 }
 
-/* 2. Petfeb Brand Green Buttons -> Slide to White (#ffffff) with Deep Forest Green (#1f3a0b) Text (matches .product-card-btn-slide) */
+/* 2. Petfeb Dark CTA Green Buttons (#47701E) -> Slide to Light Green (#e8f3da) with Deep Forest Green (#1f3a0b) Text */
 :is(
   .btn-slide,
   button[class*="rounded"]:not(:disabled):not(.product-card-btn-slide):not([role="switch"]):not(nav *):not([role="menuitem"]):not(:has(img)):not(:has(video)):not(:has(h1, h2, h3, h4)):not(.h-\[120px\]):not(.no-btn-slide),
@@ -251,17 +335,30 @@ h1, h2, h3, h4, h5, h6 {
 ):is(
   [class*="bg-[#47701E]"],
   [class*="bg-[#47701e]"],
-  [class*="bg-[#7BB042]"],
-  [class*="bg-[#7bb042]"],
   [class*="bg-[#6AA035]"],
   [class*="bg-[#6aa035]"],
   [class*="bg-[#6EA138]"],
   [class*="bg-[#6ea138]"]
 ) {
   --btn-slide-base-bg: #47701e;
-  --btn-slide-hover-bg: #ffffff;
+  --btn-slide-hover-bg: #e8f3da;
   --btn-slide-hover-text: #1f3a0b;
   --btn-slide-hover-border: #47701e;
+}
+
+/* 2b. Petfeb Primary Accent Green (#7BB042) -> Preserve #7BB042 base fill (never overwrite with #47701e behind black text) */
+:is(
+  .btn-slide,
+  button[class*="rounded"]:not(:disabled):not(.product-card-btn-slide):not([role="switch"]):not(nav *):not([role="menuitem"]):not(:has(img)):not(:has(video)):not(:has(h1, h2, h3, h4)):not(.h-\[120px\]):not(.no-btn-slide),
+  a[class*="rounded"][class*="bg-"]:not(.product-card-btn-slide):not(nav *):not([role="menuitem"]):not(:has(img)):not(:has(video)):not(:has(h1, h2, h3, h4)):not(.no-btn-slide)
+):is(
+  [class*="bg-[#7BB042]"],
+  [class*="bg-[#7bb042]"]
+) {
+  --btn-slide-base-bg: #7bb042;
+  --btn-slide-hover-bg: #6a9e36;
+  --btn-slide-hover-text: #ffffff;
+  --btn-slide-hover-border: #6a9e36;
 }
 
 /* 3. Deep Forest Green Buttons -> Slide to Petfeb Green (#47701e) with White Text */
@@ -711,4 +808,112 @@ a[class*="rounded"][class*="bg-"]:active {
   .t-nav      { font-size: var(--m-body-sm); line-height: 1.3; font-weight: 500; }
   .t-label    { font-size: var(--m-label); line-height: var(--m-label-lh); font-weight: 500; }
   .t-input    { font-size: var(--m-input); line-height: var(--m-input-lh); font-weight: 400; }
+}
+
+/* ── Mobile-Only Horizontal Swipeable Card Rail (< 640px) ──────────────────
+ * Converts card-heavy grids (> 3 cards) into smooth, touch-friendly horizontal
+ * snap carousels on mobile ONLY while leaving tablet, laptop, and desktop
+ * grids 100% untouched. Displays ~1 full card plus a peek of the next card.
+ * ─────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 639px) {
+  .mobile-card-rail {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline-start: 4px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    scrollbar-width: none;
+    padding-bottom: 10px;
+    padding-inline: 2px 18px;
+    margin-inline: -2px;
+  }
+
+  .mobile-card-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-card-rail > * {
+    flex: 0 0 84% !important;
+    max-width: 330px !important;
+    scroll-snap-align: start;
+    scroll-snap-stop: normal;
+    position: relative;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+  }
+
+  .mobile-card-rail-compact > * {
+    flex: 0 0 78% !important;
+    max-width: 296px !important;
+  }
+
+  .mobile-card-rail > * {
+    z-index: 1;
+  }
+
+  .mobile-card-rail > *:focus-within,
+  .mobile-card-rail > *:active {
+    z-index: 2;
+  }
+
+  /* ── Mobile-Only Sticky Z-Index Card Stack (< 640px) ─────────────────────
+   * Sequential cards pin smoothly one over another with stepped top offsets
+   * and ascending z-index as the user scrolls vertically on mobile.
+   * ───────────────────────────────────────────────────────────────────────── */
+  .mobile-z-stack {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    position: relative;
+    padding-bottom: 8px;
+  }
+
+  .mobile-z-stack > * {
+    position: sticky;
+    top: 92px;
+    z-index: 10;
+    box-shadow: 0 -8px 24px -6px rgba(0, 0, 0, 0.18), 0 8px 20px -4px rgba(0, 0, 0, 0.12);
+    will-change: transform;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+  }
+
+  .mobile-z-stack > *:nth-child(1) { top: 92px;  z-index: 10; }
+  .mobile-z-stack > *:nth-child(2) { top: 104px; z-index: 11; }
+  .mobile-z-stack > *:nth-child(3) { top: 116px; z-index: 12; }
+  .mobile-z-stack > *:nth-child(4) { top: 128px; z-index: 13; }
+  .mobile-z-stack > *:nth-child(5) { top: 140px; z-index: 14; }
+  .mobile-z-stack > *:nth-child(6) { top: 152px; z-index: 15; }
+  .mobile-z-stack > *:nth-child(7) { top: 164px; z-index: 16; }
+
+  @keyframes mobileSwipeHintNudge {
+    0%, 100% {
+      transform: translateX(0);
+    }
+    50% {
+      transform: translateX(4px);
+    }
+  }
+
+  .mobile-swipe-nudge {
+    animation: mobileSwipeHintNudge 1.8s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-swipe-nudge {
+    animation: none !important;
+  }
+  .mobile-card-rail {
+    scroll-behavior: auto;
+  }
+  .mobile-z-stack > * {
+    position: relative !important;
+    top: auto !important;
+  }
 }

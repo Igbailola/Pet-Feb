@@ -58,7 +58,7 @@ function WhatsAppComingSoonBody() {
             onClick={() =>
               trackEvent({ event: "whatsapp_click", location: "ai_preview_direct_desk" })
             }
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#25D366] text-white font-heading font-semibold text-xs hover:bg-[#20BD5A] transition shadow-xs"
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#075E54] text-white font-heading font-semibold text-xs hover:bg-[#064E46] transition shadow-xs min-h-[40px]"
           >
             <WhatsAppIcon className="w-4 h-4" />
             <span>Chat With Human Support Now</span>
@@ -142,7 +142,7 @@ export function WhatsAppAiWidget() {
 
   return (
     <div
-      className="fixed bottom-[18px] right-[18px] sm:bottom-6 sm:right-6 z-40 pointer-events-none"
+      className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 pointer-events-none"
       style={{
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
@@ -178,7 +178,7 @@ export function WhatsAppAiWidget() {
               duration: shouldReduceMotion ? 0.1 : 0.22,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="pointer-events-auto fixed bottom-[96px] right-3.5 left-3.5 sm:left-auto sm:right-6 sm:bottom-[108px] sm:w-[376px] max-w-[calc(100vw-28px)] sm:max-w-[calc(100vw-48px)] sm:min-h-[410px] max-h-[calc(100dvh-118px)] sm:max-h-[450px] rounded-[20px] bg-white shadow-[0_16px_48px_rgba(15,23,42,0.18)] border border-gray-200/80 flex flex-col overflow-hidden origin-bottom-right"
+            className="pointer-events-auto fixed bottom-[84px] right-3.5 left-3.5 sm:left-auto sm:right-5 sm:bottom-[88px] sm:w-[376px] max-w-[calc(100vw-28px)] sm:max-w-[calc(100vw-48px)] sm:min-h-[410px] max-h-[calc(100dvh-118px)] sm:max-h-[450px] rounded-[20px] bg-white shadow-[0_16px_48px_rgba(15,23,42,0.18)] border border-gray-200/80 flex flex-col overflow-hidden origin-bottom-right"
           >
             {/* Modal Header */}
             <div className="bg-[#075E54] text-white px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-3 shrink-0">
@@ -263,9 +263,9 @@ export function WhatsAppAiWidget() {
             aria-expanded={isOpen}
             aria-controls="petfeb-whatsapp-ai-modal"
             aria-haspopup="dialog"
-            className="no-btn-slide w-[60px] h-[60px] sm:w-[68px] sm:h-[68px] rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white shadow-[0_14px_34px_rgba(37,211,102,0.58),0_6px_16px_rgba(0,0,0,0.22)] hover:shadow-[0_18px_42px_rgba(37,211,102,0.7),0_8px_20px_rgba(0,0,0,0.26)] sm:hover:scale-105 active:scale-95 motion-reduce:hover:scale-100 motion-reduce:transition-none transition-all duration-200 flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/45 cursor-pointer"
+            className="no-btn-slide w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white shadow-[0_14px_34px_rgba(37,211,102,0.58),0_6px_16px_rgba(0,0,0,0.22)] hover:shadow-[0_18px_42px_rgba(37,211,102,0.7),0_8px_20px_rgba(0,0,0,0.26)] sm:hover:scale-105 active:scale-95 motion-reduce:hover:scale-100 motion-reduce:transition-none transition-all duration-200 flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/45 cursor-pointer"
           >
-            <WhatsAppIcon className="w-8 h-8 sm:w-[38px] sm:h-[38px] text-white" />
+            <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
           </button>
         </div>
       </div>

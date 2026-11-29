@@ -16,6 +16,7 @@ import {
   Award,
 } from "lucide-react";
 import { InstallationForm } from "@/components/public/InstallationForm";
+import { MobileSwipeHint } from "@/components/public/MobileSwipeHint";
 import {
   ParallaxLayer,
   ScrollReveal,
@@ -307,7 +308,7 @@ export default async function InstallationPage() {
         </section>
 
         {/* ── 2. WHY CERTIFIED ENGINEERING MATTERS (Black Container) ──────── */}
-        <ScrollScale from={0.95} rise={32}>
+        <ScrollScale from={0.95} rise={32} disableOnMobile>
           <section className="bg-black text-white rounded-[24px] sm:rounded-[32px] py-6 sm:py-16 px-4 sm:px-10 lg:px-8 xl:px-10 shadow-md space-y-6 sm:space-y-10">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6">
               <div className="space-y-2 sm:space-y-3 max-w-2xl">
@@ -337,11 +338,13 @@ export default async function InstallationPage() {
               </a>
             </div>
 
-            <StaggerChildren className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <MobileSwipeHint count={PILLARS.length} label="standards" tone="dark" />
+
+            <StaggerChildren className="mobile-card-rail mobile-card-rail-compact grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
               {PILLARS.map((p, idx) => (
                 <div
                   key={idx}
-                  className="bg-white text-gray-900 rounded-[18px] sm:rounded-[20px] border border-[#D9D9D9] p-4 sm:p-6 space-y-3 sm:space-y-4 shadow-sm flex flex-col justify-between min-h-0 sm:min-h-[260px] hover:border-[#7BB042] transition-all duration-300 hover-lift"
+                  className="bg-white text-gray-900 rounded-[18px] sm:rounded-[20px] border border-[#D9D9D9] p-4 sm:p-6 space-y-3 sm:space-y-4 shadow-sm flex flex-col justify-between h-full min-h-0 sm:min-h-[260px] hover:border-[#7BB042] transition-all duration-300 hover-lift"
                 >
                   <div className="space-y-2.5 sm:space-y-3">
                     <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] sm:rounded-[12px] bg-[#E8F3DA] text-[#3F6B1A] flex items-center justify-center">
@@ -365,7 +368,7 @@ export default async function InstallationPage() {
         </ScrollScale>
 
         {/* ── 3. 5-STEP ENGINEERING DEPLOYMENT PROCESS (Yellow Container) ─── */}
-        <ScrollScale from={0.95} rise={32}>
+        <ScrollScale from={0.95} rise={32} disableOnMobile>
           <section
             id="deployment-process"
             className="bg-[#F5B82E] text-black rounded-[24px] sm:rounded-[32px] py-6 sm:py-16 px-4 sm:px-10 lg:px-8 xl:px-10 shadow-sm scroll-mt-24 space-y-6 sm:space-y-10"
@@ -388,11 +391,13 @@ export default async function InstallationPage() {
               </p>
             </div>
 
-            <StaggerChildren className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-5">
+            <MobileSwipeHint count={STEPS.length} label="steps" tone="light" />
+
+            <StaggerChildren className="mobile-card-rail mobile-card-rail-compact grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-5">
               {STEPS.map((s) => (
                 <div
                   key={s.num}
-                  className="bg-black text-white rounded-[18px] sm:rounded-[20px] border border-black/10 p-4 sm:p-6 flex flex-col justify-between min-h-0 sm:min-h-[295px] shadow-sm hover-lift"
+                  className="bg-black text-white rounded-[18px] sm:rounded-[20px] border border-black/10 p-4 sm:p-6 flex flex-col justify-between h-full min-h-0 sm:min-h-[295px] shadow-sm hover-lift"
                 >
                   <div className="space-y-2.5 sm:space-y-3">
                     <div className="flex items-center justify-between">

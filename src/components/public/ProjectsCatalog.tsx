@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Zap, Filter } from "lucide-react";
 import type { ProjectDetail } from "@/lib/projects-data";
 import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
+import { MobileSwipeHint } from "@/components/public/MobileSwipeHint";
 
 interface ProjectsCatalogProps {
   projects: ProjectDetail[];
@@ -66,10 +67,10 @@ export function ProjectsCatalog({
   };
 
   const pillClass = (active: boolean) =>
-    `px-4 py-2 min-h-[40px] rounded-full text-xs font-bold transition cursor-pointer flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:ring-offset-2 focus:ring-offset-black ${
+    `no-btn-slide px-4 py-2 min-h-[40px] rounded-full text-[14px] font-heading font-bold transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:ring-offset-2 focus:ring-offset-black ${
       active
-        ? "bg-[#7BB042] text-white"
-        : "bg-white text-gray-800 border border-[#D9D9D9] hover:bg-gray-100"
+        ? "bg-[#7BB042] text-white shadow-xs"
+        : "bg-white text-[#1B1C1C] border border-[#D9D9D9] hover:bg-[#F2F2F2]"
     }`;
 
   return (
@@ -164,7 +165,15 @@ export function ProjectsCatalog({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8">
+        <div className="space-y-3 sm:space-y-0">
+          {filteredProjects.length > 3 && (
+            <MobileSwipeHint count={filteredProjects.length} label="projects" tone="dark" />
+          )}
+          <div
+            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8 ${
+              filteredProjects.length > 3 ? "mobile-card-rail" : ""
+            }`}
+          >
           {filteredProjects.map((item) => (
             <div
               key={item.id}
@@ -192,16 +201,17 @@ export function ProjectsCatalog({
                 </p>
               </div>
 
-              <div className="pt-1 sm:pt-2">
+              <div className="pt-2">
                 <Link
                   href={`/projects/${item.slug || item.id}`}
-                  className="w-full sm:w-fit justify-center px-4 py-2.5 sm:py-2 rounded-lg text-xs font-bold bg-[#7BB042] text-white hover:bg-[#6AA035] transition inline-flex items-center gap-1.5"
+                  className="w-full min-h-[48px] px-6 rounded-[12px] text-[15px] font-heading font-bold bg-[#47701E] text-white hover:bg-[#3B5E18] transition inline-flex items-center justify-center gap-2 shadow-xs"
                 >
                   <span>View Project</span>
                 </Link>
               </div>
             </div>
           ))}
+          </div>
         </div>
       )}
     </div>

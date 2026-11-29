@@ -13,6 +13,7 @@ export interface ResponsiveMediaImageProps {
   loading?: "eager" | "lazy";
   decoding?: "async" | "sync" | "auto";
   onClick?: () => void;
+  onError?: () => void;
 }
 
 const DEFAULT_SIZES: Record<NonNullable<ResponsiveMediaImageProps["variantRole"]>, string> = {
@@ -40,6 +41,7 @@ export function ResponsiveMediaImage({
   loading = "lazy",
   decoding = "async",
   onClick,
+  onError,
 }: ResponsiveMediaImageProps) {
   const derived = deriveProcessedImageVariants(src);
   const resolvedThumb = thumbnailUrl || derived.thumbnailUrl;
@@ -77,6 +79,7 @@ export function ResponsiveMediaImage({
       decoding={decoding}
       className={className}
       onClick={onClick}
+      onError={onError}
     />
   );
 }

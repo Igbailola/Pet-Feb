@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedBanner } from "@/lib/banner-queries";
 import { BannerActionLink, BannerPicture } from "@/components/public/BannerPicture";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, MapPin, Sun } from "lucide-react";
 import { ProjectsCatalog } from "@/components/public/ProjectsCatalog";
 import { getAllProjects } from "@/lib/projects-data";
 import { ProjectHeroSlider } from "@/components/public/ProjectHeroSlider";
 import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
-import { ScrollReveal } from "@/components/motion";
+import { ScrollReveal, ScrollScale, ParallaxLayer } from "@/components/motion";
 
 export const metadata: Metadata = {
   title: "Our Solar Projects | Pet-Feb Engineering & Community Impact",
@@ -33,18 +33,70 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
 
   return (
     <div className="bg-white pb-16 overflow-x-clip">
-      {/* ── Top Header Band ───────────────────────────────────────────── */}
-      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 pt-6 sm:pt-12 pb-4 sm:pb-6">
-        <ScrollReveal direction="up" duration={0.7} className="flex items-start gap-2.5 sm:gap-4 pb-4 sm:pb-6">
-          <span
-            className="w-5 h-5 sm:w-[30px] sm:h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-1.5 sm:mt-3"
-            aria-hidden="true"
-          />
-          <h1 className="font-heading font-bold text-[28px] sm:text-[44px] lg:text-[48px] uppercase tracking-[1px] sm:tracking-[3px] leading-[1.1]">
-            <span className="text-black block">WELCOME TO PET-FEB</span>
-            <span className="text-[#70A03C] block">PROJECTS.</span>
-          </h1>
+      {/* ── Top Header Band & Editorial Hero ──────────────────────────── */}
+      <section className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 pt-6 sm:pt-16 lg:pt-[80px] pb-8 sm:pb-12">
+        <ScrollReveal
+          direction="up"
+          duration={0.7}
+          className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-6 pb-5 sm:pb-10"
+        >
+          <div className="flex items-start gap-2.5 sm:gap-4">
+            <span
+              className="w-5 h-5 sm:w-[30px] sm:h-[30px] rounded-full bg-[#F5B82E] shrink-0 mt-1.5 sm:mt-3"
+              aria-hidden="true"
+            />
+            <h1 className="font-heading font-bold text-[28px] sm:text-[44px] lg:text-[48px] uppercase tracking-[1px] sm:tracking-[3px] leading-[1.1]">
+              <span className="text-black block">WELCOME TO PET-FEB</span>
+              <span className="text-[#70A03C] block">PROJECTS.</span>
+            </h1>
+          </div>
+
+          <div className="max-w-[532px] pl-8 sm:pl-[46px] lg:pl-0">
+            <p className="font-sans font-normal text-[13px] sm:text-[18px] text-[#333] leading-[1.5] sm:leading-[1.6] uppercase text-left">
+              Explore residential rooftops, commercial solar arrays, and community electrification projects engineered across Nigeria.
+            </p>
+          </div>
         </ScrollReveal>
+
+        {/* Hero Banner Card */}
+        <ScrollScale from={0.95} rise={28}>
+          <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[220px] sm:h-[420px] lg:h-[500px] w-full shadow-lg bg-black">
+            <ParallaxLayer travel={16} scaleFrom={1.04} className="absolute inset-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/bannerimages/projects-page-banner.jpg"
+                alt="Modern solar-powered residential and commercial estate at dusk"
+                className="w-full h-full object-cover object-center"
+                loading="eager"
+                decoding="async"
+              />
+            </ParallaxLayer>
+
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
+
+            <div className="absolute top-6 left-6 right-6 hidden sm:flex flex-wrap items-center justify-between gap-3 z-10">
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-heading font-bold bg-[#7BB042] text-white shadow-sm">
+                <Sun className="w-4 h-4 text-white" />
+                <span>Pet-Feb Solar Installations &amp; Impact</span>
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-black/75 text-white border border-white/20">
+                <MapPin className="w-3.5 h-3.5 text-[#F5B82E]" />
+                <span>Port Harcourt · Lagos · Abuja · Nationwide</span>
+              </span>
+            </div>
+
+            <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-8 lg:p-10 z-10">
+              <div className="hidden sm:flex border-t border-white/15 pt-4 flex-wrap items-center gap-6 text-xs text-white/90">
+                <span>Residential Rooftop Systems</span>
+                <span>•</span>
+                <span>Commercial &amp; Industrial Arrays</span>
+                <span>•</span>
+                <span>Rural Community Electrification</span>
+              </div>
+            </div>
+          </div>
+        </ScrollScale>
       </section>
 
       {/* ── Featured Project & Top Projects Layout ───────────────────── */}

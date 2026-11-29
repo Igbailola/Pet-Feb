@@ -49,106 +49,113 @@ export function HomeContactForm() {
                 message: "",
               });
             }}
-            className="mt-4 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#7BB042] text-white hover:bg-[#6EA138] transition cursor-pointer"
+            className="mt-4 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#47701E] text-white hover:bg-[#3B5E18] transition cursor-pointer min-h-[44px]"
           >
             Send Another Message
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* Row 1: Full Name, Email, Phone */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-700">
-                Full Name:
+              <label htmlFor="home-contact-name" className="block text-[14px] font-medium text-[#333333]">
+                Full Name (required)
               </label>
               <input
+                id="home-contact-name"
                 type="text"
                 required
                 value={formData.fullName}
                 onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                placeholder="Enter Full Name:"
-                className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:bg-white transition"
+                placeholder="Enter your full name"
+                className="w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#47701E] transition"
               />
             </div>
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-700">
-                Email:
+              <label htmlFor="home-contact-email" className="block text-[14px] font-medium text-[#333333]">
+                Email (required)
               </label>
               <input
+                id="home-contact-email"
                 type="email"
                 required
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="Enter Email:"
-                className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:bg-white transition"
+                placeholder="Enter your email address"
+                className="w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#47701E] transition"
               />
             </div>
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-700">
-                Phone Number:
+              <label htmlFor="home-contact-phone" className="block text-[14px] font-medium text-[#333333]">
+                Phone Number (required)
               </label>
               <input
+                id="home-contact-phone"
                 type="tel"
                 required
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="Enter Phone Number:"
-                className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:bg-white transition"
+                placeholder="Enter your phone number"
+                className="w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#47701E] transition"
               />
             </div>
           </div>
 
           {/* Row 2: Address, City, Zip */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-700">
-                Address:
+              <label htmlFor="home-contact-address" className="block text-[14px] font-medium text-[#333333]">
+                Address
               </label>
               <input
+                id="home-contact-address"
                 type="text"
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                placeholder="Enter Your Address:"
-                className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:bg-white transition"
+                placeholder="Enter your address"
+                className="w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#47701E] transition"
               />
             </div>
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-700">
-                City:
+              <label htmlFor="home-contact-city" className="block text-[14px] font-medium text-[#333333]">
+                City
               </label>
               <input
+                id="home-contact-city"
                 type="text"
                 value={formData.city}
                 onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                placeholder="Enter Your City:"
-                className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:bg-white transition"
+                placeholder="Enter your city"
+                className="w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#47701E] transition"
               />
             </div>
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-gray-700">
-                Zip:
+              <label htmlFor="home-contact-zip" className="block text-[14px] font-medium text-[#333333]">
+                Postal Code
               </label>
               <input
+                id="home-contact-zip"
                 type="text"
                 value={formData.zip}
                 onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
-                placeholder="Enter Your Zip Code:"
-                className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:bg-white transition"
+                placeholder="Enter your postal code"
+                className="w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#47701E] transition"
               />
             </div>
           </div>
 
           {/* Row 3: Option Dropdown */}
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-gray-700">
-              Select Service of Interest:
+            <label htmlFor="home-contact-service" className="block text-[14px] font-medium text-[#333333]">
+              Select Service of Interest
             </label>
             <div className="relative">
               <select
+                id="home-contact-service"
                 value={formData.serviceOption}
                 onChange={(e) => setFormData({ ...formData, serviceOption: e.target.value })}
-                className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-gray-50/50 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:bg-white transition pr-10"
+                className="w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] appearance-none focus:outline-none focus:ring-2 focus:ring-[#47701E] transition pr-10"
               >
                 <option value="">Choose an Option</option>
                 <option value="residential">Residential Solar Installation (5kVA - 15kVA)</option>
@@ -157,22 +164,23 @@ export function HomeContactForm() {
                 <option value="street_lighting">Solar Street Lighting & Community Projects</option>
                 <option value="audit">Energy Audit, Inverter Repairs & Maintenance</option>
               </select>
-              <ChevronDown className="w-4 h-4 text-gray-500 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-5 h-5 text-gray-600 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 
           {/* Row 4: Message Textarea */}
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-gray-700">
-              Message:
+            <label htmlFor="home-contact-message" className="block text-[14px] font-medium text-[#333333]">
+              Message (required)
             </label>
             <textarea
+              id="home-contact-message"
               rows={4}
               required
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
               placeholder="Type your message"
-              className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:bg-white transition resize-none"
+              className="w-full px-4 py-3 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#47701E] transition resize-none"
             />
           </div>
 

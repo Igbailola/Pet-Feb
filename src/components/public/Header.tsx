@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, ShoppingCart, ArrowRight, User } from "lucide-react";
@@ -39,6 +39,18 @@ export function Header() {
     if (mobileMenuOpen) setMobileMenuOpen(false);
   }
 
+  // Close mobile menu on Escape key
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
+
   // Route active helper
   const isLinkActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -51,12 +63,12 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-white rounded-bl-[24px] rounded-br-[24px] shadow-[0px_2px_22px_0px_rgba(45,45,45,0.08)] border-b border-gray-100">
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6">
         <div className="flex items-center justify-between min-h-[78px] sm:min-h-[88px] py-2.5 sm:py-3 gap-2 lg:gap-3">
           {/* ── Brand Logo ── */}
           <Link
             href="/"
-            className="w-[48px] h-[48px] sm:w-[58px] sm:h-[58px] rounded-[13px] border border-[#D6E7C4] p-1.5 sm:p-2 flex items-center justify-center bg-white shrink-0 hover:border-[#7BB042] transition-colors shadow-2xs outline-none focus:ring-2 focus:ring-[#7BB042]"
+            className="w-[48px] h-[48px] sm:w-[58px] sm:h-[58px] rounded-[13px] border border-[#D6E7C4] p-1.5 sm:p-2 flex items-center justify-center bg-white shrink-0 hover:border-[#7BB042] transition-colors shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BB042] focus-visible:ring-offset-2"
             aria-label="Pet-Feb Home"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -70,7 +82,7 @@ export function Header() {
           {/* ── Desktop Primary Navigation (9 Clean Links) ── */}
           <nav
             ref={navRef}
-            className="hidden xl:flex items-center gap-1 2xl:gap-2 px-1"
+            className="hidden xl:flex items-center gap-4 2xl:gap-6 px-2"
             aria-label="Main Navigation"
           >
             {PRIMARY_NAV_ITEMS.map((item) => {
@@ -79,10 +91,11 @@ export function Header() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-2.5 py-2 text-[13px] 2xl:text-[14px] font-medium transition-colors rounded-lg whitespace-nowrap ${
+                  aria-current={active ? "page" : undefined}
+                  className={`py-2 px-1 text-[14px] transition-colors whitespace-nowrap rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#47701E] focus-visible:ring-offset-2 ${
                     active
-                      ? "text-[#3F6B1A] font-bold bg-[#E8F3DA]/60"
-                      : "text-gray-600 hover:text-gray-950 hover:bg-gray-50"
+                      ? "text-[#47701E] font-bold"
+                      : "text-[#333333] font-medium hover:text-[#47701E]"
                   }`}
                 >
                   {item.label}
@@ -93,29 +106,20 @@ export function Header() {
 
           {/* ── Desktop Nav for Large Screens (1024px – 1279px) Compact view ── */}
           <nav
-            className="hidden lg:flex xl:hidden items-center gap-0.5 px-0.5 text-xs font-medium"
+            className="hidden lg:flex xl:hidden items-center gap-3 px-1 text-[13px]"
             aria-label="Main Navigation Tablet"
           >
-            {[
-              { href: "/", label: "Home" },
-              { href: "/shop", label: "Shop" },
-              { href: "/buy-small", label: "Buy Small" },
-              { href: "/projects", label: "Projects" },
-              { href: "/training", label: "Training" },
-              { href: "/blog", label: "Blog" },
-              { href: "/about", label: "About" },
-              { href: "/support", label: "Support" },
-              { href: "/contact", label: "Contact" },
-            ].map((item) => {
+            {PRIMARY_NAV_ITEMS.map((item) => {
               const active = isLinkActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-2 py-1.5 rounded-md whitespace-nowrap transition-colors ${
+                  aria-current={active ? "page" : undefined}
+                  className={`py-1.5 px-1 whitespace-nowrap transition-colors rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#47701E] focus-visible:ring-offset-2 ${
                     active
-                      ? "text-[#3F6B1A] font-bold bg-[#E8F3DA]/60"
-                      : "text-gray-600 hover:text-gray-950"
+                      ? "text-[#47701E] font-bold"
+                      : "text-[#333333] font-medium hover:text-[#47701E]"
                   }`}
                 >
                   {item.label}
@@ -125,7 +129,7 @@ export function Header() {
           </nav>
 
           {/* ── Right Action Area (Desktop ≥ 1024px) ── */}
-          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+          <div className="hidden lg:flex items-center gap-4 shrink-0">
             {/* When signed in: show avatar linked to account. When signed out: nothing here. */}
             {customer ? (
               <Link
@@ -162,7 +166,7 @@ export function Header() {
             {!customer ? (
               <Link
                 href="/account?mode=register"
-                className="min-w-[136px] xl:min-w-[148px] h-[46px] xl:h-[48px] px-4 inline-flex items-center justify-center rounded-[12px] bg-[#47701E] text-white font-heading font-bold text-xs xl:text-sm hover:bg-[#3B5E18] active:bg-[#2F4B13] transition-colors shadow-xs shrink-0 focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:ring-offset-2"
+                className="min-w-[136px] xl:min-w-[148px] h-[46px] xl:h-[48px] px-5 inline-flex items-center justify-center rounded-[12px] bg-[#47701E] text-white font-heading font-bold text-xs xl:text-sm hover:bg-[#3B5E18] active:bg-[#2F4B13] transition-colors shadow-xs shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#47701E] focus-visible:ring-offset-2"
               >
                 Get Started
               </Link>
@@ -170,7 +174,7 @@ export function Header() {
           </div>
 
           {/* ── Mobile and Tablet Controls (<1024px) ── */}
-          <div className="flex lg:hidden items-center gap-2">
+          <div className="flex lg:hidden items-center gap-3">
             {/* Mobile: avatar for signed-in customers; nothing for guests */}
             {customer ? (
               <Link
@@ -221,18 +225,19 @@ export function Header() {
         <div className="menu-panel-in lg:hidden border-t border-gray-100 bg-white rounded-b-[24px] shadow-xl max-h-[calc(100dvh-84px)] overflow-y-auto overscroll-contain">
           <div className="px-4 sm:px-6 pt-3 pb-6 space-y-4">
             {/* Primary navigation list */}
-            <nav className="flex flex-col gap-1" aria-label="Mobile Navigation">
+            <nav className="flex flex-col gap-1.5" aria-label="Mobile Navigation">
               {PRIMARY_NAV_ITEMS.map((item) => {
                 const active = isLinkActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between min-h-[46px] px-3.5 rounded-[12px] text-sm sm:text-base font-medium transition ${
+                    className={`flex items-center justify-between min-h-[46px] px-4 rounded-[12px] text-sm sm:text-base font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#47701E] ${
                       active
-                        ? "text-[#3F6B1A] font-bold bg-[#E8F3DA]/70"
-                        : "text-gray-800 hover:bg-gray-50"
+                        ? "text-[#1F3A0B] font-bold bg-[#E8F3DA] border border-[#C3E49E]/70"
+                        : "text-gray-800 hover:bg-gray-50 border border-transparent"
                     }`}
                   >
                     <span>{item.label}</span>

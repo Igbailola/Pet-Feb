@@ -12,7 +12,7 @@ import {
   Lock,
   ArrowRight,
   RotateCcw,
-  Info,
+  ChevronDown,
 } from "lucide-react";
 
 const PROPERTY_TYPES = [
@@ -172,12 +172,12 @@ export function InstallationForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Field 1: Full Name */}
-          <div className="space-y-1.5">
-            <label htmlFor="fullName" className="font-heading font-semibold text-[13px] text-gray-800 flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-[#7BB042]" />
+          <div className="space-y-2">
+            <label htmlFor="fullName" className="font-heading font-semibold text-[14px] text-[#333333] flex items-center gap-2">
+              <User className="w-4 h-4 text-[#3F6B1A]" />
               <span>Full Name *</span>
             </label>
             <input
@@ -187,14 +187,14 @@ export function InstallationForm() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Full Name"
-              className="w-full h-[48px] px-3.5 rounded-[10px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent bg-white text-sm text-gray-900 placeholder:text-gray-400"
+              className="w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:border-[#47701E] bg-white text-[16px] text-gray-900 placeholder:text-[#767676]"
             />
           </div>
 
           {/* Field 2: WhatsApp Phone Number */}
-          <div className="space-y-1.5">
-            <label htmlFor="phone" className="font-heading font-semibold text-[13px] text-gray-800 flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-[#7BB042]" />
+          <div className="space-y-2">
+            <label htmlFor="phone" className="font-heading font-semibold text-[14px] text-[#333333] flex items-center gap-2">
+              <Phone className="w-4 h-4 text-[#3F6B1A]" />
               <span>WhatsApp Phone Number *</span>
             </label>
             <input
@@ -204,15 +204,15 @@ export function InstallationForm() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Phone Number (WhatsApp Preferred)"
-              className="w-full h-[48px] px-3.5 rounded-[10px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent bg-white text-sm text-gray-900 placeholder:text-gray-400"
+              className="w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:border-[#47701E] bg-white text-[16px] text-gray-900 placeholder:text-[#767676]"
             />
           </div>
         </div>
 
         {/* Field 3: Installation Location */}
-        <div className="space-y-1.5">
-          <label htmlFor="location" className="font-heading font-semibold text-[13px] text-gray-800 flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-[#7BB042]" />
+        <div className="space-y-2">
+          <label htmlFor="location" className="font-heading font-semibold text-[14px] text-[#333333] flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-[#3F6B1A]" />
             <span>Installation Location (State / City / Area) *</span>
           </label>
           <input
@@ -222,25 +222,26 @@ export function InstallationForm() {
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="City, State or Area"
-            className="w-full h-[48px] px-3.5 rounded-[10px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent bg-white text-sm text-gray-900 placeholder:text-gray-400"
+            className="w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:border-[#47701E] bg-white text-[16px] text-gray-900 placeholder:text-[#767676]"
           />
         </div>
 
         {/* Field 4: Property Type */}
         <div className="space-y-2">
-          <label className="font-heading font-semibold text-[13px] text-gray-800 flex items-center gap-1.5">
-            <Home className="w-3.5 h-3.5 text-[#7BB042]" />
+          <span className="font-heading font-semibold text-[14px] text-[#333333] flex items-center gap-2">
+            <Home className="w-4 h-4 text-[#3F6B1A]" />
             <span>Property Type *</span>
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="group" aria-label="Property Type">
             {PROPERTY_TYPES.map((type) => {
               const active = propertyType === type;
               return (
                 <button
                   key={type}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setPropertyType(type)}
-                  className={`py-3 px-3 rounded-[10px] text-xs font-heading font-bold border transition cursor-pointer text-center ${
+                  className={`no-btn-slide min-h-[44px] sm:min-h-[40px] px-3 rounded-[8px] text-[13px] font-heading font-bold border transition-colors cursor-pointer text-center ${
                     active
                       ? "bg-[#7BB042] text-white border-[#7BB042] shadow-xs"
                       : "bg-white text-gray-700 border-[#D9D9D9] hover:border-black"
@@ -254,24 +255,30 @@ export function InstallationForm() {
         </div>
 
         {/* Field 5: Estimated Daily Load or Preferred System Size (Optional) */}
-        <div className="space-y-1.5">
-          <label htmlFor="systemSize" className="font-heading font-semibold text-[13px] text-gray-800 flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-[#7BB042]" />
+        <div className="space-y-2">
+          <label htmlFor="systemSize" className="font-heading font-semibold text-[14px] text-[#333333] flex items-center gap-2">
+            <Zap className="w-4 h-4 text-[#3F6B1A]" />
             <span>Estimated Daily Load or Preferred System Size (Optional)</span>
           </label>
-          <select
-            id="systemSize"
-            value={systemSize}
-            onChange={(e) => setSystemSize(e.target.value)}
-            className="w-full h-[48px] px-3.5 rounded-[10px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:border-transparent bg-white text-sm text-gray-900 cursor-pointer"
-          >
-            <option value="">Select estimated capacity or load requirement...</option>
-            {SYSTEM_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="systemSize"
+              value={systemSize}
+              onChange={(e) => setSystemSize(e.target.value)}
+              className="w-full appearance-none min-h-[48px] pl-4 pr-11 py-3 rounded-[8px] border border-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:border-[#47701E] bg-white text-[16px] text-gray-900 cursor-pointer"
+            >
+              <option value="">Select estimated capacity or load requirement...</option>
+              {SYSTEM_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="w-4 h-4 text-[#5C5C5C] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+          </div>
         </div>
 
         {/* Submit Button & Preview Disclaimer */}
@@ -279,10 +286,10 @@ export function InstallationForm() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-[52px] rounded-[12px] text-sm sm:text-base font-heading font-bold bg-[#7BB042] text-white hover:bg-[#6AA035] transition shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full min-h-[52px] px-6 rounded-[12px] text-[16px] font-heading font-bold bg-[#47701E] text-white hover:bg-[#3B5E18] transition shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <span>{isSubmitting ? "Validating Request..." : "Request Installers Now"}</span>
-            <ArrowRight className="w-4 h-4 text-white" />
+            <ArrowRight className="w-[18px] h-[18px] text-white" />
           </button>
 
           <p className="text-[11px] text-gray-500 text-center flex items-center justify-center gap-1.5">

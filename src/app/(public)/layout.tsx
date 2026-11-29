@@ -42,10 +42,9 @@ const organizationSchema = {
       telephone: "+234 813 585 4054",
       address: {
         "@type": "PostalAddress",
-        streetAddress: "Plot 23 Binabi Street, GRA Phase 1",
+        streetAddress: "No 312 NTA Road, Suite 4 Fidelia Mall",
         addressLocality: "Port Harcourt",
         addressRegion: "Rivers State",
-        postalCode: "840100",
         addressCountry: "NG",
       },
       openingHoursSpecification: [

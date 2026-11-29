@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPublishedBanner } from "@/lib/banner-queries";
-import { BannerPicture } from "@/components/public/BannerPicture";
 import {
   HelpCircle,
   Cpu,
@@ -18,6 +16,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { SupportFaqAccordion, type FaqItem } from "@/components/public/SupportFaqAccordion";
+import { MobileSwipeHint } from "@/components/public/MobileSwipeHint";
 import {
   ScrollReveal,
   ScrollScale,
@@ -151,7 +150,7 @@ const SUGGESTED_FAQS: FaqItem[] = [
     category: "Location",
     question: "Where are Pet-Feb physical offices located?",
     answer:
-      "Pet-Feb operates from our Port Harcourt Head Office (Plot 23 Binabi Street, GRA Phase 1, Rivers State), alongside regional operations in Lagos and Abuja, deploying certified solar installation engineers nationwide.",
+      "Pet-Feb operates from our Port Harcourt Head Office (No 312 NTA Road, Suite 4 Fidelia Mall, Port Harcourt, Rivers State, Nigeria), our Abuja Office (Plot 436 Ali Muhammed Zara Street, Central Business District, 900103, Abuja, Nigeria), and our Lagos Office (Block 6, Plot 12, Obafemi Omowaye Street, Magodo GRA Phase 1, Isheri, Lagos, Nigeria), deploying certified solar installation engineers nationwide.",
     isConfirmed: true,
   },
   {
@@ -197,7 +196,6 @@ const SUGGESTED_FAQS: FaqItem[] = [
 ];
 
 export default async function SupportPage() {
-  const heroBanner = await getPublishedBanner("support.hero");
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -247,14 +245,18 @@ export default async function SupportPage() {
         <ScrollScale from={0.95} rise={28}>
           <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[220px] sm:h-[480px] lg:h-[580px] w-full shadow-lg mb-8 sm:mb-16 bg-black">
             <ParallaxLayer travel={16} scaleFrom={1.04} className="absolute inset-0">
-              <BannerPicture
-                banner={heroBanner}
-                className="w-full h-full object-cover"
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/bannerimages/support-page-banner.jpg"
+                alt="Pet-Feb Solar customer care and technical engineering specialist"
+                className="w-full h-full object-cover object-center"
+                loading="eager"
+                decoding="async"
               />
             </ParallaxLayer>
 
             {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
 
             {/* Top Floating Badge Row — hidden on mobile */}
             <div className="absolute top-6 left-6 right-6 hidden sm:flex flex-wrap items-center justify-between gap-3 z-10">
@@ -270,11 +272,11 @@ export default async function SupportPage() {
             </div>
 
             {/* Bottom Floating Content — simplified on mobile */}
-            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-10 lg:p-14 flex flex-col gap-3 sm:gap-6 max-w-[1280px] z-10">
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-4">
+            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-8 lg:p-10 flex flex-col gap-3 sm:gap-4 max-w-[1280px] z-10">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
                 <a
                   href="#faqs"
-                  className="bg-[#47701E] text-white font-heading font-bold text-[14px] sm:text-[18px] px-5 sm:px-7 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-md inline-flex items-center justify-center gap-2"
+                  className="bg-[#47701E] text-white font-heading font-bold text-[13px] sm:text-[14px] h-[42px] sm:h-[44px] px-4 sm:px-5 rounded-[10px] hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-md inline-flex items-center justify-center gap-2"
                 >
                   <span>Browse FAQs</span>
                   <ArrowRight className="w-4 h-4" />
@@ -282,21 +284,11 @@ export default async function SupportPage() {
 
                 <Link
                   href="/track-order"
-                  className="hidden sm:inline-flex border border-white/60 text-white font-heading font-semibold text-[16px] sm:text-[18px] px-6 py-4 rounded-[16px] hover:bg-white/10 transition backdrop-blur-sm items-center gap-2"
+                  className="inline-flex border border-white/60 text-white font-heading font-semibold text-[13px] sm:text-[14px] h-[42px] sm:h-[44px] px-4 sm:px-5 rounded-[10px] hover:bg-white/10 transition bg-black/45 items-center justify-center gap-2"
                 >
                   <Search className="w-4 h-4 text-[#F5B82E]" />
                   <span>Track Your Order</span>
                 </Link>
-
-                <a
-                  href="https://wa.me/2348135854054?text=Hello%20Pet-Feb%20Solar,%20I%20need%20support"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-[#25D366] text-white font-heading font-semibold text-[14px] sm:text-[18px] px-5 sm:px-6 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#1EBE5D] transition shadow-md inline-flex items-center justify-center gap-2"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Chat on WhatsApp</span>
-                </a>
               </div>
 
               {/* Direct Support Hours Bar — hidden on mobile */}
@@ -316,7 +308,7 @@ export default async function SupportPage() {
       <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 space-y-8 sm:space-y-16">
         {/* ── 2. Support Categories Grid (Black Container matching Figma 6140:4831) ──────── */}
         <section>
-          <ScrollScale from={0.94} rise={36}>
+          <ScrollScale from={0.94} rise={36} disableOnMobile>
             <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-14 space-y-5 sm:space-y-8 shadow-xl">
               <ScrollReveal className="max-w-3xl space-y-2 sm:space-y-3">
                 <div className="flex items-center gap-2.5 sm:gap-3">
@@ -330,7 +322,9 @@ export default async function SupportPage() {
                 </p>
               </ScrollReveal>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 pt-2">
+              <MobileSwipeHint count={SUPPORT_CATEGORIES.length} label="categories" tone="dark" />
+
+              <div className="mobile-card-rail mobile-card-rail-compact grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 pt-2">
                 {SUPPORT_CATEGORIES.map((cat) => {
                   const Icon = cat.icon;
                   const cardContent = (

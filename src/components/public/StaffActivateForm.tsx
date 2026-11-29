@@ -143,7 +143,7 @@ export function StaffActivateForm({
             </div>
 
             {errorMsg && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
+              <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
                 {errorMsg}
               </div>
             )}
@@ -160,42 +160,46 @@ export function StaffActivateForm({
               </span>
             </label>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1.5">
+            <div className="space-y-2">
+              <label htmlFor="staff-activate-password" className="block text-[14px] font-semibold text-[#333333]">
                 New Staff Password (min 10 characters)
               </label>
               <input
+                id="staff-activate-password"
                 type="password"
                 required
                 minLength={10}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 10 characters"
-                className="w-full min-h-[42px] rounded-xl border border-[#D1D5DB] px-3.5 py-2 text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#47701E]/25 focus:border-[#47701E]"
+                className="w-full min-h-[48px] rounded-[8px] border border-[#8A8A8A] px-4 py-3 text-[16px] text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#47701E]/25 focus:border-[#47701E]"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1.5">
+            <div className="space-y-2">
+              <label htmlFor="staff-activate-confirm" className="block text-[14px] font-semibold text-[#333333]">
                 Confirm Password
               </label>
               <input
+                id="staff-activate-confirm"
                 type="password"
                 required
                 minLength={10}
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"
-                className="w-full min-h-[42px] rounded-xl border border-[#D1D5DB] px-3.5 py-2 text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#47701E]/25 focus:border-[#47701E]"
+                className="w-full min-h-[48px] rounded-[8px] border border-[#8A8A8A] px-4 py-3 text-[16px] text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#47701E]/25 focus:border-[#47701E]"
               />
             </div>
 
             <button
               type="submit"
               disabled={isPending}
-              className="no-btn-slide w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#47701E] hover:bg-[#3B5E18] text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-50 cursor-pointer transition"
+              className="no-btn-slide w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[12px] bg-[#47701E] hover:bg-[#3B5E18] text-white text-[16px] font-heading font-bold px-6 py-3 disabled:opacity-50 cursor-pointer transition"
             >
-              {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+              {isPending ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <KeyRound className="w-[18px] h-[18px]" />}
               <span>{isPending ? "Activating Account…" : "Activate Account"}</span>
             </button>
           </form>

@@ -299,64 +299,37 @@ export function AddToCartSection({
           </span>
         </div>
 
-        {/* Compatibility Bundle Accessory Section (Category-Based Rules) */}
-        {isShs ? (
-          shsBundleItems.length > 0 ? (
-            <div className="p-3.5 rounded-xl bg-[#F2F7EC] border border-[#D6E7C4] space-y-2 w-full">
-              <div className="flex items-center justify-between text-xs sm:text-sm">
-                <span className="font-bold text-gray-900 flex items-center gap-1.5 font-heading">
-                  <PackagePlus className="w-4 h-4 text-[#3F6B1A]" />
-                  Compatibility Bundle Accessory
-                </span>
-                <span className="text-[11px] font-heading font-semibold px-2.5 py-0.5 rounded-full bg-[#E8F3DA] text-[#3F6B1A]">
-                  Included automatically
-                </span>
-              </div>
+        {/* Compatibility Bundle Accessory Section (SHS products only) */}
+        {isShs && shsBundleItems.length > 0 && (
+          <div className="p-3.5 rounded-xl bg-[#F2F7EC] border border-[#D6E7C4] space-y-2 w-full">
+            <div className="flex items-center justify-between text-xs sm:text-sm">
+              <span className="font-bold text-gray-900 flex items-center gap-1.5 font-heading">
+                <PackagePlus className="w-4 h-4 text-[#3F6B1A]" />
+                Compatibility Bundle Accessory
+              </span>
+              <span className="text-[11px] font-heading font-semibold px-2.5 py-0.5 rounded-full bg-[#E8F3DA] text-[#3F6B1A]">
+                Included automatically
+              </span>
+            </div>
 
-              <div className="space-y-1.5">
-                {shsBundleItems.map((acc) => (
-                  <div
-                    key={acc.id}
-                    className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-[#D6E7C4] bg-white text-xs sm:text-[13px] text-gray-900"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-4 h-4 rounded-full bg-[#E8F3DA] flex items-center justify-center shrink-0">
-                        <Check className="w-3 h-3 text-[#3F6B1A] stroke-[2.5]" />
-                      </span>
-                      <span className="font-semibold truncate">{acc.name}</span>
-                    </div>
-                    <span className="text-[11px] font-semibold text-[#3F6B1A] shrink-0 font-heading">
-                      Included
+            <div className="space-y-1.5">
+              {shsBundleItems.map((acc) => (
+                <div
+                  key={acc.id}
+                  className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-[#D6E7C4] bg-white text-xs sm:text-[13px] text-gray-900"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-4 h-4 rounded-full bg-[#E8F3DA] flex items-center justify-center shrink-0">
+                      <Check className="w-3 h-3 text-[#3F6B1A] stroke-[2.5]" />
                     </span>
+                    <span className="font-semibold truncate">{acc.name}</span>
                   </div>
-                ))}
-              </div>
+                  <span className="text-[11px] font-semibold text-[#3F6B1A] shrink-0 font-heading">
+                    Included
+                  </span>
+                </div>
+              ))}
             </div>
-          ) : (
-            <div className="p-3.5 rounded-xl bg-amber-50/90 border border-amber-200 space-y-1 w-full">
-              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                <span className="font-bold text-amber-950 flex items-center gap-1.5 font-heading">
-                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                  Compatibility Bundle Accessory
-                </span>
-                <span className="text-[11px] font-heading font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
-                  Flagged for Admin Attention
-                </span>
-              </div>
-              <p className="text-xs text-amber-900/90 font-sans">
-                No Compatibility Bundle Accessory has been assigned to this Solar Home System (SHS) product yet. Please assign an accessory in the Admin Dashboard.
-              </p>
-            </div>
-          )
-        ) : (
-          <div className="px-3.5 py-2.5 rounded-xl bg-[#F4F6F3] border border-gray-200/90 flex items-center justify-between gap-3 w-full">
-            <span className="font-heading font-semibold text-xs sm:text-[13px] text-[#4B5563] flex items-center gap-1.5">
-              <PackagePlus className="w-4 h-4 text-gray-400 shrink-0" />
-              Compatibility Bundle Accessory
-            </span>
-            <span className="font-heading font-bold text-xs text-[#111827] bg-white border border-gray-300 px-2.5 py-0.5 rounded-md">
-              N/A
-            </span>
           </div>
         )}
 

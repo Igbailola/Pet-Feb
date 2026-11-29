@@ -1,107 +1,87 @@
 /**
- * Shared Design System Tokens for Petfeb Solar
- * Centralized scale for spacing, layout margins, button variants, inputs, cards, and modals.
+ * Pet-Feb Global Frontend Design System Tokens
+ * ────────────────────────────────────────────────────────────────────────────
+ * Canonical Tailwind utility presets aligned with `docs/design-system.md`
+ * and `:root` custom properties in `src/app/globals.css`.
  *
- * Brand colours extracted from the official Figma design files:
- *   Primary Green : #7BB042
- *   Yellow/Gold   : #F6B82F
- *   Black         : #282828 / #000000
+ * Rules:
+ * - Purely visual presentation presets; never alter behaviour or handlers.
+ * - Preserves existing larger dimensions where already established (e.g. product
+ *   card heights, image wells, and prominent CTAs are never shrunk).
+ * - Interactive pills are strictly separated from informational status badges.
  */
 
-export const colors = {
-  brand: {
-    green: "#7BB042",
-    greenHover: "#6AA035",
-    greenActive: "#5C8C2E",
-    greenButton: "#47701E",
-    greenButtonHover: "#3B5E18",
-    greenButtonActive: "#2F4B13",
-    darkGreen: "#3F6B1A",
-    yellow: "#F6B82F",
-    yellowLight: "#FFC432",
-    black: "#282828",
-    pureBlack: "#000000",
-  },
-  bg: {
-    light: "#F8F9FA",
-    greenTint: "#F2F7EC",
-    greenLight: "#F4F9EC",
-    greenLighter: "#E8F3DA",
-    yellowTint: "#FFF8E6",
-  },
-  text: {
-    primary: "#333333",
-    secondary: "#4A4A4A",
-    muted: "#5C5C5C",
-    light: "#A1A1A1",
-  },
-  border: {
-    gray: "#D9D9D9",
-    greenLight: "#D6E7C4",
-  },
+export const PF_BTN = {
+  /** Primary CTA: 48px height, 24px horizontal padding, 16px Space Grotesk bold */
+  primary:
+    "inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-[12px] bg-[#47701E] text-white font-heading font-bold text-[16px] hover:bg-[#E8F3DA] hover:text-[#1F3A0B] active:bg-[#D6E7C4] transition-colors shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#47701E] focus-visible:ring-offset-2",
+  /** Secondary Amber CTA: 48px height, 24px horizontal padding, 16px Space Grotesk bold */
+  secondary:
+    "inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-[12px] bg-[#F5B82E] text-black font-heading font-bold text-[16px] hover:bg-[#E6A71A] active:bg-[#C98F0E] transition-colors shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2",
+  /** Large CTA: 56px height, 28px horizontal padding, 16px Space Grotesk bold */
+  large:
+    "inline-flex items-center justify-center gap-2 min-h-[56px] px-7 rounded-[12px] bg-[#47701E] text-white font-heading font-bold text-[16px] hover:bg-[#E8F3DA] hover:text-[#1F3A0B] active:bg-[#D6E7C4] transition-colors shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#47701E] focus-visible:ring-offset-2",
+  /** Small Action: 44px height, 16px horizontal padding, 14px Space Grotesk semibold */
+  small:
+    "inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[10px] bg-[#47701E] text-white font-heading font-semibold text-[14px] hover:bg-[#E8F3DA] hover:text-[#1F3A0B] active:bg-[#D6E7C4] transition-colors shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#47701E] focus-visible:ring-offset-2",
+  /** Outline button: 48px height, 24px horizontal padding, 16px */
+  outline:
+    "inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-[12px] bg-white text-[#1F3A0B] border-[1.5px] border-[#3F6B1A] font-heading font-bold text-[16px] hover:bg-[#F4F9EC] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6B1A] focus-visible:ring-offset-2",
+  /** Tertiary / inline text button */
+  tertiary:
+    "inline-flex items-center justify-center gap-2 text-[14px] font-heading font-semibold text-[#3F6B1A] hover:text-[#2F5212] hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6B1A] rounded-md",
+  /** Destructive button: 44px height, 16px horizontal padding, 14px */
+  destructive:
+    "no-btn-slide inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[10px] bg-[#B3261E] text-white font-heading font-semibold text-[14px] hover:bg-[#961F18] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E] focus-visible:ring-offset-2",
+  /** Icon-only button: 44x44px minimum touch target */
+  icon:
+    "inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2",
 } as const;
 
-export const tokens = {
-  // Page container layout: generous left and right margins with consistent responsiveness
-  container: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
-  containerWide: "max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-10",
-  containerNarrow: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8",
+export const PF_PILL = {
+  /** Interactive filter/toggle pill: 40px height (44px mobile), 16px horizontal padding, 14px font */
+  base:
+    "no-btn-slide inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-4 rounded-full text-[14px] font-heading transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BB042] focus-visible:ring-offset-2",
+  activeDarkSurface: "bg-[#7BB042] text-white font-bold shadow-xs",
+  inactiveDarkSurface: "bg-white text-[#1B1C1C] font-medium hover:bg-[#F2F2F2]",
+  activeLightSurface: "bg-[#333333] text-white font-bold shadow-xs",
+  inactiveLightSurface:
+    "bg-white text-[#333333] border border-[#D9D9D9] font-medium hover:bg-[#F4F9EC] hover:border-[#8A8A8A]",
+} as const;
 
-  // Button sizes with min 44px touch targets on mobile for primary interaction
-  button: {
-    sm: "inline-flex items-center justify-center gap-2 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-1 select-none",
-    md: "inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold transition active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-1 select-none",
-    lg: "inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] rounded-xl text-sm sm:text-base font-bold transition active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-1 select-none",
-    icon: "inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl transition active:scale-95 cursor-pointer focus:outline-none focus:ring-2 select-none",
-    variants: {
-      primary:
-        "bg-[#47701E] text-white hover:bg-[#3B5E18] active:bg-[#2F4B13] focus:ring-[#47701E] shadow-xs font-semibold",
-      secondary:
-        "bg-[#3F6B1A] text-white hover:bg-[#345915] active:bg-[#2A4711] focus:ring-[#3F6B1A] shadow-xs font-semibold",
-      outline:
-        "bg-white text-gray-800 border border-gray-300 hover:bg-gray-50 hover:border-gray-400 focus:ring-gray-300 shadow-2xs font-semibold",
-      ghost:
-        "bg-transparent text-gray-700 hover:bg-gray-100 hover:text-gray-900 focus:ring-gray-200 font-medium",
-      destructive:
-        "bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 focus:ring-rose-500 shadow-xs font-semibold",
-    },
-  },
+export const PF_BADGE = {
+  /** Small status badge: 26px height, 12px horizontal padding, 12px font */
+  sm: "inline-flex items-center gap-1.5 h-[26px] px-3 rounded-full border font-heading font-semibold text-[12px] whitespace-nowrap leading-none",
+  /** Medium status badge: 30px height, 14px horizontal padding, 13px font */
+  md: "inline-flex items-center gap-2 h-[30px] px-3.5 rounded-full border font-heading font-bold text-[13px] whitespace-nowrap leading-none",
+} as const;
 
-  // Input styles: consistent 44px touch height, clear focus rings and radius
-  input: {
-    base: "w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 min-h-[44px] text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#7BB042] focus:outline-none focus:ring-2 focus:ring-[#7BB042]/30 transition",
-    label: "block text-sm font-semibold text-gray-800 mb-1.5",
-    helper: "text-xs text-gray-500 mt-1",
-    error: "text-xs text-rose-600 mt-1 font-medium",
-  },
+export const PF_FORM = {
+  /** Input / Select: 48px height, 16px horizontal padding, 12px vertical padding, 16px font, 8px radius */
+  input:
+    "w-full min-h-[48px] px-4 py-3 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] placeholder:text-[#767676] focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:border-[#47701E] transition",
+  /** Textarea: 16px horizontal padding, 12px vertical padding, 16px font, 8px radius */
+  textarea:
+    "w-full px-4 py-3 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] placeholder:text-[#767676] focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:border-[#47701E] transition resize-none",
+  /** Label: 14px font, 8px gap to input via parent space-y-2 */
+  label: "block font-heading font-semibold text-[14px] text-[#333333]",
+} as const;
 
-  // Centralized typography scale tokens
-  typography: {
-    display: "font-heading font-extrabold text-3xl sm:text-5xl md:text-6xl lg:text-[64px] xl:text-[68px] tracking-tight leading-[1.08]",
-    h1: "font-heading font-bold text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-tight",
-    h2: "font-heading font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight",
-    h3: "font-heading font-bold text-xl sm:text-2xl leading-snug",
-    h4: "font-heading font-bold text-lg sm:text-xl",
-    bodyLarge: "text-base sm:text-lg leading-relaxed",
-    body: "text-sm sm:text-base leading-relaxed text-gray-600",
-    bodySmall: "text-xs sm:text-sm text-gray-500",
-    eyebrow: "text-xs sm:text-sm font-semibold tracking-wider uppercase",
-    caption: "text-xs text-gray-500",
-  },
+export const PF_ICON = {
+  inline: "w-4 h-4 shrink-0",
+  button: "w-[18px] h-[18px] shrink-0",
+  standard: "w-5 h-5 shrink-0",
+  nav: "w-5 h-5 shrink-0",
+  large: "w-6 h-6 shrink-0",
+  feature: "w-8 h-8 shrink-0",
+} as const;
 
-  // Cards
-  card: {
-    base: "bg-white rounded-2xl border border-gray-200/90 p-5 sm:p-6 shadow-xs",
-    hover: "hover:border-gray-300 hover:shadow-sm transition",
-  },
-
-  // Modals & Popovers
-  modal: {
-    backdrop:
-      "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 sm:p-6 overflow-y-auto animate-in fade-in-50",
-    panel:
-      "bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative my-auto animate-in zoom-in-95",
-    header: "flex items-center justify-between pb-3.5 border-b border-gray-100 mb-4",
-    footer: "flex items-center justify-end gap-3 pt-4 border-t border-gray-100 mt-5",
-  },
+export const PF_TYPE = {
+  h1: "font-heading font-bold text-[32px] lg:text-[40px] leading-[1.15] tracking-tight",
+  h2: "font-heading font-bold text-[26px] lg:text-[32px] leading-[1.2] tracking-tight",
+  h3: "font-heading font-bold text-[22px] lg:text-[24px] leading-[1.25] tracking-tight",
+  h4: "font-heading font-semibold text-[20px] leading-[1.3]",
+  body: "font-sans font-normal text-[16px] leading-[1.6]",
+  supporting: "font-sans font-normal text-[14px] leading-[1.5]",
+  meta: "font-sans font-normal text-[12px] leading-[1.4]",
 } as const;

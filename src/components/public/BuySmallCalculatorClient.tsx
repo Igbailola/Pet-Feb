@@ -39,8 +39,6 @@ import {
   type BuySmallPolicyConfig,
 } from "@/services/buy-small/types";
 
-const STANDARD_INSTALLATION_FEE = 120000;
-
 const FAQS = [
   {
     q: "How does the Buy Small application and approval process work?",
@@ -96,7 +94,6 @@ export function BuySmallCalculatorClient({
   const [selectedPkgId, setSelectedPkgId] = useState(initialProduct?.id || "");
   const [depositPct, setDepositPct] = useState<number>(defaultDeposit);
   const [frequency, setFrequency] = useState<BuySmallFrequency>(frequencies[0]);
-  const [includeInstallation, setIncludeInstallation] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   // Application modal state
@@ -140,8 +137,8 @@ export function BuySmallCalculatorClient({
 
   const planMath = calculateBuySmallPlan({
     productPrice: Number(selectedPkg?.price || 0),
-    installationIncluded: Boolean(selectedPkg) && includeInstallation,
-    installationFee: STANDARD_INSTALLATION_FEE,
+    installationIncluded: false,
+    installationFee: 0,
     depositPercent: depositPct,
     frequency,
     installmentCount,
@@ -188,7 +185,7 @@ export function BuySmallCalculatorClient({
         productIdOrSlug: selectedPkg.id,
         depositPercent: depositPct,
         frequency,
-        installationIncluded: includeInstallation,
+        installationIncluded: false,
         installationAddress: address,
         installationState: installState,
         customerNotes: customerNotes || undefined,
@@ -321,19 +318,19 @@ export function BuySmallCalculatorClient({
         {/* ── 2. How It Works ──────────────── */}
         <section
           id="how-it-works"
-          className="bg-[#F5B82E] rounded-[32px] border-b border-[#D9D9D9] py-[80px] px-6 sm:px-10 lg:px-8 xl:px-10 scroll-mt-24 shadow-sm"
+          className="bg-[#F5B82E] rounded-[24px] sm:rounded-[32px] border-b border-[#D9D9D9] py-10 sm:py-[80px] px-4 sm:px-10 lg:px-8 xl:px-10 scroll-mt-24 shadow-sm"
         >
-          <div className="max-w-[1440px] mx-auto space-y-[32px]">
+          <div className="max-w-[1440px] mx-auto space-y-6 sm:space-y-[32px]">
             <div className="text-center space-y-[8px]">
-              <h2 className="font-heading font-bold text-[28px] sm:text-[32px] text-[#1B1C1C] tracking-[-0.64px]">
+              <h2 className="font-heading font-bold text-[24px] sm:text-[32px] text-[#1B1C1C] tracking-[-0.64px]">
                 How Buy Small Works
               </h2>
-              <p className="font-sans font-normal text-[18px] sm:text-[20px] text-[#42493A] leading-[1.6] max-w-3xl mx-auto">
+              <p className="font-sans font-normal text-[15px] sm:text-[20px] text-[#42493A] leading-[1.6] max-w-3xl mx-auto">
                 Application review, administrator approval, verified initial deposit, and transparent installment tracking.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[24px] pt-[16px]">
+            <div className="mobile-z-stack grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[24px] pt-1 sm:pt-[16px]">
               {[
                 {
                   step: "01",
@@ -362,7 +359,7 @@ export function BuySmallCalculatorClient({
               ].map((card) => (
                 <div
                   key={card.step}
-                  className="bg-black border border-[#EBEBEB] rounded-[16px] p-[25px] flex flex-col justify-between min-h-[290px]"
+                  className="bg-black border border-[#EBEBEB] rounded-[16px] p-5 sm:p-[25px] flex flex-col justify-between min-h-[240px] sm:min-h-[290px]"
                 >
                   <div className="space-y-[12px]">
                     <div className="w-[48px] h-[48px] rounded-[12px] bg-[#FEF8EA] border border-[#EBEBEB] flex items-center justify-center font-heading font-bold text-[16px] text-[#8A5A00]">
@@ -388,7 +385,7 @@ export function BuySmallCalculatorClient({
         {/* ── 3. Interactive Calculator (7/5 Desktop Grid) ──────── */}
         <section
           id="calculator"
-          className="bg-black rounded-[32px] py-[80px] px-2 sm:px-4 lg:px-6 scroll-mt-24 shadow-md text-white"
+          className="bg-black rounded-[24px] sm:rounded-[32px] py-8 sm:py-[80px] px-3 sm:px-4 lg:px-6 scroll-mt-24 shadow-md text-white"
         >
           <div className="max-w-[1440px] mx-auto space-y-[32px]">
             <div className="space-y-[8px]">
@@ -408,12 +405,6 @@ export function BuySmallCalculatorClient({
                 Select a solar product from our catalog, choose your initial deposit percentage, and preview your installment breakdown.
               </p>
             </div>
-
-            {!policy.is_production_approved && (
-              <div className="bg-[#FEF8E7] border border-[#FBE29A] text-[#5C3D00] rounded-[12px] px-4 py-3 text-xs sm:text-sm">
-                <strong>Prototype Plan Schedule Notice:</strong> Deposit options and sample repayment intervals shown here use Pet-Feb&apos;s configurable prototype settings. Final commercial policies (duration, grace periods, late fees, cancellation, and ownership transfer) require formal Pet-Feb approval.
-              </div>
-            )}
 
             <div className="bg-[#FBF9F8] rounded-[16px] border border-[#D9D9D9] grid grid-cols-1 lg:grid-cols-12 overflow-hidden shadow-lg text-[#1B1C1C]">
               {/* Left Column */}
@@ -534,37 +525,6 @@ export function BuySmallCalculatorClient({
                     })}
                   </div>
                 </div>
-
-                {/* 4. Optional Installation */}
-                <div className="bg-white border border-[#D9D9D9] rounded-[12px] p-[16px] flex items-center justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <ShieldCheck className="w-5 h-5 text-[#47701E] shrink-0 mt-0.5" />
-                    <div>
-                      <div className="font-heading font-semibold text-[14px] text-[#1B1C1C]">
-                        Include Installation Add-On (+{formatNaira(STANDARD_INSTALLATION_FEE)})
-                      </div>
-                      <div className="font-sans text-[12px] text-[#5C5C5C]">
-                        Optional installation &amp; commissioning bundled into the Buy Small plan total.
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={includeInstallation}
-                    onClick={() => setIncludeInstallation(!includeInstallation)}
-                    aria-label="Toggle installation add-on"
-                    className={`no-btn-slide w-[44px] h-[24px] rounded-full p-0.5 transition cursor-pointer shrink-0 ${
-                      includeInstallation ? "bg-[#47701E]" : "bg-gray-300"
-                    }`}
-                  >
-                    <div
-                      className={`w-[20px] h-[20px] rounded-full bg-white transition-transform ${
-                        includeInstallation ? "translate-x-5" : "translate-x-0"
-                      }`}
-                    />
-                  </button>
-                </div>
               </div>
 
               {/* Right Column: Plan Summary */}
@@ -603,14 +563,6 @@ export function BuySmallCalculatorClient({
                         {formatNaira(selectedPkg?.price || 0)}
                       </span>
                     </div>
-                    {includeInstallation && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#5C5C5C]">Installation Add-On</span>
-                        <span className="font-medium text-black">
-                          {formatNaira(STANDARD_INSTALLATION_FEE)}
-                        </span>
-                      </div>
-                    )}
                     <div className="flex items-center justify-between font-semibold text-[#3F6B1A]">
                       <span>Required Initial Deposit ({depositPct}%)</span>
                       <span>{formatNaira(planMath.depositAmount)}</span>

@@ -124,7 +124,7 @@ export function ItemThresholdDialog({
           <button
             type="submit"
             disabled={isPending || !isValid}
-            className="no-btn-slide inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#7BB042] text-white text-xs sm:text-sm font-semibold hover:bg-[#669632] disabled:opacity-50 cursor-pointer"
+            className="no-btn-slide inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-[8px] bg-[#47701E] text-white text-xs sm:text-sm font-semibold hover:bg-[#3B5E18] disabled:opacity-50 cursor-pointer"
           >
             {isPending ? (
               <Loader2 size={14} className="animate-spin" />
@@ -247,7 +247,7 @@ export function GlobalInventorySettingsDialog({
           <button
             type="submit"
             disabled={isPending || !isValid}
-            className="no-btn-slide inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#7BB042] text-white text-xs sm:text-sm font-semibold hover:bg-[#669632] disabled:opacity-50 cursor-pointer"
+            className="no-btn-slide inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-[8px] bg-[#47701E] text-white text-xs sm:text-sm font-semibold hover:bg-[#3B5E18] disabled:opacity-50 cursor-pointer"
           >
             {isPending ? (
               <Loader2 size={14} className="animate-spin" />

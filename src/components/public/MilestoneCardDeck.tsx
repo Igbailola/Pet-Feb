@@ -176,8 +176,8 @@ export function MilestoneCardDeck({ milestones, closing }: MilestoneCardDeckProp
     Math.max(0, Math.round(progress))
   );
 
-  // ── Fallback for Mobile (< 768px) and Reduced-Motion: Standard readable vertical list ──
-  if (isMobile || reducedMotion) {
+  // ── Reduced-Motion Fallback: Static readable vertical list ──
+  if (reducedMotion) {
     return (
       <div className="space-y-5 pt-2">
         {milestones.map((milestone, idx) => (
@@ -211,6 +211,67 @@ export function MilestoneCardDeck({ milestones, closing }: MilestoneCardDeckProp
             />
             <p>{closing}</p>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Mobile (< 768px): Sticky Z-Index Layered Stacking Deck ──
+  if (isMobile) {
+    return (
+      <div className="relative space-y-5 pt-2 pb-4">
+        {milestones.map((milestone, idx) => (
+          <div
+            key={idx}
+            style={{
+              top: `${92 + idx * 10}px`,
+              zIndex: 10 + idx,
+            }}
+            className="sticky bg-black text-white rounded-[24px] p-5 sm:p-7 border border-white/15 shadow-[0_-10px_28px_rgba(0,0,0,0.35),0_8px_20px_rgba(0,0,0,0.2)] transition-transform duration-300"
+          >
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-6 h-6 rounded-full bg-[#7BB042]/20 flex items-center justify-center shrink-0">
+                  <Check className="w-3.5 h-3.5 text-[#7BB042]" strokeWidth={2.5} />
+                </div>
+                <h3 className="font-heading font-bold text-[17px] sm:text-xl text-white leading-snug">
+                  <span className="text-[#7BB042]">{milestone.period}</span> —{" "}
+                  {milestone.title}
+                </h3>
+              </div>
+              <span className="text-[11px] font-heading font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-[#C3E49E] shrink-0">
+                {String(idx + 1).padStart(2, "0")}/{String(totalCards).padStart(2, "0")}
+              </span>
+            </div>
+            <div className="space-y-2.5 text-gray-300 text-[13px] sm:text-sm leading-relaxed pl-8">
+              {milestone.paragraphs.map((p, pIdx) => (
+                <p key={pIdx}>{p}</p>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        {/* Closing commitment card — crowns the mobile Z-index stack */}
+        <div
+          style={{
+            top: `${92 + milestones.length * 10}px`,
+            zIndex: 10 + milestones.length,
+          }}
+          className="sticky bg-black text-white rounded-[24px] p-5 sm:p-7 border border-[#7BB042]/50 shadow-[0_-12px_32px_rgba(0,0,0,0.4),0_10px_24px_rgba(0,0,0,0.22)] font-heading font-medium text-sm sm:text-base leading-relaxed"
+        >
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="inline-flex items-center gap-2 text-xs font-heading font-bold uppercase tracking-wider text-[#F5B82E]">
+              <span
+                className="w-2.5 h-2.5 rounded-full bg-[#F5B82E] shrink-0"
+                aria-hidden="true"
+              />
+              <span>Our Pledge</span>
+            </span>
+            <span className="text-[11px] font-heading font-bold px-2.5 py-0.5 rounded-full bg-[#F5B82E]/15 text-[#F5B82E] shrink-0">
+              {String(totalCards).padStart(2, "0")}/{String(totalCards).padStart(2, "0")}
+            </span>
+          </div>
+          <p className="text-white/95">{closing}</p>
         </div>
       </div>
     );

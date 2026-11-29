@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { motion, useInView, useReducedMotion } from "motion/react";
+import { useIsMobile } from "./useIsMobile";
 
 interface FloatingImageProps {
   children: React.ReactNode;
@@ -9,6 +10,8 @@ interface FloatingImageProps {
   distance?: number;
   /** Full cycle duration in seconds (default: 2.6s) */
   duration?: number;
+  /** Disable continuous bounce below the sm breakpoint (< 640px) */
+  disableOnMobile?: boolean;
   className?: string;
 }
 
@@ -23,13 +26,15 @@ export function FloatingBounce({
   children,
   distance = 8,
   duration = 2.6,
+  disableOnMobile = false,
   className = "",
 }: FloatingImageProps) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { margin: "0px 0px -10% 0px" });
   const shouldReduceMotion = useReducedMotion();
+  const isMobile = useIsMobile();
 
-  if (shouldReduceMotion) {
+  if (shouldReduceMotion || (disableOnMobile && isMobile)) {
     return <div className={className}>{children}</div>;
   }
 

@@ -62,7 +62,7 @@ export function SubmitButton({ pending, label = "Save" }: { pending: boolean; la
     <button
       type="submit"
       disabled={pending}
-      className="no-btn-slide inline-flex items-center justify-center gap-2 bg-[#47701E] text-white font-semibold rounded-lg px-4 py-2.5 min-h-[42px] text-sm hover:bg-[#3B5E18] active:bg-[#2F4B13] focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+      className="no-btn-slide inline-flex items-center justify-center gap-2 bg-[#47701E] text-white font-semibold rounded-[8px] px-4 py-2.5 min-h-[44px] text-[14px] hover:bg-[#3B5E18] active:bg-[#2F4B13] focus:outline-none focus:ring-2 focus:ring-[#47701E] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
     >
       {pending && <Loader2 size={15} className="animate-spin" />}
       {pending ? "Saving…" : label}
@@ -285,7 +285,7 @@ export function StatusBadge({ status, label }: { status: string; label?: string 
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${style}`}
+      className={`inline-flex items-center gap-1.5 h-[26px] px-3 rounded-full text-[12px] font-medium border whitespace-nowrap leading-none ${style}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} aria-hidden="true" />
       <span>{display}</span>

@@ -59,17 +59,17 @@ export function PublicStockBadge({
 
   const sizeClasses =
     size === "md"
-      ? "px-3 py-1 text-xs gap-1.5"
-      : "px-2.5 py-0.5 text-[11px] gap-1";
+      ? "h-[34px] px-4 text-[13px] font-bold gap-2"
+      : "h-[32px] px-3.5 text-[12px] font-bold gap-1.5";
 
   return (
     <span
       role="status"
       aria-label={`Availability: ${meta.label}`}
-      className={`inline-flex items-center rounded-full border font-heading font-bold whitespace-nowrap leading-none ${sizeClasses} ${style.container} ${className}`}
+      className={`inline-flex items-center rounded-full border font-heading whitespace-nowrap leading-none ${sizeClasses} ${style.container} ${className}`}
     >
       <Icon
-        className={`${size === "md" ? "w-3.5 h-3.5" : "w-3 h-3"} shrink-0 ${style.iconClass}`}
+        className={`w-4 h-4 shrink-0 ${style.iconClass}`}
         aria-hidden="true"
       />
       <span>{meta.label}</span>

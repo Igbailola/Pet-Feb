@@ -71,7 +71,7 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
             </span>
           </div>
 
-          <h2 className="font-heading font-bold text-2xl sm:text-[34px] text-black tracking-[-0.64px] leading-[1.18] max-w-[520px]">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-4xl text-black tracking-tight leading-tight max-w-[520px]">
             Start with 30 percent. Pay the rest weekly, biweekly or monthly.
           </h2>
 
@@ -84,7 +84,7 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
               href="/buy-small"
               className="px-5 py-3.5 sm:px-6 sm:py-4 rounded-[12px] text-sm sm:text-base font-bold font-heading bg-black border-2 border-[#7BB042] text-[#7BB042] hover:bg-black/90 transition inline-flex items-center gap-2.5 shadow-sm"
             >
-              <span>See Our Buy Small Works</span>
+              <span>See How Buy Small Works</span>
               <ArrowRight className="w-4 h-4 text-[#7BB042]" />
             </Link>
           </div>
@@ -115,8 +115,9 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
                 <button
                   type="button"
+                  aria-pressed={selectedSystemType === "Commercial"}
                   onClick={() => setSelectedSystemType("Commercial")}
-                  className={`sm:col-span-4 h-[38px] px-3 rounded-[8px] text-xs font-bold transition flex items-center justify-center gap-1.5 font-heading cursor-pointer ${
+                  className={`no-btn-slide sm:col-span-4 min-h-[40px] px-4 rounded-full text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 font-heading cursor-pointer ${
                     selectedSystemType === "Commercial"
                       ? "bg-[#7BB042] text-white shadow-xs"
                       : "bg-[#D6E7C4] text-[#1B1C1C] hover:bg-white"
@@ -135,7 +136,7 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
                     onFocus={() => setSelectedSystemType("Commercial")}
                     onChange={(e) => handleSelectCommercialProduct(e.target.value)}
                     disabled={commercialProducts.length === 0}
-                    className="w-full h-[38px] pl-3 pr-8 rounded-[8px] bg-white text-[#1B1C1C] text-xs font-medium font-sans border border-[#D9D9D9] focus:outline-none focus:ring-2 focus:ring-[#7BB042] appearance-none truncate cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full min-h-[44px] sm:min-h-0 sm:h-[40px] pl-3 pr-8 rounded-[8px] bg-white text-[#1B1C1C] text-xs font-medium font-sans border border-[#D9D9D9] focus:outline-none focus:ring-2 focus:ring-[#7BB042] appearance-none truncate cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <option value="">
                       {commercialProducts.length > 0
@@ -164,8 +165,9 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
                 <button
                   type="button"
+                  aria-pressed={selectedSystemType === "Residence"}
                   onClick={() => setSelectedSystemType("Residence")}
-                  className={`sm:col-span-4 h-[38px] px-3 rounded-[8px] text-xs font-bold transition flex items-center justify-center gap-1.5 font-heading cursor-pointer ${
+                  className={`no-btn-slide sm:col-span-4 min-h-[40px] px-4 rounded-full text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 font-heading cursor-pointer ${
                     selectedSystemType === "Residence"
                       ? "bg-[#7BB042] text-white shadow-xs"
                       : "bg-[#D6E7C4] text-[#1B1C1C] hover:bg-white"
@@ -184,7 +186,7 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
                     onFocus={() => setSelectedSystemType("Residence")}
                     onChange={(e) => handleSelectResidenceProduct(e.target.value)}
                     disabled={residenceProducts.length === 0}
-                    className="w-full h-[38px] pl-3 pr-8 rounded-[8px] bg-white text-[#1B1C1C] text-xs font-medium font-sans border border-[#D9D9D9] focus:outline-none focus:ring-2 focus:ring-[#7BB042] appearance-none truncate cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full min-h-[44px] sm:min-h-0 sm:h-[40px] pl-3 pr-8 rounded-[8px] bg-white text-[#1B1C1C] text-xs font-medium font-sans border border-[#D9D9D9] focus:outline-none focus:ring-2 focus:ring-[#7BB042] appearance-none truncate cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <option value="">
                       {residenceProducts.length > 0
@@ -213,8 +215,9 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
                 <button
                   key={pct}
                   type="button"
+                  aria-pressed={depositPct === pct}
                   onClick={() => setDepositPct(pct)}
-                  className={`py-2 px-3 rounded-[10px] text-xs transition font-heading cursor-pointer text-center ${
+                  className={`no-btn-slide min-h-[40px] py-2 px-4 rounded-full text-[13px] transition-colors font-heading cursor-pointer text-center ${
                     depositPct === pct
                       ? "bg-[#7BB042] text-white font-bold shadow-xs"
                       : "bg-[#1A1A1A] border border-white/10 text-gray-300 font-medium hover:bg-white/10"

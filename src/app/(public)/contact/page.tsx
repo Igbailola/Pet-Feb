@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { getPublishedBanner } from "@/lib/banner-queries";
-import { BannerPicture } from "@/components/public/BannerPicture";
 import {
   MapPin,
   PhoneCall,
@@ -40,37 +38,38 @@ const BRANCHES: BranchLocation[] = [
     city: "Port Harcourt",
     badge: "Head Office",
     name: "Pet-Feb Solar — Port Harcourt Head Office",
-    address: "Plot 23 Binabi Street, GRA Phase 1, Port Harcourt, Rivers State, 840100, NG",
+    address: "No 312 NTA Road, Suite 4 Fidelia Mall, Port Harcourt, Rivers State, Nigeria",
     phone: "+234 813 585 4054",
     whatsapp: "+234 813 585 4054",
     hours: "Monday – Friday: 8:00 AM – 5:30 PM • Saturday: 9:00 AM – 2:00 PM",
-    directionsUrl: "https://maps.google.com/?q=Plot+23+Binabi+Street+GRA+1+Port+Harcourt",
+    directionsUrl: "https://maps.google.com/?q=No+312+NTA+Road+Suite+4+Fidelia+Mall+Port+Harcourt+Rivers+State+Nigeria",
     isConfirmed: true,
   },
   {
     city: "Abuja",
-    badge: "Regional Hub",
-    name: "Pet-Feb Solar — Abuja Liaison Desk",
-    address: "Central Business District / Garki Hub, Abuja (FCT), Nigeria",
+    badge: "Regional Office",
+    name: "Pet-Feb Solar — Abuja Office",
+    address: "Plot 436 Ali Muhammed Zara Street, Central Business District, 900103, Abuja, Nigeria",
     phone: "+234 813 585 4054",
     whatsapp: "+234 813 585 4054",
     hours: "Monday – Friday: 8:30 AM – 5:00 PM",
-    isConfirmed: false,
+    directionsUrl: "https://maps.google.com/?q=Plot+436+Ali+Muhammed+Zara+Street+Central+Business+District+900103+Abuja+Nigeria",
+    isConfirmed: true,
   },
   {
     city: "Lagos",
-    badge: "Commercial Desk",
-    name: "Pet-Feb Solar — Lagos Operations Desk",
-    address: "Victoria Island / Ikeja Dispatch Network, Lagos State, Nigeria",
+    badge: "Lagos Office",
+    name: "Pet-Feb Solar — Lagos Office",
+    address: "Block 6, Plot 12, Obafemi Omowaye Street, Magodo GRA Phase 1, Isheri, Lagos, Nigeria",
     phone: "+234 813 585 4054",
     whatsapp: "+234 813 585 4054",
     hours: "Monday – Friday: 8:30 AM – 5:00 PM",
-    isConfirmed: false,
+    directionsUrl: "https://maps.google.com/?q=Block+6+Plot+12+Obafemi+Omowaye+Street+Magodo+GRA+Phase+1+Isheri+Lagos+Nigeria",
+    isConfirmed: true,
   },
 ];
 
 export default async function ContactPage() {
-  const heroBanner = await getPublishedBanner("contact.hero");
   return (
     <div className="bg-white min-h-screen text-[#333333] pb-20 font-sans">
       {/* ── 1. Page Header & Hero Band matching Pet-Feb Standard Design ────────────────── */}
@@ -98,56 +97,50 @@ export default async function ContactPage() {
           </div>
         </ScrollReveal>
 
-        {/* Hero Banner Card with Real Headquarters / Team Facility Photo */}
+        {/* Hero Banner Card with Clean Architectural Solar Facility Photo */}
         <ScrollScale from={0.95} rise={28}>
           <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[220px] sm:h-[480px] lg:h-[580px] w-full shadow-lg mb-8 sm:mb-16 bg-black">
             <ParallaxLayer travel={16} scaleFrom={1.04} className="absolute inset-0">
-              <BannerPicture
-                banner={heroBanner}
-                className="w-full h-full object-cover"
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/bannerimages/contact-page-banner.jpg"
+                alt="Pet-Feb Solar modern solar-powered headquarters facade at golden hour"
+                className="w-full h-full object-cover object-center"
+                loading="eager"
+                decoding="async"
               />
             </ParallaxLayer>
 
             {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
 
             {/* Top Floating Badge Row — hidden on mobile */}
             <div className="absolute top-6 left-6 right-6 hidden sm:flex flex-wrap items-center justify-between gap-3 z-10">
               <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-heading font-bold bg-[#7BB042] text-white shadow-sm">
                 <MapPin className="w-4 h-4 text-white" />
-                <span>Head Office: Plot 23 Binabi Street, GRA 1, Port Harcourt</span>
+                <span>Head Office: No 312 NTA Road, Suite 4 Fidelia Mall, Port Harcourt</span>
               </span>
 
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-black/65 text-white backdrop-blur-md border border-white/20">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-black/75 text-white border border-white/20">
                 <Clock className="w-3.5 h-3.5 text-[#F5B82E]" />
                 <span>Mon–Fri: 8:00 AM – 5:30 PM • Sat: 9:00 AM – 2:00 PM</span>
               </span>
             </div>
 
             {/* Bottom Floating Content Container */}
-            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-10 lg:p-14 flex flex-col gap-3 sm:gap-6 max-w-[1280px] z-10">
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-4">
+            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-8 lg:p-10 flex flex-col gap-3 sm:gap-4 max-w-[1280px] z-10">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
                 <a
                   href="#enquiry-form"
-                  className="bg-[#47701E] text-white font-heading font-bold text-[14px] sm:text-[18px] px-5 sm:px-7 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-md inline-flex items-center justify-center gap-2"
+                  className="bg-[#47701E] text-white font-heading font-bold text-[13px] sm:text-[14px] h-[42px] sm:h-[44px] px-4 sm:px-5 rounded-[10px] hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-md inline-flex items-center justify-center gap-2"
                 >
                   <span>Send an Enquiry</span>
                   <ArrowRight className="w-4 h-4" />
                 </a>
 
                 <a
-                  href="https://wa.me/2348135854054?text=Hello%20Pet-Feb%20Solar,%20I%20would%20like%20to%20make%20an%20enquiry"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-[#25D366] text-white font-heading font-semibold text-[14px] sm:text-[18px] px-5 sm:px-6 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#1EBE5D] transition shadow-md inline-flex items-center justify-center gap-2"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Chat on WhatsApp</span>
-                </a>
-
-                <a
                   href="tel:+2348135854054"
-                  className="hidden sm:inline-flex border border-white/60 text-white font-heading font-semibold text-[16px] sm:text-[18px] px-6 py-4 rounded-[16px] hover:bg-white/10 transition backdrop-blur-sm items-center gap-2"
+                  className="inline-flex border border-white/60 text-white font-heading font-semibold text-[13px] sm:text-[14px] h-[42px] sm:h-[44px] px-4 sm:px-5 rounded-[10px] hover:bg-white/10 transition bg-black/45 items-center justify-center gap-2"
                 >
                   <PhoneCall className="w-4 h-4 text-[#7BB042]" />
                   <span>+234 813 585 4054</span>

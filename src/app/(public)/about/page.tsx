@@ -162,7 +162,7 @@ export default async function AboutPage() {
             <div className="lg:col-span-5 lg:sticky lg:top-[124px] self-start">
               <div className="group w-full bg-black rounded-[24px] overflow-hidden shadow-[0px_8px_28px_rgba(0,0,0,0.22)] text-white p-4 space-y-4 transition-all duration-300 motion-safe:hover:-translate-y-1">
                 <ParallaxLayer travel={14}>
-                  <FloatingBounce distance={6} duration={2.8}>
+                  <FloatingBounce distance={6} duration={2.8} disableOnMobile>
                     <div className="relative w-full h-[320px] sm:h-[380px] rounded-xl overflow-hidden bg-neutral-900">
                       <Image
                         src="/figma-assets/about-ceo-petra.webp"

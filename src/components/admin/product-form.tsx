@@ -647,8 +647,8 @@ export function ProductForm({
                   className="w-full rounded-lg border border-[#D9D9D9] bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-500 cursor-not-allowed"
                 />
                 <p className="text-[11px] text-[#5C5C5C]">
-                  Non-SHS products ({categoryVal || "this category"}) automatically display{" "}
-                  <strong>N/A</strong> for the Compatibility Bundle Accessory on the product detail page.
+                  Compatibility Bundle Accessories apply only to Solar Home System (SHS) products and are not shown on{" "}
+                  {categoryVal || "non-SHS"} product detail pages.
                 </p>
               </div>
             )}

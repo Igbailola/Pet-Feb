@@ -12,6 +12,8 @@ interface ScrollScaleProps {
   clipInset?: number;
   /** Vertical rise in px while expanding */
   rise?: number;
+  /** Disable scroll-linked transform below the sm breakpoint (< 640px) */
+  disableOnMobile?: boolean;
   className?: string;
 }
 
@@ -25,6 +27,7 @@ export function ScrollScale({
   from = 0.84,
   clipInset = 0,
   rise = 40,
+  disableOnMobile = false,
   className = "",
 }: ScrollScaleProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -45,7 +48,7 @@ export function ScrollScale({
     [`inset(${clipInset}% ${clipInset}% ${clipInset}% ${clipInset}% round 32px)`, "inset(0% 0% 0% 0% round 0px)"],
   );
 
-  if (reduce) {
+  if (reduce || (disableOnMobile && isMobile)) {
     return (
       <div ref={ref} className={className}>
         {children}

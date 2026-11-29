@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedBanner } from "@/lib/banner-queries";
-import { BannerActionLink, BannerPicture } from "@/components/public/BannerPicture";
+import { BannerActionLink } from "@/components/public/BannerPicture";
+import { MobileSwipeHint } from "@/components/public/MobileSwipeHint";
 import {
   GraduationCap,
   Wrench,
@@ -225,18 +226,22 @@ export default async function TrainingPage() {
           </div>
         </ScrollReveal>
 
-        {/* Hero Banner Card with Real Pet-Feb Training Photo */}
+        {/* Hero Banner Card with Clean Solar Academy Photo */}
         <ScrollScale from={0.95} rise={28}>
-          <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[220px] sm:h-[500px] lg:h-[640px] w-full shadow-lg mb-8 sm:mb-16 bg-black">
+          <div className="relative rounded-[20px] sm:rounded-[31px] overflow-hidden h-[220px] sm:h-[480px] lg:h-[580px] w-full shadow-lg mb-8 sm:mb-16 bg-black">
             <ParallaxLayer travel={16} scaleFrom={1.04} className="absolute inset-0">
-              <BannerPicture
-                banner={heroBanner}
-                className="w-full h-full object-cover"
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/bannerimages/training-page-banner.jpg"
+                alt="Pet-Feb Solar Academy engineers inspecting a rooftop monocrystalline solar panel array"
+                className="w-full h-full object-cover object-center"
+                loading="eager"
+                decoding="async"
               />
             </ParallaxLayer>
 
             {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
 
             {/* Top Floating Badge Row — hidden on mobile */}
             <div className="absolute top-6 left-6 right-6 hidden sm:flex flex-wrap items-center justify-between gap-3 z-10">
@@ -245,18 +250,18 @@ export default async function TrainingPage() {
                 <span>Pet-Feb Solar Engineering Academy</span>
               </span>
 
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-black/65 text-white backdrop-blur-md border border-white/20">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-black/75 text-white border border-white/20">
                 <MapPin className="w-3.5 h-3.5 text-[#F5B82E]" />
                 <span>Accredited Practical Workshops · Nationwide Cohorts</span>
               </span>
             </div>
 
             {/* Bottom Floating Content Container */}
-            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-10 lg:p-14 flex flex-col gap-3 sm:gap-6 max-w-[1280px] z-10">
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-4">
+            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-8 lg:p-10 flex flex-col gap-3 sm:gap-4 max-w-[1280px] z-10">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
                 <BannerActionLink
                   href={heroBanner.ctaUrl || "/contact?service=training"}
-                  className="bg-[#47701E] text-white font-heading font-bold text-[14px] sm:text-[18px] px-5 sm:px-7 py-3 sm:py-4 rounded-[12px] sm:rounded-[16px] hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-md inline-flex items-center justify-center gap-2"
+                  className="bg-[#47701E] text-white font-heading font-bold text-[13px] sm:text-[14px] h-[42px] sm:h-[44px] px-4 sm:px-5 rounded-[10px] hover:bg-[#3B5E18] active:bg-[#2F4B13] transition shadow-md inline-flex items-center justify-center gap-2"
                 >
                   <span>{heroBanner.ctaLabel || "Enquire for Next Cohort"}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -264,7 +269,7 @@ export default async function TrainingPage() {
 
                 <a
                   href="#programs"
-                  className="hidden sm:inline-flex border border-white/60 text-white font-heading font-semibold text-[16px] sm:text-[18px] px-6 py-4 rounded-[16px] hover:bg-white/10 transition backdrop-blur-sm items-center gap-2"
+                  className="hidden sm:inline-flex border border-white/60 text-white font-heading font-semibold text-[13px] sm:text-[14px] h-[42px] sm:h-[44px] px-4 sm:px-5 rounded-[10px] hover:bg-white/10 transition bg-black/45 items-center justify-center gap-2"
                 >
                   <span>Browse Programmes</span>
                   <ChevronDown className="w-4 h-4" />
@@ -295,7 +300,7 @@ export default async function TrainingPage() {
       <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 space-y-8 sm:space-y-16">
         {/* ── 2. Available Programmes (Black Container matching Figma 6140:4831) ─────────── */}
         <section id="programs" className="scroll-mt-28">
-          <ScrollScale from={0.94} rise={36}>
+          <ScrollScale from={0.94} rise={36} disableOnMobile>
             <div className="bg-black text-white rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-14 space-y-6 sm:space-y-8 shadow-xl">
               <ScrollReveal className="max-w-3xl space-y-2 sm:space-y-3">
                 <div className="flex items-center gap-2.5 sm:gap-3">
@@ -309,7 +314,9 @@ export default async function TrainingPage() {
                 </p>
               </ScrollReveal>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 items-stretch pt-2">
+              <MobileSwipeHint count={PROGRAMS.length} label="programmes" tone="dark" />
+
+              <div className="mobile-card-rail grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 items-stretch pt-2">
                 {PROGRAMS.map((prog) => (
                   <div
                     key={prog.id}
@@ -367,7 +374,7 @@ export default async function TrainingPage() {
 
         {/* ── 3. Practical Skills & Competencies (Light Green Container #D6E7C4) ──────────── */}
         <section>
-          <ScrollScale from={0.94} rise={36}>
+          <ScrollScale from={0.94} rise={36} disableOnMobile>
             <div className="bg-[#D6E7C4] text-gray-950 rounded-[24px] sm:rounded-[32px] p-4 sm:p-10 lg:p-14 space-y-6 sm:space-y-8">
               <ScrollReveal className="max-w-3xl space-y-2 sm:space-y-3">
                 <div className="flex items-center gap-2.5 sm:gap-3">
@@ -381,7 +388,9 @@ export default async function TrainingPage() {
                 </p>
               </ScrollReveal>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 pt-2">
+              <MobileSwipeHint count={COMPETENCIES.length} label="skills" tone="light" />
+
+              <div className="mobile-card-rail mobile-card-rail-compact grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 pt-2">
                 {COMPETENCIES.map((comp, idx) => {
                   const Icon = comp.icon;
                   return (

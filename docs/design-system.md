@@ -528,3 +528,38 @@ Notifications panel: popover on desktop, full page on mobile; items have icon, t
 - Respect `prefers-reduced-motion` and `prefers-color-scheme` is **not** themed in V1 (light only; admin dark mode is out of scope for V1).
 - Print styles for order confirmation, Buy Small agreement and invoices: black on white, no shadows.
 - Keyboard: skip-to-content link, logical tab order, visible focus, `Esc` closes overlays, all carousels operable by keyboard.
+
+---
+
+## 9. Global Production Token Standard (Consolidated 29 November 2026)
+
+Implemented as `:root` CSS custom properties in `src/app/globals.css` (`--pf-*`) and reusable Tailwind presets in `src/lib/design-tokens.ts` (`PF_BTN`, `PF_PILL`, `PF_BADGE`, `PF_FORM`, `PF_ICON`, `PF_TYPE`).
+
+### 9.1 Proportion Preservation Rule
+- Standardising tokens **never** authorises reducing existing product-card heights, product image heights (`280px`/`320px` Homepage, `300px`/`340px`/`360px` Shop), or prominent product CTAs (`View Details`, `Add to Cart`).
+- Where an existing component already exceeds a proposed minimum dimension, preserve its existing visual prominence.
+
+### 9.2 Buttons (`PF_BTN`)
+| Type | Height | Horizontal Padding | Font Size | Brand Fill & Text |
+|---|---:|---:|---:|---|
+| **Primary** | `48px` | `24px` | `16px` (`Space Grotesk 700`) | `#47701E` + `#FFFFFF` (hover light green `#E8F3DA` + `#1F3A0B`, border `#47701E`) |
+| **Secondary** | `48px` | `24px` | `16px` (`Space Grotesk 700`) | `#F5B82E` + `#000000` (hover `#E6A71A`) |
+| **Large CTA** | `56px` | `28px` | `16px` (`Space Grotesk 700`) | `#47701E` + `#FFFFFF` or `#000000` + `#FFFFFF` (on amber) |
+| **Small action** | `44px` | `16px` | `14px` (`Space Grotesk 600`) | `#47701E` + `#FFFFFF` (admin dense actions may use `36px–40px`) |
+| **Outline** | `48px` | `24px` | `16px` (`Space Grotesk 700`) | `#FFFFFF` + `#1F3A0B`, `1.5px solid #3F6B1A` |
+| **Tertiary / Text** | Auto | `0` | `14px` (`Space Grotesk 600`) | Transparent + `#3F6B1A` (or `#FFFFFF` on dark) |
+| **Destructive** | `44px` | `16px` | `14px` (`Space Grotesk 600`) | `#B3261E` + `#FFFFFF` (hover `#961F18`) |
+| **Icon-only** | `44 × 44px` | — | — | Surface-matched (`#F5B82E` Cart, `bg-white/10` social) |
+
+### 9.3 Interactive Pills vs. Informational Status Badges (`PF_PILL`, `PF_BADGE`)
+Interactive pills and status badges are strictly separated:
+- **Interactive pill:** `40px` height (`44px` mobile), `16px` horizontal padding, `14px` font. Active dark-surface pills use `#7BB042` + `#000000` with `.no-btn-slide` (never `#7BB042` + `#FFFFFF`).
+- **Small status badge (`PublicStockBadge` `sm`, Admin `StatusBadge`):** `26px` height, `12px` horizontal padding, `12px` font, `16px` icon (`In Stock`, `Few Left`, `Out of Stock`).
+- **Medium status badge (`PublicStockBadge` `md`):** `30px` height, `14px` horizontal padding, `13px` font, `16px` icon.
+
+### 9.4 Icons, Spacing, Form Controls & Typography (`PF_ICON`, `PF_FORM`, `PF_TYPE`)
+- **Lucide Icons:** Inline `16px`, Button `18px`, Standard `20px`, Navigation `20px`, Large action `24px`, Feature `32px`; standard icon-to-text gap `8px`.
+- **4px Spacing Scale:** `4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80px`.
+- **Form Controls:** `48px` height, `16px` horizontal / `12px` vertical padding, `8px` border radius, `#8A8A8A` border, `14px` label (`8px` label-to-input gap), `16px` input text (prevents iOS zoom), `16px` field-to-field gap.
+- **Typography:** `Space Grotesk` headings (`H1`: `40px` desktop / `32px` mobile, `H2`: `32px` / `26px`, `H3`: `24px` / `22px`, `H4`: `20px`), `Roboto` body (`Body`: `16px`, `Supporting`: `14px`, `Metadata`: `12px`).
+

@@ -148,19 +148,19 @@ export function ContactForm() {
                 });
                 setErrors({});
               }}
-              className="px-6 py-3 rounded-xl text-sm font-bold bg-[#7BB042] text-white hover:bg-[#6EA138] transition cursor-pointer"
+              className="px-6 min-h-[48px] rounded-[12px] text-[16px] font-heading font-bold bg-[#47701E] text-white hover:bg-[#3B5E18] transition cursor-pointer"
             >
               Send Another Enquiry
             </button>
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 1. Full Name */}
             <div className="space-y-2">
-              <label htmlFor="contact-fullName" className="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                Full Name <span className="text-red-500">*</span>
+              <label htmlFor="contact-fullName" className="block text-[14px] font-heading font-semibold text-[#333333]">
+                Full Name <span className="text-[#B3261E]">*</span>
               </label>
               <input
                 id="contact-fullName"
@@ -172,15 +172,15 @@ export function ContactForm() {
                   if (errors.fullName) setErrors({ ...errors, fullName: "" });
                 }}
                 placeholder="Full Name"
-                className={`w-full px-4 py-3.5 rounded-xl border text-sm transition focus:outline-none focus:ring-2 ${
+                className={`w-full min-h-[48px] px-4 py-3 rounded-[8px] border text-[16px] text-[#1B1C1C] transition focus:outline-none focus:ring-2 ${
                   errors.fullName
-                    ? "border-red-400 bg-red-50/40 focus:ring-red-400"
-                    : "border-gray-200 bg-gray-50/50 focus:ring-[#7BB042] focus:bg-white"
+                    ? "border-[#B3261E] bg-[#FCE8E6]/40 focus:ring-[#B3261E]"
+                    : "border-[#8A8A8A] bg-white focus:ring-[#47701E]"
                 }`}
               />
               {errors.fullName && (
-                <p className="text-xs text-red-600 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <p className="text-xs text-[#B3261E] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errors.fullName}</span>
                 </p>
               )}
@@ -188,8 +188,8 @@ export function ContactForm() {
 
             {/* 2. Phone Number */}
             <div className="space-y-2">
-              <label htmlFor="contact-phone" className="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                Phone Number (WhatsApp Preferred) <span className="text-red-500">*</span>
+              <label htmlFor="contact-phone" className="block text-[14px] font-heading font-semibold text-[#333333]">
+                Phone Number (WhatsApp Preferred) <span className="text-[#B3261E]">*</span>
               </label>
               <input
                 id="contact-phone"
@@ -201,26 +201,26 @@ export function ContactForm() {
                   if (errors.phone) setErrors({ ...errors, phone: "" });
                 }}
                 placeholder="0800 000 0000"
-                className={`w-full px-4 py-3.5 rounded-xl border text-sm transition focus:outline-none focus:ring-2 ${
+                className={`w-full min-h-[48px] px-4 py-3 rounded-[8px] border text-[16px] text-[#1B1C1C] transition focus:outline-none focus:ring-2 ${
                   errors.phone
-                    ? "border-red-400 bg-red-50/40 focus:ring-red-400"
-                    : "border-gray-200 bg-gray-50/50 focus:ring-[#7BB042] focus:bg-white"
+                    ? "border-[#B3261E] bg-[#FCE8E6]/40 focus:ring-[#B3261E]"
+                    : "border-[#8A8A8A] bg-white focus:ring-[#47701E]"
                 }`}
               />
               {errors.phone && (
-                <p className="text-xs text-red-600 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <p className="text-xs text-[#B3261E] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errors.phone}</span>
                 </p>
               )}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 3. Location / Area */}
             <div className="space-y-2">
-              <label htmlFor="contact-location" className="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                Location / State <span className="text-red-500">*</span>
+              <label htmlFor="contact-location" className="block text-[14px] font-heading font-semibold text-[#333333]">
+                Location / State <span className="text-[#B3261E]">*</span>
               </label>
               <div className="relative">
                 <select
@@ -230,7 +230,7 @@ export function ContactForm() {
                     setFormData({ ...formData, location: e.target.value });
                     if (errors.location) setErrors({ ...errors, location: "" });
                   }}
-                  className="w-full appearance-none px-4 py-3.5 pr-10 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:bg-white transition cursor-pointer"
+                  className="w-full appearance-none min-h-[48px] px-4 py-3 pr-10 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#47701E] transition cursor-pointer"
                 >
                   {NIGERIAN_STATES.map((st) => (
                     <option key={st} value={st}>
@@ -238,14 +238,14 @@ export function ContactForm() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-gray-500 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-5 h-5 text-gray-600 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
 
             {/* 4. Service Required */}
             <div className="space-y-2">
-              <label htmlFor="contact-service" className="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                Service Required <span className="text-red-500">*</span>
+              <label htmlFor="contact-service" className="block text-[14px] font-heading font-semibold text-[#333333]">
+                Service Required <span className="text-[#B3261E]">*</span>
               </label>
               <div className="relative">
                 <select
@@ -255,7 +255,7 @@ export function ContactForm() {
                     setFormData({ ...formData, serviceRequired: e.target.value });
                     if (errors.serviceRequired) setErrors({ ...errors, serviceRequired: "" });
                   }}
-                  className="w-full appearance-none px-4 py-3.5 pr-10 rounded-xl border border-gray-200 bg-gray-50/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#7BB042] focus:bg-white transition cursor-pointer"
+                  className="w-full appearance-none min-h-[48px] px-4 py-3 pr-10 rounded-[8px] border border-[#8A8A8A] bg-white text-[16px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#47701E] transition cursor-pointer"
                 >
                   {CONFIRMED_SERVICES.map((s) => (
                     <option key={s} value={s}>
@@ -263,15 +263,15 @@ export function ContactForm() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-gray-500 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-5 h-5 text-gray-600 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
           </div>
 
           {/* 5. Message */}
           <div className="space-y-2">
-            <label htmlFor="contact-message" className="block text-xs font-bold uppercase tracking-wider text-gray-700">
-              Message / Project Details <span className="text-red-500">*</span>
+            <label htmlFor="contact-message" className="block text-[14px] font-heading font-semibold text-[#333333]">
+              Message / Project Details <span className="text-[#B3261E]">*</span>
             </label>
             <textarea
               id="contact-message"
@@ -283,15 +283,15 @@ export function ContactForm() {
                 if (errors.message) setErrors({ ...errors, message: "" });
               }}
               placeholder="Tell us about your power requirements, current electricity challenges, or the specific solar products you need..."
-              className={`w-full px-4 py-3.5 rounded-xl border text-sm transition focus:outline-none focus:ring-2 resize-none ${
+              className={`w-full px-4 py-3 rounded-[8px] border text-[16px] text-[#1B1C1C] transition focus:outline-none focus:ring-2 resize-none ${
                 errors.message
-                  ? "border-red-400 bg-red-50/40 focus:ring-red-400"
-                  : "border-gray-200 bg-gray-50/50 focus:ring-[#7BB042] focus:bg-white"
+                  ? "border-[#B3261E] bg-[#FCE8E6]/40 focus:ring-[#B3261E]"
+                  : "border-[#8A8A8A] bg-white focus:ring-[#47701E]"
               }`}
             />
             {errors.message && (
-              <p className="text-xs text-red-600 flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <p className="text-xs text-[#B3261E] flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errors.message}</span>
               </p>
             )}
@@ -302,13 +302,13 @@ export function ContactForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-4 rounded-xl text-base font-bold bg-[#7BB042] text-white hover:bg-[#6EA138] transition shadow-xs flex items-center justify-center gap-2 cursor-pointer min-h-[52px] disabled:opacity-70"
+              className="w-full py-3.5 px-6 rounded-[12px] text-[16px] font-heading font-bold bg-[#47701E] text-white hover:bg-[#3B5E18] transition shadow-xs flex items-center justify-center gap-2 cursor-pointer min-h-[52px] disabled:opacity-70"
             >
               {loading ? (
                 <span>Sending Enquiry...</span>
               ) : (
                 <>
-                  <Send className="w-4 h-4" />
+                  <Send className="w-[18px] h-[18px]" />
                   <span>Send Enquiry</span>
                 </>
               )}

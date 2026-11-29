@@ -217,16 +217,9 @@ export default function CheckoutPage() {
     isHydrated && items.length > 0 && validatedIdsKey !== currentIdsKey;
   const isValidating = isInitialValidating || isManualValidating;
 
-  // Delivery logistics fee calculation
-  const deliveryFee = state.includes("Lagos")
-    ? 25000
-    : state.includes("Abuja")
-    ? 35000
-    : state.includes("Rivers")
-    ? 45000
-    : 40000;
-
-  const installationFee = wantsInstaller ? 120000 : 0;
+  // Delivery and installation fees are determined and approved by authorized admins
+  const deliveryFee = 0;
+  const installationFee = 0;
   // Per Figma 6166:1936, Nigerian VAT (7.5%) is Included in hardware prices (unchanged)
   const grandTotal = subtotal + deliveryFee + installationFee;
   const weeklyInstallment = Math.max(15000, Math.round((subtotal * 0.7) / 52));
@@ -716,7 +709,7 @@ export default function CheckoutPage() {
         (sum, item) => sum + item.price * item.quantity,
         0
       );
-      const verifiedGrandTotal = verifiedSubtotal + deliveryFee + installationFee;
+      const verifiedGrandTotal = verifiedSubtotal;
 
       // Keep validationInFlightRef and isSubmitting active across the entire 650ms confirmation delay
       confirmTimerRef.current = setTimeout(() => {
@@ -1194,23 +1187,6 @@ export default function CheckoutPage() {
                     className="w-full px-[15px] py-[11px] rounded-[10px] border border-[#8A8A8A] bg-white text-[14px] text-[#1B1C1C] focus:outline-none focus:ring-2 focus:ring-[#7BB042]"
                   />
                 </div>
-
-                {/* Logistics Dispatch Bar (Node 6166:2512) */}
-                <div className="bg-[#F0EDED] border border-[#D9D9D9] rounded-[10px] p-[13px] flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-[8px]">
-                    <CheckCircle2 className="w-4 h-4 text-[#3D6A00] shrink-0" />
-                    <span className="font-heading text-[12px] text-[#42493A] leading-[16px]">
-                      Dispatched from{" "}
-                      <strong className="font-bold text-[#1B1C1C]">
-                        {state.includes("Abuja") ? "Abuja" : "Lagos Central"} Hub
-                      </strong>{" "}
-                      via heavy-goods logistics
-                    </span>
-                  </div>
-                  <span className="font-heading font-bold text-[12px] text-[#1B1C1C] shrink-0">
-                    {formatNaira(deliveryFee)}
-                  </span>
-                </div>
               </div>
 
               {/* ── Critical Feature: "Do you want an installer?" (Node 6166:2520) ── */}
@@ -1276,8 +1252,8 @@ export default function CheckoutPage() {
                       <span className="font-heading font-semibold text-[11px] uppercase tracking-[0.55px] text-[#95C068]">
                         Turnkey Service
                       </span>
-                      <span className="font-heading font-bold text-[14px] text-[#F2F7EC]">
-                        +₦120,000
+                      <span className="font-heading font-semibold text-[12px] text-[#F2F7EC]">
+                        Quoted on review
                       </span>
                     </div>
                   </div>
@@ -1394,16 +1370,6 @@ export default function CheckoutPage() {
                         </select>
                         <ChevronDown className="w-4 h-4 text-[#5C5C5C] absolute right-[13px] top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
-                    </div>
-
-                    <div className="bg-[#F4F9EC] border border-[rgba(123,176,66,0.3)] rounded-[8px] p-[13px] flex items-start gap-[10px]">
-                      <ShieldCheck className="w-4 h-4 text-[#3F6B1A] shrink-0 mt-0.5" />
-                      <p className="font-sans text-[13px] sm:text-[14px] text-[#3F6B1A] leading-[18px]">
-                        <strong className="font-bold">
-                          Turnkey Installation &amp; NEMSA Safety Certification: +₦120,000
-                        </strong>{" "}
-                        — Includes DC cable trunking, array mounting hardware, earth rod resistance testing, and surge protection integration. Fee is confirmed on certified site audit.
-                      </p>
                     </div>
                   </div>
                 )}
@@ -1609,23 +1575,6 @@ export default function CheckoutPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="font-sans text-[#42493A]">
-                    Logistics ({state.includes("Abuja") ? "Abuja Hub" : "Lagos Central Hub"})
-                  </span>
-                  <span className="font-heading font-semibold text-[#1B1C1C]">
-                    {formatNaira(deliveryFee)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-sans font-medium text-[#3F6B1A] flex items-center gap-[6px]">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#3F6B1A] shrink-0" />
-                    Certified Turnkey Installation
-                  </span>
-                  <span className="font-heading font-semibold text-[#3F6B1A]">
-                    {wantsInstaller ? formatNaira(installationFee) : "₦0"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
                   <span className="font-sans text-[#42493A]">Nigerian VAT (7.5%)</span>
                   <span className="font-heading text-[12px] text-[#5C5C5C]">Included</span>
                 </div>
@@ -1642,7 +1591,7 @@ export default function CheckoutPage() {
                   </span>
                 </div>
                 <span className="font-sans text-[11px] text-[#5C5C5C] text-right block leading-[16.5px]">
-                  Includes equipment, selected delivery, and VAT
+                  Includes equipment and VAT. Delivery &amp; installation fees are confirmed by our team.
                 </span>
               </div>
             </div>

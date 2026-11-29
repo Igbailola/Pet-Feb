@@ -314,7 +314,7 @@ export function InventoryManager({
                         }}
                         className={`no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
                           active
-                            ? "bg-[#7BB042] text-white border-[#7BB042]"
+                            ? "bg-[#47701E] text-white border-[#47701E]"
                             : "bg-white text-[#333333] border-[#D1D5DB] hover:bg-[#F3F4F6]"
                         }`}
                       >
@@ -449,7 +449,7 @@ export function InventoryManager({
                                     <button
                                       type="button"
                                       onClick={() => setCountItem(item)}
-                                      className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7BB042] text-white text-xs font-semibold hover:bg-[#669632] cursor-pointer"
+                                      className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#47701E] text-white text-xs font-semibold hover:bg-[#3B5E18] cursor-pointer"
                                     >
                                       <ClipboardCheck size={13} />
                                       <span>Record Count</span>
@@ -535,7 +535,7 @@ export function InventoryManager({
                                 <button
                                   type="button"
                                   onClick={() => setCountItem(item)}
-                                  className="no-btn-slide inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#7BB042] text-white text-xs font-semibold cursor-pointer"
+                                  className="no-btn-slide inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] bg-[#47701E] text-white text-xs font-semibold hover:bg-[#3B5E18] cursor-pointer"
                                 >
                                   <ClipboardCheck size={13} />
                                   <span>Record Count</span>

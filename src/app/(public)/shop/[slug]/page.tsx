@@ -8,7 +8,6 @@ import {
   ShieldCheck,
   Truck,
   HelpCircle,
-  AlertTriangle,
   ArrowRight,
   Package,
 } from "lucide-react";
@@ -29,6 +28,8 @@ import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { ProductFaqSection, type ProductFaq } from "@/components/public/ProductFaqSection";
 import { TechnicalSpecsAccordion } from "@/components/public/TechnicalSpecsAccordion";
 import { PublicStockBadge } from "@/components/public/PublicStockBadge";
+import { ProductCardButton } from "@/components/public/ProductCardButton";
+import { MobileSwipeHint } from "@/components/public/MobileSwipeHint";
 import { resolvePublicStockStatus } from "@/services/inventory";
 
 type PageProps = {
@@ -364,7 +365,14 @@ export default async function ProductDetailPage({ params }: PageProps) {
             </div>
 
             {/* Appliances Table Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {powerMatrix.appliances.length > 3 && (
+              <MobileSwipeHint count={powerMatrix.appliances.length} label="appliances" tone="light" />
+            )}
+            <div
+              className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ${
+                powerMatrix.appliances.length > 3 ? "mobile-card-rail mobile-card-rail-compact" : ""
+              }`}
+            >
               {powerMatrix.appliances.map((app, i) => (
                 <div
                   key={i}
@@ -388,19 +396,6 @@ export default async function ProductDetailPage({ params }: PageProps) {
                   </div>
                 </div>
               ))}
-            </div>
-
-            {/* Technical Load Disclaimer Banner */}
-            <div className="p-4 rounded-[16px] bg-amber-50/90 border border-amber-200 text-amber-950 text-xs sm:text-sm flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span className="font-heading font-bold block">
-                  Engineering Load Note:
-                </span>
-                <p className="text-amber-900/90 leading-relaxed font-sans">
-                  {powerMatrix.caution} Appliance runtimes are estimates based on standard battery depths of discharge and daylight solar irradiation. Actual runtime varies based on continuous concurrent usage.
-                </p>
-              </div>
             </div>
           </div>
         </section>
@@ -636,12 +631,13 @@ export default async function ProductDetailPage({ params }: PageProps) {
                     </div>
 
                     <div className="pt-4 w-full">
-                      <Link
+                      <ProductCardButton
                         href={`/shop/${rel.slug}`}
-                        className="bg-black text-[#F2F7EC] font-heading font-bold text-sm sm:text-[15px] rounded-[12px] min-h-[46px] px-4 py-2.5 flex items-center justify-center hover:bg-[#3F6B1A] transition text-center w-full"
+                        className="w-full min-h-[48px] px-6 rounded-[12px] text-[15px] sm:text-[16px] font-heading font-bold shadow-xs"
+                        ariaLabel={`View details for ${rel.name}`}
                       >
                         View Details
-                      </Link>
+                      </ProductCardButton>
                     </div>
                   </div>
                 );
