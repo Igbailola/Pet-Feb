@@ -22,14 +22,12 @@ import {
   Bell,
   ArrowRight,
   ChevronRight,
-  RotateCcw,
   Menu,
   Home,
 } from "lucide-react";
 import {
   dismissNotification,
   dismissAllNotifications,
-  restoreAllNotifications,
   subscribeToNotificationChanges,
 } from "@/lib/notifications-client";
 
@@ -374,41 +372,41 @@ export function AdminHeader({
 
           <nav
             aria-label="Breadcrumb"
-            className="flex items-center gap-1.5 text-xs text-[#6B7280] min-w-0"
+            className="flex items-center gap-2 text-sm text-[#6B7280] min-w-0"
           >
             <Link
               href="/admin"
-              className="p-1 rounded-md text-[#6B7280] hover:text-black hover:bg-[#F3F4F6] transition shrink-0"
+              className="p-1.5 rounded-lg text-[#6B7280] hover:text-black hover:bg-[#F3F4F6] transition shrink-0"
               aria-label="Dashboard home"
             >
-              <Home size={14} />
+              <Home size={16} />
             </Link>
             {routeMeta.breadcrumbs.map((b, i) => {
               const isLast = i === routeMeta.breadcrumbs.length - 1;
               return (
                 <span
                   key={`${b.label}-${i}`}
-                  className={`items-center gap-1.5 min-w-0 ${
+                  className={`items-center gap-2 min-w-0 ${
                     isLast ? "flex" : "hidden xl:flex"
                   }`}
                 >
-                  <ChevronRight size={13} className="text-[#D1D5DB] shrink-0" />
+                  <ChevronRight size={14} className="text-[#D1D5DB] shrink-0" />
                   {b.href && !isLast ? (
                     <Link
                       href={b.href}
-                      className="hover:text-black transition truncate"
+                      className="text-xs font-medium hover:text-black transition truncate"
                     >
                       {b.label}
                     </Link>
                   ) : isLast ? (
                     <span
                       aria-current="page"
-                      className="font-medium text-[#1F3A0B] bg-[#E8F3DA] px-2.5 py-0.5 rounded-md truncate max-w-[180px] sm:max-w-[240px]"
+                      className="text-sm font-bold text-[#111827] truncate max-w-[200px] sm:max-w-[280px]"
                     >
                       {b.label}
                     </span>
                   ) : (
-                    <span className="truncate">{b.label}</span>
+                    <span className="text-xs font-medium truncate">{b.label}</span>
                   )}
                 </span>
               );
@@ -498,19 +496,6 @@ export function AdminHeader({
                         ? "All notifications have been cleared."
                         : "No items require immediate attention."}
                     </p>
-                    {dismissedIds.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          restoreAllNotifications();
-                          showToast("Cleared notifications restored");
-                        }}
-                        className="no-btn-slide inline-flex items-center gap-1 text-[11px] font-bold text-[#1F3A0B] hover:underline cursor-pointer"
-                      >
-                        <RotateCcw size={12} />
-                        Restore cleared ({dismissedIds.length})
-                      </button>
-                    )}
                   </div>
                 ) : (
                   <div className="max-h-80 overflow-y-auto space-y-2.5 pr-1">
@@ -571,20 +556,6 @@ export function AdminHeader({
                     View all notifications ({effectiveCount}) <ArrowRight size={11} />
                   </Link>
                   <div className="flex items-center gap-2">
-                    {dismissedIds.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          restoreAllNotifications();
-                          showToast("Cleared notifications restored");
-                        }}
-                        className="no-btn-slide text-[#6B7280] hover:text-[#1F3A0B] font-medium flex items-center gap-1 cursor-pointer"
-                        title="Restore cleared notifications"
-                      >
-                        <RotateCcw size={11} />
-                        Restore
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={() => setAttentionDropdownOpen(false)}

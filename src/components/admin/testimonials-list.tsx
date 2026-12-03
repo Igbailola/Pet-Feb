@@ -7,17 +7,17 @@ import {
   PageHeader,
   MetricStrip,
   StatusBadge,
-  DeleteButton,
   EmptyState,
   Pagination,
   SortSelect,
   AdminThumbnail,
 } from "./ui";
+import { RowActionsMenu, type RowActionItem } from "./row-actions-menu";
 import { deleteTestimonial } from "@/app/actions/testimonials";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmActionDialog } from "./confirm-action-dialog";
 import { useToast } from "./toast";
-import { Plus, Search, MessageSquareQuote, CheckCircle2, EyeOff, Edit2, Trash2 } from "lucide-react";
+import { Plus, Search, MessageSquareQuote, CheckCircle2, EyeOff, Edit2, Trash2, Eye } from "lucide-react";
 
 type Testimonial = {
   id: string;
@@ -217,7 +217,7 @@ export function TestimonialsList({
         ) : (
           <>
             {/* Desktop Table */}
-            <div className="hidden lg:block overflow-x-auto">
+            <div className="hidden lg:block overflow-visible">
               <table className="w-full text-left text-xs sm:text-[13px]">
                 <thead>
                   <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280] font-medium text-xs">
@@ -228,7 +228,38 @@ export function TestimonialsList({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F3F4F6]">
-                  {paginated.map((t) => (
+                  {paginated.map((t, idx) => {
+                    const rowActions: RowActionItem[] = [
+                      {
+                        type: "button",
+                        label: "Preview",
+                        icon: <Eye size={13} className="text-[#6B7280]" />,
+                        onClick: () => setPreviewItem(t),
+                      },
+                      ...(canEdit
+                        ? [
+                            {
+                              type: "link" as const,
+                              label: "Edit",
+                              href: `/admin/testimonials/${t.id}`,
+                              icon: <Edit2 size={13} className="text-[#47701E]" />,
+                              tone: "primary" as const,
+                            },
+                          ]
+                        : []),
+                      ...(canDelete
+                        ? [
+                            {
+                              type: "button" as const,
+                              label: "Delete",
+                              icon: <Trash2 size={13} />,
+                              tone: "danger" as const,
+                              onClick: () => setConfirmDelete(t),
+                            },
+                          ]
+                        : []),
+                    ];
+                    return (
                     <tr
                       key={t.id}
                       onClick={() => setPreviewItem(t)}
@@ -281,36 +312,15 @@ export function TestimonialsList({
                         className="px-5 py-3.5 text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="flex items-center justify-end gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setPreviewItem(t)}
-                            className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
-                          >
-                            Preview
-                          </button>
-                          {canEdit && (
-                            <Link
-                              href={`/admin/testimonials/${t.id}`}
-                              className="text-xs font-semibold text-[#47701E] hover:underline"
-                            >
-                              Edit
-                            </Link>
-                          )}
-                          {canDelete && (
-                            <DeleteButton
-                              itemName={`Testimonial from ${t.author_name}`}
-                              onDelete={async () => {
-                                const res = await deleteTestimonial(t.id);
-                                if (res.error) throw new Error(res.error);
-                                router.refresh();
-                              }}
-                            />
-                          )}
-                        </div>
+                        <RowActionsMenu
+                          label={`Actions for ${t.author_name}`}
+                          items={rowActions}
+                          openUpward={paginated.length > 1 && idx >= paginated.length - 1}
+                        />
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -353,32 +363,41 @@ export function TestimonialsList({
                     <StatusBadge status={t.status} />
                   </div>
                   <p className="text-xs text-[#4B5563] line-clamp-2">&ldquo;{t.message}&rdquo;</p>
-                  <div className="flex items-center justify-end gap-4 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewItem(t)}
-                      className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
-                    >
-                      Preview
-                    </button>
-                    {canEdit && (
-                      <Link
-                        href={`/admin/testimonials/${t.id}`}
-                        className="text-xs font-semibold text-[#47701E] hover:underline"
-                      >
-                        Edit
-                      </Link>
-                    )}
-                    {canDelete && (
-                      <DeleteButton
-                        itemName={`Testimonial from ${t.author_name}`}
-                        onDelete={async () => {
-                          const res = await deleteTestimonial(t.id);
-                          if (res.error) throw new Error(res.error);
-                          router.refresh();
-                        }}
-                      />
-                    )}
+                  <div className="flex items-center justify-end pt-1">
+                    <RowActionsMenu
+                      label={`Actions for ${t.author_name}`}
+                      openUpward
+                      items={[
+                        {
+                          type: "button",
+                          label: "Preview",
+                          icon: <Eye size={13} className="text-[#6B7280]" />,
+                          onClick: () => setPreviewItem(t),
+                        },
+                        ...(canEdit
+                          ? [
+                              {
+                                type: "link" as const,
+                                label: "Edit",
+                                href: `/admin/testimonials/${t.id}`,
+                                icon: <Edit2 size={13} className="text-[#47701E]" />,
+                                tone: "primary" as const,
+                              },
+                            ]
+                          : []),
+                        ...(canDelete
+                          ? [
+                              {
+                                type: "button" as const,
+                                label: "Delete",
+                                icon: <Trash2 size={13} />,
+                                tone: "danger" as const,
+                                onClick: () => setConfirmDelete(t),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
                   </div>
                 </div>
               ))}

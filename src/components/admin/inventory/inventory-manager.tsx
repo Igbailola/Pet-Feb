@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowUpRight,
   Boxes,
   CheckCircle2,
   ClipboardCheck,
@@ -16,6 +18,7 @@ import {
   Wrench,
   XCircle,
 } from "lucide-react";
+import { formatNaira } from "@/lib/public-types";
 import {
   AdminThumbnail,
   EmptyState,
@@ -44,8 +47,22 @@ import {
   MovementHistoryTable,
 } from "./movement-history-table";
 
+export interface CatalogInventoryItem {
+  id: string;
+  itemType: "product" | "accessory";
+  name: string;
+  slug: string | null;
+  category: string;
+  status: string;
+  inStock: boolean;
+  price: number;
+  imageUrl: string | null;
+  updatedAt: string | null;
+}
+
 interface InventoryManagerProps {
   overview: AdminInventoryOverviewResult;
+  catalogItems?: CatalogInventoryItem[];
   canAdjustStock: boolean;
   canManageThresholds: boolean;
   itemQueryLimit: number;
@@ -66,6 +83,7 @@ const PAGE_SIZE = 12;
 
 export function InventoryManager({
   overview,
+  catalogItems = [],
   canAdjustStock,
   canManageThresholds,
   itemQueryLimit,
@@ -76,6 +94,10 @@ export function InventoryManager({
   const [filter, setFilter] = useState<LevelFilter>("all");
   const [sortBy, setSortBy] = useState<SortOption>("name_asc");
   const [page, setPage] = useState(1);
+  const [catalogFilter, setCatalogFilter] = useState<
+    "all" | "product" | "accessory" | "in_stock" | "out_of_stock"
+  >("all");
+  const [catalogSearch, setCatalogSearch] = useState("");
 
   const [countItem, setCountItem] = useState<InventoryItemRecord | null>(null);
   const [adjustItem, setAdjustItem] = useState<InventoryItemRecord | null>(null);
@@ -85,8 +107,25 @@ export function InventoryManager({
   const [historyItem, setHistoryItem] = useState<InventoryItemRecord | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const { summary, items, movements, settings, schemaPending, schemaMessage } =
-    overview;
+  const { summary, items, movements, settings, schemaPending } = overview;
+
+  const catalogProductsCount = catalogItems.filter((i) => i.itemType === "product").length;
+  const catalogAccessoriesCount = catalogItems.filter((i) => i.itemType === "accessory").length;
+  const catalogInStockCount = catalogItems.filter((i) => i.inStock).length;
+  const catalogOutOfStockCount = catalogItems.filter((i) => !i.inStock).length;
+
+  const filteredCatalog = catalogItems.filter((item) => {
+    if (catalogFilter === "product" && item.itemType !== "product") return false;
+    if (catalogFilter === "accessory" && item.itemType !== "accessory") return false;
+    if (catalogFilter === "in_stock" && !item.inStock) return false;
+    if (catalogFilter === "out_of_stock" && item.inStock) return false;
+    if (catalogSearch.trim()) {
+      const q = catalogSearch.toLowerCase();
+      const hay = `${item.name} ${item.category} ${item.slug ?? ""} ${item.itemType}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 
   const filtered = items.filter((item) => {
     if (filter === "product" && item.itemType !== "product") return false;
@@ -164,21 +203,210 @@ export function InventoryManager({
       />
 
       {schemaPending ? (
-        <div className="rounded-xl border border-[#F5B82E] bg-[#FDF0CC] p-5 flex items-start gap-3 text-[#8A5A00]">
-          <AlertTriangle size={20} className="shrink-0 mt-0.5" />
-          <div className="space-y-1 text-xs sm:text-sm">
-            <p
-              className="font-bold text-black"
-              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-            >
-              Inventory Migration Pending (M15)
-            </p>
-            <p>
-              {schemaMessage ??
-                "The M15 inventory database foundation has not been applied to this Supabase environment yet. No placeholder or mock inventory figures are displayed."}
-            </p>
+        <>
+          <MetricStrip
+            items={[
+              {
+                key: "catalog-products",
+                label: "Total Products",
+                value: catalogProductsCount,
+                subtext: "Solar catalogue items",
+                icon: <Package size={16} />,
+              },
+              {
+                key: "catalog-accessories",
+                label: "Total Accessories",
+                value: catalogAccessoriesCount,
+                subtext: "Add-on hardware",
+                icon: <Wrench size={16} />,
+              },
+              {
+                key: "catalog-in-stock",
+                label: "In Stock",
+                value: catalogInStockCount,
+                subtext: "Available for purchase",
+                icon: <CheckCircle2 size={16} />,
+              },
+              {
+                key: "catalog-out-of-stock",
+                label: "Out of Stock",
+                value: catalogOutOfStockCount,
+                subtext: "Unavailable items",
+                icon: <XCircle size={16} />,
+              },
+            ]}
+          />
+
+          <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#E5E7EB] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
+                {(
+                  [
+                    { key: "all", label: "All", count: catalogItems.length },
+                    { key: "product", label: "Products", count: catalogProductsCount },
+                    { key: "accessory", label: "Accessories", count: catalogAccessoriesCount },
+                    { key: "in_stock", label: "In Stock", count: catalogInStockCount },
+                    { key: "out_of_stock", label: "Out of Stock", count: catalogOutOfStockCount },
+                  ] as const
+                ).map((pill) => {
+                  const active = catalogFilter === pill.key;
+                  return (
+                    <button
+                      key={pill.key}
+                      type="button"
+                      onClick={() => setCatalogFilter(pill.key)}
+                      className={`no-btn-slide px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                        active
+                          ? "bg-[#F1F7EA] text-[#23410C] font-semibold"
+                          : "text-[#6B7280] hover:text-black hover:bg-[#F9FAFB]"
+                      }`}
+                    >
+                      {pill.label}{" "}
+                      <span className={active ? "text-[#47701E]" : "text-[#9CA3AF]"}>
+                        ({pill.count})
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative w-full lg:w-64">
+                <Search
+                  size={15}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] pointer-events-none"
+                />
+                <input
+                  type="text"
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                  placeholder="Search products & accessories…"
+                  aria-label="Search inventory items"
+                  className="w-full pl-9 pr-3 py-1.5 h-9 text-xs sm:text-sm rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] text-[#333333] placeholder-[#9CA3AF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#47701E]/20 focus:border-[#47701E] transition"
+                />
+              </div>
+            </div>
+
+            {filteredCatalog.length === 0 ? (
+              <div className="py-12 px-5">
+                <EmptyState
+                  icon={<Boxes size={24} />}
+                  title="No matching inventory items"
+                  message="Try adjusting your filter or search query."
+                />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#E5E7EB] bg-[#FAFAFA] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                      <th className="py-3 px-5">Item</th>
+                      <th className="py-3 px-4">Type</th>
+                      <th className="py-3 px-4">Category</th>
+                      <th className="py-3 px-4">Price</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Availability</th>
+                      <th className="py-3 px-5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F3F4F6] text-xs sm:text-sm">
+                    {filteredCatalog.map((item) => (
+                      <tr
+                        key={`${item.itemType}-${item.id}`}
+                        className="hover:bg-[#FAFAFA] transition"
+                      >
+                        <td className="py-3.5 px-5">
+                          <div className="flex items-center gap-3 min-w-[200px]">
+                            <AdminThumbnail
+                              src={item.imageUrl}
+                              alt={item.name}
+                              imgClassName="w-10 h-10 rounded-lg object-cover border border-[#E5E7EB] shrink-0"
+                              fallback={
+                                <div className="w-10 h-10 rounded-lg bg-[#F3F4F6] text-[#6B7280] flex items-center justify-center shrink-0">
+                                  {item.itemType === "product" ? (
+                                    <Package size={16} />
+                                  ) : (
+                                    <Wrench size={16} />
+                                  )}
+                                </div>
+                              }
+                            />
+                            <div className="min-w-0">
+                              <p className="font-semibold text-black truncate max-w-[240px]">
+                                {item.name}
+                              </p>
+                              {item.slug && (
+                                <p className="text-[11px] text-[#6B7280] truncate max-w-[240px]">
+                                  /{item.slug}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F3F4F6] text-[#374151] capitalize">
+                            {item.itemType}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-[#4B5563] whitespace-nowrap">
+                          {item.category}
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold text-black whitespace-nowrap">
+                          {formatNaira(item.price)}
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium capitalize border ${
+                              item.status === "published"
+                                ? "bg-[#F1F7EA] text-[#23410C] border-[#D4E8BE]"
+                                : "bg-[#F9FAFB] text-[#4B5563] border-[#E5E7EB]"
+                            }`}
+                          >
+                            {item.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                              item.inStock
+                                ? "bg-[#F1F7EA] text-[#23410C] border-[#D4E8BE]"
+                                : "bg-[#FEF2F2] text-[#B3261E] border-[#FECACA]"
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                item.inStock ? "bg-[#47701E]" : "bg-[#DC2626]"
+                              }`}
+                            />
+                            {item.inStock ? "In Stock" : "Out of Stock"}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                          {item.itemType === "product" ? (
+                            <Link
+                              href={`/admin/products/${item.id}`}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#3F6B1A] hover:underline"
+                            >
+                              <span>Manage</span>
+                              <ArrowUpRight size={13} />
+                            </Link>
+                          ) : (
+                            <Link
+                              href="/admin/products"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#3F6B1A] hover:underline"
+                            >
+                              <span>Catalogue</span>
+                              <ArrowUpRight size={13} />
+                            </Link>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        </div>
+        </>
       ) : (
         <>
           <MetricStrip
@@ -604,12 +832,16 @@ export function InventoryManager({
       {canManageThresholds && (
         <>
           <ItemThresholdDialog
-            key={thresholdItem ? `${thresholdItem.itemType}:${thresholdItem.itemId}` : "closed"}
+            key={
+              thresholdItem
+                ? `threshold-${thresholdItem.itemType}:${thresholdItem.itemId}`
+                : "threshold-closed"
+            }
             item={thresholdItem}
             onClose={() => setThresholdItem(null)}
           />
           <GlobalInventorySettingsDialog
-            key={settingsOpen ? "open" : "closed"}
+            key={settingsOpen ? "settings-open" : "settings-closed"}
             open={settingsOpen}
             settings={settings}
             onClose={() => setSettingsOpen(false)}

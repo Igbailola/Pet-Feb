@@ -21,7 +21,6 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   { href: "/training", label: "Training" },
   { href: "/blog", label: "Blog" },
   { href: "/about", label: "About" },
-  { href: "/support", label: "Support" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -79,7 +78,7 @@ export function Header() {
             />
           </Link>
 
-          {/* ── Desktop Primary Navigation (9 Clean Links) ── */}
+          {/* ── Desktop Primary Navigation (8 Clean Links) ── */}
           <nav
             ref={navRef}
             className="hidden xl:flex items-center gap-4 2xl:gap-6 px-2"

@@ -1405,7 +1405,7 @@ export default function CheckoutPage() {
                   </Link>
                   ,{" "}
                   <Link
-                    href="/support#faqs"
+                    href="/contact#faqs"
                     className="font-semibold text-[#3D6A00] underline hover:text-[#2a4a00]"
                   >
                     Equipment Warranty Terms

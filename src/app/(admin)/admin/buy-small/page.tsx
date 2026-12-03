@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   FileText,
   Clock,
@@ -7,7 +6,6 @@ import {
   Wallet,
   Calendar,
   AlertTriangle,
-  ArrowRight,
   Award,
 } from "lucide-react";
 import { requireAnyBuySmallPermission } from "@/lib/require-section";
@@ -138,83 +136,9 @@ export default async function AdminBuySmallOverviewPage() {
         </div>
       )}
 
-      {!stats.policy.is_production_approved && (
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 flex items-start gap-3 text-xs text-[#4B5563]">
-          <AlertTriangle size={16} className="text-[#D97706] shrink-0 mt-0.5" />
-          <div>
-            <strong className="text-black">Commercial Policy Status (Master PRD §21):</strong> Overdue rules, grace periods, late fees, cancellation/refund rules, early repayment, and automated reminder rules remain disabled until formally approved by Pet-Feb.
-          </div>
-        </div>
-      )}
-
       <div className="space-y-4">
         <MetricStrip items={applicationMetrics} />
         <MetricStrip items={portfolioMetrics} />
-      </div>
-
-      {/* Section Directory Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {[
-          {
-            title: "Applications Review",
-            desc: "Inspect submitted Buy Small plans, approve eligible KYC-verified applicants, or reject with reason.",
-            href: "/admin/buy-small/applications",
-            stat: `${stats.awaitingReview} awaiting review`,
-          },
-          {
-            title: "Active Customers",
-            desc: "Browse activated Buy Small plans with total plan amounts, paid totals, balances, and progress.",
-            href: "/admin/buy-small/customers",
-            stat: `${stats.activeCustomers} active plans`,
-          },
-          {
-            title: "Customers Still Repaying",
-            desc: "Focus on active plans with remaining balances and scheduled remaining installments.",
-            href: "/admin/buy-small/repaying",
-            stat: `${stats.stillRepayingCustomers} repaying`,
-          },
-          ...(canViewPayments
-            ? [
-                {
-                  title: "Upcoming Payments",
-                  desc: "Filter scheduled installments due today, due this week, and upcoming across active plans.",
-                  href: "/admin/buy-small/upcoming",
-                  stat: `${stats.upcomingPaymentsCount} unpaid installments`,
-                },
-              ]
-            : []),
-          {
-            title: "Completed Plans",
-            desc: "Review verified completed Buy Small agreements with zero outstanding balance.",
-            href: "/admin/buy-small/completed",
-            stat: `${stats.completedPlans} completed`,
-          },
-        ].map((card) => (
-          <Link
-            key={card.href}
-            href={card.href}
-            className="no-btn-slide bg-white rounded-xl border border-[#E5E7EB] p-5 hover:border-[#47701E] transition flex flex-col justify-between gap-4"
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <h2
-                  className="text-sm font-bold text-black"
-                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-                >
-                  {card.title}
-                </h2>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#374151]">
-                  {card.stat}
-                </span>
-              </div>
-              <p className="text-xs text-[#6B7280] leading-relaxed">{card.desc}</p>
-            </div>
-            <div className="text-xs font-semibold text-[#47701E] inline-flex items-center gap-1">
-              <span>Open view</span>
-              <ArrowRight size={13} />
-            </div>
-          </Link>
-        ))}
       </div>
     </div>
   );

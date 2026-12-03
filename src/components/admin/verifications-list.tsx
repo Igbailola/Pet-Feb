@@ -13,7 +13,11 @@ import {
   ExternalLink,
   Loader2,
   X,
+  ChevronDown,
+  Eye,
+  Trash2,
 } from "lucide-react";
+import { RowActionsMenu, type RowActionItem } from "./row-actions-menu";
 import { reviewVerificationAction, deleteVerificationAction } from "@/app/actions/verifications";
 import { useToast } from "./toast";
 import { MetricStrip, StatusBadge } from "./ui";
@@ -495,31 +499,38 @@ export function VerificationsList({
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <select
-              aria-label="Filter by lifecycle state"
-              value={docCheckFilter}
-              onChange={(e) =>
-                setDocCheckFilter(
-                  e.target.value as
-                    | "all"
-                    | "legacy_approved"
-                    | "awaiting_detection"
-                    | "pending_authenticity"
-                    | "manual_review_required"
-                    | "document_quality_concerns"
-                    | "document_mismatch"
-                )
-              }
-              className="h-9 px-2.5 rounded-lg border border-[#D1D5DB] bg-white text-xs text-[#374151] focus:outline-none focus:ring-2 focus:ring-[#47701E]/20 focus:border-[#47701E]"
-            >
-              <option value="all">All Lifecycle States</option>
-              <option value="awaiting_detection">Awaiting Document Detection</option>
-              <option value="pending_authenticity">Pending Authenticity</option>
-              <option value="manual_review_required">Manual Review Required</option>
-              <option value="document_quality_concerns">Document Quality Concerns</option>
-              <option value="document_mismatch">Document Mismatches</option>
-              <option value="legacy_approved">Legacy Approved</option>
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter by lifecycle state"
+                value={docCheckFilter}
+                onChange={(e) =>
+                  setDocCheckFilter(
+                    e.target.value as
+                      | "all"
+                      | "legacy_approved"
+                      | "awaiting_detection"
+                      | "pending_authenticity"
+                      | "manual_review_required"
+                      | "document_quality_concerns"
+                      | "document_mismatch"
+                  )
+                }
+                className="w-full appearance-none h-9 pl-3 pr-9 rounded-lg border border-[#D1D5DB] bg-white text-xs font-medium text-[#374151] focus:outline-none focus:ring-2 focus:ring-[#47701E]/20 focus:border-[#47701E] cursor-pointer transition"
+              >
+                <option value="all">All Lifecycle States</option>
+                <option value="awaiting_detection">Awaiting Document Detection</option>
+                <option value="pending_authenticity">Pending Authenticity</option>
+                <option value="manual_review_required">Manual Review Required</option>
+                <option value="document_quality_concerns">Document Quality Concerns</option>
+                <option value="document_mismatch">Document Mismatches</option>
+                <option value="legacy_approved">Legacy Approved</option>
+              </select>
+              <ChevronDown
+                size={14}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] pointer-events-none"
+                aria-hidden="true"
+              />
+            </div>
 
             <div className="relative sm:w-64">
               <Search
@@ -550,7 +561,7 @@ export function VerificationsList({
         ) : (
           <>
             {/* Desktop Table */}
-            <div className="hidden lg:block overflow-x-auto">
+            <div className="hidden lg:block overflow-visible">
               <table className="w-full text-left text-xs sm:text-[13px]">
                 <thead>
                   <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280] font-medium text-xs">
@@ -563,7 +574,7 @@ export function VerificationsList({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F3F4F6]">
-                  {filtered.map((item) => {
+                  {filtered.map((item, idx) => {
                     const profile = item.profiles;
                     const pres = getPresentation(item);
                     const selectedLabel = resolveSelectedDocumentLabel(item);
@@ -572,6 +583,53 @@ export function VerificationsList({
                       month: "short",
                       year: "numeric",
                     });
+                    const rowActions: RowActionItem[] = [
+                      {
+                        type: "link",
+                        label: "View",
+                        href: `/admin/verifications/${item.id}`,
+                        icon: <Eye size={13} className="text-[#6B7280]" />,
+                      },
+                      ...(canApprove && item.decision !== "approved" && !isAuthenticityFailed(item)
+                        ? [
+                            {
+                              type: "button" as const,
+                              label: "Approve",
+                              icon: <CheckCircle2 size={13} className="text-[#47701E]" />,
+                              tone: "primary" as const,
+                              disabled: isPending,
+                              onClick: () => handleApprove(item),
+                            },
+                          ]
+                        : []),
+                      ...(canReject && item.decision === "pending"
+                        ? [
+                            {
+                              type: "button" as const,
+                              label: "Reject",
+                              icon: <XCircle size={13} />,
+                              tone: "danger" as const,
+                              disabled: isPending,
+                              onClick: () => {
+                                setRejectingItem(item);
+                                setRejectionReason("");
+                              },
+                            },
+                          ]
+                        : []),
+                      ...(canDelete && item.decision !== "approved"
+                        ? [
+                            {
+                              type: "button" as const,
+                              label: "Delete",
+                              icon: <Trash2 size={13} />,
+                              tone: "danger" as const,
+                              disabled: isPending,
+                              onClick: () => setDeletingItem(item),
+                            },
+                          ]
+                        : []),
+                    ];
 
                     return (
                       <tr
@@ -643,51 +701,11 @@ export function VerificationsList({
                           className="px-5 py-3.5 text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="flex items-center justify-end gap-2">
-                            <Link
-                              href={`/admin/verifications/${item.id}`}
-                              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#374151] border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] transition"
-                            >
-                              View
-                            </Link>
-
-                            {canApprove && item.decision !== "approved" && !isAuthenticityFailed(item) && (
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => handleApprove(item)}
-                                className="no-btn-slide inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition cursor-pointer disabled:opacity-50"
-                              >
-                                <CheckCircle2 size={13} />
-                                <span>Approve</span>
-                              </button>
-                            )}
-
-                            {canReject && item.decision === "pending" && (
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => {
-                                  setRejectingItem(item);
-                                  setRejectionReason("");
-                                }}
-                                className="no-btn-slide inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 transition cursor-pointer disabled:opacity-50"
-                              >
-                                Reject
-                              </button>
-                            )}
-
-                            {canDelete && item.decision !== "approved" && (
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => setDeletingItem(item)}
-                                className="no-btn-slide text-xs font-medium text-[#6B7280] hover:text-rose-600 px-1.5 py-1 transition cursor-pointer disabled:opacity-50"
-                              >
-                                Delete
-                              </button>
-                            )}
-                          </div>
+                          <RowActionsMenu
+                            label={`Actions for ${profile?.full_name || "Applicant"}`}
+                            items={rowActions}
+                            openUpward={filtered.length > 1 && idx >= filtered.length - 1}
+                          />
                         </td>
                       </tr>
                     );

@@ -216,7 +216,6 @@ function TrackOrderContent({ heroBanner }: { heroBanner: ResolvedPublicBanner })
   const searchParams = useSearchParams();
   const refFromQuery = searchParams.get("ref") || "";
 
-  const [activeTab, setActiveTab] = useState<"order" | "buysmall">("order");
   const [orderRef, setOrderRef] = useState(refFromQuery);
   const [contactInput, setContactInput] = useState("");
   const [activeOrder, setActiveOrder] = useState<TrackedOrderData | null>(null);
@@ -359,37 +358,6 @@ function TrackOrderContent({ heroBanner }: { heroBanner: ResolvedPublicBanner })
 
         {/* ── Section 4: Guest Lookup Card Section (Node 6195:2862) ──── */}
         <div className="bg-black border border-[#D9D9D9] rounded-[20px] sm:rounded-[16px] p-4 sm:p-[33px] space-y-4 sm:space-y-[24px] shadow-[0px_2px_8px_-2px_rgba(31,58,11,0.06),0px_1px_3px_-1px_rgba(31,58,11,0.04)]">
-          {/* Segmented Toggle Tabs (Node 6195:2864) */}
-          <div className="border-b border-[#D9D9D9] pb-[17px]">
-            <div className="bg-[#D6E7C4] border border-[#7BB042] rounded-[10px] p-[6px] inline-flex flex-wrap sm:flex-nowrap gap-[8px] w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => setActiveTab("order")}
-                className={`flex-1 sm:flex-initial px-6 sm:px-[43px] py-[12px] rounded-[8px] inline-flex items-center justify-center gap-[8px] font-heading text-[14px] leading-[20px] transition cursor-pointer ${
-                  activeTab === "order"
-                    ? "bg-[#47701E] text-white font-semibold shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
-                    : "text-[#344A1C] font-medium hover:bg-white/40"
-                }`}
-              >
-                <Package className="w-4 h-4 shrink-0" />
-                <span>Order tracking</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("buysmall")}
-                className={`flex-1 sm:flex-initial px-6 sm:px-[44px] py-[12px] rounded-[8px] inline-flex items-center justify-center gap-[8px] font-heading text-[14px] leading-[20px] transition cursor-pointer ${
-                  activeTab === "buysmall"
-                    ? "bg-[#47701E] text-white font-semibold shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
-                    : "text-[#344A1C] font-medium hover:bg-white/40"
-                }`}
-              >
-                <Calendar className="w-4 h-4 shrink-0" />
-                <span>Buy Small plan</span>
-              </button>
-            </div>
-          </div>
-
           {/* Form Grid (Node 6195:2889) */}
           <form onSubmit={handleTrackSubmit} noValidate className="space-y-[16px]">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px] sm:gap-[26px]">
@@ -399,9 +367,7 @@ function TrackOrderContent({ heroBanner }: { heroBanner: ResolvedPublicBanner })
                   htmlFor="track-order-ref"
                   className="font-heading font-semibold text-[12px] text-white leading-[16px] block"
                 >
-                  {activeTab === "order"
-                    ? "Order Reference Number"
-                    : "Buy Small Plan Reference"}
+                  Order Reference Number
                 </label>
                 <div className="relative">
                   <span className="absolute inset-y-0 left-0 pl-[12px] flex items-center pointer-events-none text-[#737968]">
@@ -526,9 +492,7 @@ function TrackOrderContent({ heroBanner }: { heroBanner: ResolvedPublicBanner })
                   <Check className="w-3.5 h-3.5 stroke-[3]" />
                 </span>
                 <h2 className="font-heading font-bold text-[20px] sm:text-[24px] text-white tracking-[-0.24px] leading-[32px]">
-                  {activeTab === "buysmall"
-                    ? `Buy Small Plan #${activeOrder.orderId}`
-                    : `Order #${activeOrder.orderId}`}
+                  {`Order #${activeOrder.orderId}`}
                 </h2>
                 <span className="bg-[#E8F3DA] border border-[rgba(123,176,66,0.3)] rounded-full px-[13px] py-[7px] inline-flex items-center gap-[6px]">
                   <Truck className="w-[14px] h-[14px] text-[#3F6B1A]" />
@@ -946,11 +910,11 @@ function TrackOrderContent({ heroBanner }: { heroBanner: ResolvedPublicBanner })
                 <Check className="w-2.5 h-2.5 stroke-[3]" />
               </span>
               <h3 className="font-heading font-bold text-[20px] text-[#1B1C1C] leading-[28px]">
-                Need assistance with your dispatch or financing agreement?
+                Need assistance with your dispatch or installation?
               </h3>
             </div>
             <p className="font-sans text-[16px] sm:text-[18px] text-[#42493A] leading-[1.6] pt-[2px]">
-              Our certified engineering support engineers are on standby for inverter synchronization queries, dispatch reschedules, or direct debit changes.
+              Our certified engineering support engineers are on standby for inverter synchronization queries, dispatch reschedules, or delivery coordination.
             </p>
           </div>
 

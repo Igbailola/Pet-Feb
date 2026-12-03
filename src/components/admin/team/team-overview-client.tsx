@@ -99,7 +99,7 @@ export function TeamOverviewClient({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Link
           href="/admin/team/staff"
-          className="bg-white rounded-xl border border-[#E5E7EB] p-5 hover:border-[#D1D5DB] transition group"
+          className="bg-white rounded-xl border border-[#E5E7EB] p-5 transition group"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[#6B7280]">Active Administrators</span>
@@ -118,7 +118,7 @@ export function TeamOverviewClient({
 
         <Link
           href="/admin/team/staff"
-          className="bg-white rounded-xl border border-[#E5E7EB] p-5 hover:border-[#D1D5DB] transition"
+          className="bg-white rounded-xl border border-[#E5E7EB] p-5 transition"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[#6B7280]">Pending Invitations</span>
@@ -135,7 +135,7 @@ export function TeamOverviewClient({
 
         <Link
           href="/admin/team/roles"
-          className="bg-white rounded-xl border border-[#E5E7EB] p-5 hover:border-[#D1D5DB] transition"
+          className="bg-white rounded-xl border border-[#E5E7EB] p-5 transition"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[#6B7280]">Configurable Roles</span>

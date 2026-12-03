@@ -434,7 +434,61 @@ export function ProductForm({
     </>
   );
 
-  const specsStr = product ? JSON.stringify(product.specs, null, 2) : "{}";
+  type SpecRow = { id: string; label: string; value: string };
+
+  const initialSpecRows: SpecRow[] = (() => {
+    const raw = product?.specs;
+    if (!raw || typeof raw !== "object") {
+      return [{ id: "spec-0", label: "", value: "" }];
+    }
+    const entries = Object.entries(raw).filter(
+      ([k]) => k !== "compatibilityBundleAccessoryId"
+    );
+    if (entries.length === 0) {
+      return [{ id: "spec-0", label: "", value: "" }];
+    }
+    return entries.map(([k, v], idx) => ({
+      id: `spec-${idx}`,
+      label: k,
+      value: typeof v === "string" ? v : v == null ? "" : JSON.stringify(v),
+    }));
+  })();
+
+  const [specRows, setSpecRows] = useState<SpecRow[]>(initialSpecRows);
+  const specCounterRef = useRef(initialSpecRows.length);
+
+  const addSpecRow = () => {
+    const nextId = `spec-${specCounterRef.current++}`;
+    setSpecRows((prev) => [...prev, { id: nextId, label: "", value: "" }]);
+    setIsDirty(true);
+  };
+
+  const updateSpecRow = (id: string, field: "label" | "value", val: string) => {
+    setSpecRows((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, [field]: val } : row))
+    );
+    setIsDirty(true);
+  };
+
+  const removeSpecRow = (id: string) => {
+    setSpecRows((prev) => {
+      const next = prev.filter((row) => row.id !== id);
+      return next.length > 0 ? next : [{ id: `spec-${specCounterRef.current++}`, label: "", value: "" }];
+    });
+    setIsDirty(true);
+  };
+
+  const serializedSpecs = (() => {
+    const obj: Record<string, string> = {};
+    for (const row of specRows) {
+      const k = row.label.trim();
+      const v = row.value.trim();
+      if (k) {
+        obj[k] = v;
+      }
+    }
+    return JSON.stringify(obj);
+  })();
 
   return (
     <div>
@@ -654,13 +708,63 @@ export function ProductForm({
             )}
           </div>
 
-          <FormField
-            label="Technical Specifications (JSON)"
-            name="specs"
-            type="textarea"
-            defaultValue={specsStr}
-            placeholder='{"inverter":"1kVA","battery":"1 x 100Ah","solar_panels":"2 x 200W"}'
-          />
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label className="block text-xs font-semibold text-black">
+                  Technical Specifications
+                </label>
+                <p className="text-[11px] text-[#5C5C5C] mt-0.5">
+                  Add clear, human-readable product specifications (e.g. Panel: 20 x 400W, Battery: 10,000mAh).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={addSpecRow}
+                className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#1F3A0B] bg-[#E8F3DA] hover:bg-[#D8EBC2] transition cursor-pointer"
+              >
+                <Plus size={14} />
+                <span>Add Specification</span>
+              </button>
+            </div>
+
+            <input type="hidden" name="specs" value={serializedSpecs} />
+
+            <div className="space-y-2.5">
+              {specRows.map((row, idx) => (
+                <div
+                  key={row.id}
+                  className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_auto] gap-2.5 items-center"
+                >
+                  <input
+                    type="text"
+                    value={row.label}
+                    onChange={(e) => updateSpecRow(row.id, "label", e.target.value)}
+                    placeholder={idx === 0 ? "e.g. Inverter Capacity" : "Specification name"}
+                    aria-label={`Specification ${idx + 1} name`}
+                    className="w-full rounded-lg border border-[#D9D9D9] bg-white px-3.5 py-2 text-sm text-black placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#47701E]/25 focus:border-[#47701E] transition"
+                  />
+                  <input
+                    type="text"
+                    value={row.value}
+                    onChange={(e) => updateSpecRow(row.id, "value", e.target.value)}
+                    placeholder={idx === 0 ? "e.g. 3kVA Hybrid Inverter" : "Specification details"}
+                    aria-label={`Specification ${idx + 1} details`}
+                    className="w-full rounded-lg border border-[#D9D9D9] bg-white px-3.5 py-2 text-sm text-black placeholder-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#47701E]/25 focus:border-[#47701E] transition"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeSpecRow(row.id)}
+                    className="no-btn-slide w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#E5E7EB] text-[#6B7280] hover:text-[#B3261E] hover:bg-[#FEF2F2] hover:border-[#FECACA] transition cursor-pointer justify-self-end sm:justify-self-auto"
+                    title="Remove specification"
+                    aria-label={`Remove specification ${idx + 1}`}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[#F2F2F2]">
             <button

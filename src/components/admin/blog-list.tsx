@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   PageHeader,
   MetricStrip,
   StatusBadge,
-  DeleteButton,
   EmptyState,
   Pagination,
   SortSelect,
@@ -17,7 +16,17 @@ import { deleteBlogPost } from "@/app/actions/blog";
 import { Sheet } from "@/components/ui/sheet";
 import { ConfirmActionDialog } from "./confirm-action-dialog";
 import { useToast } from "./toast";
-import { Plus, Search, FileText, CheckCircle2, FilePen, Edit2, Trash2 } from "lucide-react";
+import {
+  Plus,
+  Search,
+  FileText,
+  CheckCircle2,
+  FilePen,
+  Edit2,
+  Trash2,
+  MoreHorizontal,
+  Eye,
+} from "lucide-react";
 
 type Post = {
   id: string;
@@ -53,7 +62,22 @@ export function BlogList({
   const [page, setPage] = useState(1);
   const [drawerPost, setDrawerPost] = useState<Post | null>(null);
   const [confirmDeletePost, setConfirmDeletePost] = useState<Post | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const pageSize = 10;
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const handleOutside = () => setOpenMenuId(null);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenuId(null);
+    };
+    document.addEventListener("click", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("click", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [openMenuId]);
 
   const publishedCount = posts.filter((p) => p.status === "published").length;
   const draftCount = posts.filter((p) => p.status === "draft").length;
@@ -138,7 +162,7 @@ export function BlogList({
         ]}
       />
 
-      <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
+      <div className="bg-white rounded-xl border border-[#E5E7EB]">
         <div className="px-5 py-3.5 border-b border-[#E5E7EB] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
             {tabs.map((tab) => {
@@ -221,7 +245,7 @@ export function BlogList({
           />
         ) : (
           <>
-            <div className="hidden lg:block overflow-x-auto">
+            <div className="hidden lg:block overflow-visible">
               <table className="w-full text-left text-xs sm:text-[13px]">
                 <thead>
                   <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280] font-medium text-xs">
@@ -233,145 +257,223 @@ export function BlogList({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F3F4F6]">
-                  {paginated.map((p) => (
-                    <tr
-                      key={p.id}
-                      onClick={() => setDrawerPost(p)}
-                      className="hover:bg-[#F9FAFB] transition cursor-pointer"
-                    >
-                      <td className="px-5 py-3.5">
-                        {canEdit ? (
-                          <Link
-                            href={`/admin/blog/${p.id}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="font-semibold text-black hover:text-[#47701E] transition block truncate max-w-md"
-                          >
-                            {p.title}
-                          </Link>
-                        ) : (
-                          <span className="font-semibold text-black block truncate max-w-md">
-                            {p.title}
-                          </span>
-                        )}
-                        <span className="text-[11px] text-[#6B7280] block truncate">{p.slug}</span>
-                      </td>
-                      <td className="px-5 py-3.5 text-[#4B5563] whitespace-nowrap">
-                        {p.category ?? "General"}
-                      </td>
-                      <td className="px-5 py-3.5 whitespace-nowrap">
-                        <StatusBadge status={p.status} />
-                      </td>
-                      <td className="px-5 py-3.5 text-[#6B7280] whitespace-nowrap text-xs">
-                        {p.published_at
-                          ? new Date(p.published_at).toLocaleDateString("en-GB", {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                              timeZone: "UTC",
-                            })
-                          : "—"}
-                      </td>
-                      <td
-                        className="px-5 py-3.5 text-right whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
+                  {paginated.map((p, idx) => {
+                    const isMenuOpen = openMenuId === p.id;
+                    const openUpward = paginated.length > 1 && idx >= paginated.length - 1;
+                    return (
+                      <tr
+                        key={p.id}
+                        onClick={() => setDrawerPost(p)}
+                        className="hover:bg-[#F9FAFB] transition cursor-pointer"
                       >
-                        <div className="flex items-center justify-end gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setDrawerPost(p)}
-                            className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
-                          >
-                            Quick View
-                          </button>
-                          {canEdit && (
+                        <td className="px-5 py-3.5">
+                          {canEdit ? (
                             <Link
                               href={`/admin/blog/${p.id}`}
-                              className="text-xs font-semibold text-[#47701E] hover:underline"
+                              onClick={(e) => e.stopPropagation()}
+                              className="font-semibold text-black hover:text-[#47701E] transition block truncate max-w-md"
                             >
-                              Edit
+                              {p.title}
                             </Link>
+                          ) : (
+                            <span className="font-semibold text-black block truncate max-w-md">
+                              {p.title}
+                            </span>
                           )}
-                          {canDelete && (
-                            <DeleteButton
-                              itemName={p.title}
-                              onDelete={async () => {
-                                const res = await deleteBlogPost(p.id);
-                                if (res.error) throw new Error(res.error);
-                                router.refresh();
+                          <span className="text-[11px] text-[#6B7280] block truncate">{p.slug}</span>
+                        </td>
+                        <td className="px-5 py-3.5 text-[#4B5563] whitespace-nowrap">
+                          {p.category ?? "General"}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <StatusBadge status={p.status} />
+                        </td>
+                        <td className="px-5 py-3.5 text-[#6B7280] whitespace-nowrap text-xs">
+                          {p.published_at
+                            ? new Date(p.published_at).toLocaleDateString("en-GB", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                                timeZone: "UTC",
+                              })
+                            : "—"}
+                        </td>
+                        <td
+                          className="px-5 py-3.5 text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="relative inline-flex justify-end">
+                            <button
+                              type="button"
+                              aria-label={`Actions for ${p.title}`}
+                              aria-expanded={isMenuOpen}
+                              aria-haspopup="menu"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenMenuId((prev) => (prev === p.id ? null : p.id));
                               }}
-                            />
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                              className="no-btn-slide w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#6B7280] hover:text-black hover:bg-[#F3F4F6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#47701E]/30 transition cursor-pointer"
+                            >
+                              <MoreHorizontal size={16} />
+                            </button>
+
+                            {isMenuOpen && (
+                              <div
+                                role="menu"
+                                onClick={(e) => e.stopPropagation()}
+                                className={`absolute right-0 z-30 w-40 rounded-xl border border-[#E5E7EB] bg-white shadow-lg py-1.5 text-left ${
+                                  openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    setDrawerPost(p);
+                                  }}
+                                  className="no-btn-slide w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] hover:text-black transition cursor-pointer"
+                                >
+                                  <Eye size={13} className="text-[#6B7280]" />
+                                  <span>Quick View</span>
+                                </button>
+                                {canEdit && (
+                                  <Link
+                                    href={`/admin/blog/${p.id}`}
+                                    role="menuitem"
+                                    onClick={() => setOpenMenuId(null)}
+                                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#374151] hover:bg-[#F4F9EC] hover:text-[#1F3A0B] transition"
+                                  >
+                                    <Edit2 size={13} className="text-[#47701E]" />
+                                    <span>Edit</span>
+                                  </Link>
+                                )}
+                                {canDelete && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setOpenMenuId(null);
+                                      setConfirmDeletePost(p);
+                                    }}
+                                    className="no-btn-slide w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#B3261E] hover:bg-[#FEF2F2] transition cursor-pointer"
+                                  >
+                                    <Trash2 size={13} />
+                                    <span>Delete</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
 
             <div className="lg:hidden divide-y divide-[#F3F4F6]">
-              {paginated.map((p) => (
-                <div key={p.id} className="p-4 space-y-2 hover:bg-[#FAFAFA] transition">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      {canEdit ? (
-                        <Link
-                          href={`/admin/blog/${p.id}`}
-                          className="text-sm font-semibold text-black hover:text-[#47701E] transition block truncate"
-                        >
-                          {p.title}
-                        </Link>
-                      ) : (
-                        <span className="text-sm font-semibold text-black block truncate">
-                          {p.title}
-                        </span>
-                      )}
-                      <p className="text-xs text-[#6B7280]">{p.category ?? "General"}</p>
+              {paginated.map((p) => {
+                const isMenuOpen = openMenuId === `mobile-${p.id}`;
+                return (
+                  <div key={p.id} className="p-4 space-y-2 hover:bg-[#FAFAFA] transition">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        {canEdit ? (
+                          <Link
+                            href={`/admin/blog/${p.id}`}
+                            className="text-sm font-semibold text-black hover:text-[#47701E] transition block truncate"
+                          >
+                            {p.title}
+                          </Link>
+                        ) : (
+                          <span className="text-sm font-semibold text-black block truncate">
+                            {p.title}
+                          </span>
+                        )}
+                        <p className="text-xs text-[#6B7280]">{p.category ?? "General"}</p>
+                      </div>
+                      <StatusBadge status={p.status} />
                     </div>
-                    <StatusBadge status={p.status} />
-                  </div>
 
-                  <div className="flex items-center justify-between text-xs text-[#6B7280] pt-1">
-                    <span>
-                      {p.published_at
-                        ? `Published ${new Date(p.published_at).toLocaleDateString("en-GB", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                            timeZone: "UTC",
-                          })}`
-                        : "Not published"}
-                    </span>
-                    <div className="flex items-center gap-4">
-                      <button
-                        type="button"
-                        onClick={() => setDrawerPost(p)}
-                        className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
-                      >
-                        Quick View
-                      </button>
-                      {canEdit && (
-                        <Link
-                          href={`/admin/blog/${p.id}`}
-                          className="text-xs font-semibold text-[#47701E] hover:underline"
-                        >
-                          Edit
-                        </Link>
-                      )}
-                      {canDelete && (
-                        <DeleteButton
-                          itemName={p.title}
-                          onDelete={async () => {
-                            const res = await deleteBlogPost(p.id);
-                            if (res.error) throw new Error(res.error);
-                            router.refresh();
+                    <div className="flex items-center justify-between text-xs text-[#6B7280] pt-1">
+                      <span>
+                        {p.published_at
+                          ? `Published ${new Date(p.published_at).toLocaleDateString("en-GB", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                              timeZone: "UTC",
+                            })}`
+                          : "Not published"}
+                      </span>
+                      <div className="relative">
+                        <button
+                          type="button"
+                          aria-label={`Actions for ${p.title}`}
+                          aria-expanded={isMenuOpen}
+                          aria-haspopup="menu"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenMenuId((prev) =>
+                              prev === `mobile-${p.id}` ? null : `mobile-${p.id}`
+                            );
                           }}
-                        />
-                      )}
+                          className="no-btn-slide w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#6B7280] hover:text-black hover:bg-[#F3F4F6] transition cursor-pointer"
+                        >
+                          <MoreHorizontal size={16} />
+                        </button>
+                        {isMenuOpen && (
+                          <div
+                            role="menu"
+                            onClick={(e) => e.stopPropagation()}
+                            className="absolute right-0 bottom-full mb-1.5 z-30 w-40 rounded-xl border border-[#E5E7EB] bg-white shadow-lg py-1.5 text-left"
+                          >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setDrawerPost(p);
+                              }}
+                              className="no-btn-slide w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#374151] hover:bg-[#F9FAFB] hover:text-black transition cursor-pointer"
+                            >
+                              <Eye size={13} className="text-[#6B7280]" />
+                              <span>Quick View</span>
+                            </button>
+                            {canEdit && (
+                              <Link
+                                href={`/admin/blog/${p.id}`}
+                                role="menuitem"
+                                onClick={() => setOpenMenuId(null)}
+                                className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#374151] hover:bg-[#F4F9EC] hover:text-[#1F3A0B] transition"
+                              >
+                                <Edit2 size={13} className="text-[#47701E]" />
+                                <span>Edit</span>
+                              </Link>
+                            )}
+                            {canDelete && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  setConfirmDeletePost(p);
+                                }}
+                                className="no-btn-slide w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#B3261E] hover:bg-[#FEF2F2] transition cursor-pointer"
+                              >
+                                <Trash2 size={13} />
+                                <span>Delete</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <Pagination

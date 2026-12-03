@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   Pause,
   Play,
   Maximize2,
@@ -188,10 +187,6 @@ export function AnniversaryCarousel({
       {/* ── Top Header & Controls Bar (Never overlaps flyer artwork) ── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 mb-6 border-b border-white/10 relative z-10">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#7BB042]/20 border border-[#7BB042]/40 text-[#A8DF6E] text-xs font-heading font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-[#F5B82E]" />
-            <span>Anniversary Sale Promo Packages</span>
-          </div>
           <h2 className="font-heading font-bold text-[20px] sm:text-[26px] lg:text-[30px] text-white leading-tight">
             All-Inclusive Anniversary Solar Home Solutions
           </h2>

@@ -144,12 +144,12 @@ export async function Footer() {
               </div>
               <ul className="space-y-2.5 font-sans text-[14px] text-[#D1D5DB]">
                 <li>
-                  <Link href="/support" className="hover:text-[#7BB042] transition">
+                  <Link href="/contact#support" className="hover:text-[#7BB042] transition">
                     Help Center &amp; Support
                   </Link>
                 </li>
                 <li>
-                  <Link href="/support#faqs" className="hover:text-[#7BB042] transition">
+                  <Link href="/contact#faqs" className="hover:text-[#7BB042] transition">
                     FAQs
                   </Link>
                 </li>
@@ -169,7 +169,7 @@ export async function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/support#faqs" className="hover:text-[#7BB042] transition">
+                  <Link href="/contact#faqs" className="hover:text-[#7BB042] transition">
                     Warranty Guidelines
                   </Link>
                 </li>
@@ -236,7 +236,7 @@ export async function Footer() {
               <Link href="/terms" className="hover:text-white transition">
                 Terms and Conditions
               </Link>
-              <Link href="/support#faqs" className="hover:text-white transition">
+              <Link href="/contact#faqs" className="hover:text-white transition">
                 Delivery &amp; Returns
               </Link>
               <Link href="/buy-small" className="hover:text-white transition">

@@ -1,13 +1,25 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   FolderKanban,
   GraduationCap,
   CheckCircle2,
+  Eye,
+  EyeOff,
+  Globe,
+  Trash2,
 } from "lucide-react";
-import { publishProjectAction, publishTrainingAction } from "@/app/actions/other-updates";
+import {
+  publishProjectAction,
+  publishTrainingAction,
+  toggleOtherUpdateStatusAction,
+  deleteOtherUpdateAction,
+} from "@/app/actions/other-updates";
 import { Dialog } from "@/components/ui/dialog";
+import { ConfirmActionDialog } from "./confirm-action-dialog";
+import { RowActionsMenu, type RowActionItem } from "./row-actions-menu";
 import { useToast } from "./toast";
 import { StatusBadge } from "./ui";
 import { Select } from "@/components/ui/select";
@@ -20,12 +32,20 @@ export type PublishedItem = {
 
 interface OtherUpdatesEditorProps {
   existingItems: PublishedItem[];
+  canManageProjects?: boolean;
+  canManageTraining?: boolean;
 }
 
-export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
+export function OtherUpdatesEditor({
+  existingItems,
+  canManageProjects = true,
+  canManageTraining = true,
+}: OtherUpdatesEditorProps) {
+  const router = useRouter();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<"projects" | "training">("projects");
   const [previewItem, setPreviewItem] = useState<PublishedItem | null>(null);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<PublishedItem | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // Project state
@@ -79,6 +99,7 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
         setProjSummary("");
         setProjImpact("");
         setProjImageUrl("");
+        router.refresh();
       }
     });
   };
@@ -113,8 +134,80 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
         setTrainCohort("");
         setTrainCurriculum("");
         setTrainImageUrl("");
+        router.refresh();
       }
     });
+  };
+
+  const handleToggleStatus = (item: PublishedItem) => {
+    const val = item.value as Record<string, string>;
+    const currentStatus = val.status === "draft" ? "draft" : "published";
+    const nextStatus = currentStatus === "published" ? "draft" : "published";
+    const isTraining = item.key.startsWith("training.");
+
+    startTransition(async () => {
+      const res = await toggleOtherUpdateStatusAction(item.key, nextStatus);
+      if (res.error) {
+        showToast(res.error, "error");
+        return;
+      }
+      showToast(
+        nextStatus === "published"
+          ? `${isTraining ? "Training program" : "Project"} published to website.`
+          : `${isTraining ? "Training program" : "Project"} unpublished and moved to draft.`,
+        "success"
+      );
+      if (previewItem?.key === item.key) {
+        setPreviewItem({
+          ...item,
+          value: { ...item.value, status: nextStatus },
+        });
+      }
+      router.refresh();
+    });
+  };
+
+  const buildItemActions = (
+    item: PublishedItem,
+    canManage: boolean
+  ): RowActionItem[] => {
+    const val = item.value as Record<string, string>;
+    const currentStatus = val.status === "draft" ? "draft" : "published";
+    return [
+      {
+        type: "button",
+        label: "Preview",
+        icon: <Eye size={13} className="text-[#6B7280]" />,
+        onClick: () => setPreviewItem(item),
+      },
+      ...(canManage
+        ? [
+            {
+              type: "button" as const,
+              label: currentStatus === "published" ? "Unpublish" : "Publish",
+              icon:
+                currentStatus === "published" ? (
+                  <EyeOff size={13} className="text-[#92400E]" />
+                ) : (
+                  <Globe size={13} className="text-[#47701E]" />
+                ),
+              tone: (currentStatus === "published" ? "default" : "primary") as
+                | "default"
+                | "primary",
+              disabled: isPending,
+              onClick: () => handleToggleStatus(item),
+            },
+            {
+              type: "button" as const,
+              label: "Delete",
+              icon: <Trash2 size={13} />,
+              tone: "danger" as const,
+              disabled: isPending,
+              onClick: () => setConfirmDeleteItem(item),
+            },
+          ]
+        : []),
+    ];
   };
 
   const projectItems = existingItems.filter((i) => i.key.startsWith("project."));
@@ -303,7 +396,7 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
+          <div className="lg:col-span-5 bg-white rounded-xl border border-[#E5E7EB]">
             <div className="px-5 py-3.5 border-b border-[#F3F4F6]">
               <h4 className="text-xs font-semibold text-[#6B7280]">
                 Published &amp; Draft Projects ({projectItems.length})
@@ -315,13 +408,13 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
               </div>
             ) : (
               <ul className="divide-y divide-[#F3F4F6]">
-                {projectItems.map((item) => {
+                {projectItems.map((item, idx) => {
                   const val = item.value as Record<string, string>;
                   return (
                     <li
                       key={item.key}
                       onClick={() => setPreviewItem(item)}
-                      className="p-4 flex items-start gap-3 hover:bg-[#F9FAFB] transition cursor-pointer"
+                      className="p-4 flex items-center gap-3 hover:bg-[#F9FAFB] transition cursor-pointer"
                     >
                       {val.imageUrl && (
                         <div className="w-11 h-11 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] overflow-hidden shrink-0">
@@ -330,7 +423,7 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
                         </div>
                       )}
                       <div className="flex-1 min-w-0 space-y-1">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-xs sm:text-sm text-black truncate">
                             {val.title}
                           </span>
@@ -340,6 +433,11 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
                           {val.capacity} · {val.location}
                         </p>
                       </div>
+                      <RowActionsMenu
+                        label={`Actions for ${val.title || "project"}`}
+                        items={buildItemActions(item, canManageProjects)}
+                        openUpward={projectItems.length > 1 && idx >= projectItems.length - 1}
+                      />
                     </li>
                   );
                 })}
@@ -501,7 +599,7 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
+          <div className="lg:col-span-5 bg-white rounded-xl border border-[#E5E7EB]">
             <div className="px-5 py-3.5 border-b border-[#F3F4F6]">
               <h4 className="text-xs font-semibold text-[#6B7280]">
                 Active Training Programs ({trainingItems.length})
@@ -513,13 +611,13 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
               </div>
             ) : (
               <ul className="divide-y divide-[#F3F4F6]">
-                {trainingItems.map((item) => {
+                {trainingItems.map((item, idx) => {
                   const val = item.value as Record<string, string>;
                   return (
                     <li
                       key={item.key}
                       onClick={() => setPreviewItem(item)}
-                      className="p-4 flex items-start gap-3 hover:bg-[#F9FAFB] transition cursor-pointer"
+                      className="p-4 flex items-center gap-3 hover:bg-[#F9FAFB] transition cursor-pointer"
                     >
                       {val.imageUrl && (
                         <div className="w-11 h-11 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] overflow-hidden shrink-0">
@@ -528,7 +626,7 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
                         </div>
                       )}
                       <div className="flex-1 min-w-0 space-y-1">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-xs sm:text-sm text-black truncate">
                             {val.cohortName}
                           </span>
@@ -538,6 +636,11 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
                           {val.duration} · {val.fee}
                         </p>
                       </div>
+                      <RowActionsMenu
+                        label={`Actions for ${val.cohortName || "training program"}`}
+                        items={buildItemActions(item, canManageTraining)}
+                        openUpward={trainingItems.length > 1 && idx >= trainingItems.length - 1}
+                      />
                     </li>
                   );
                 })}
@@ -609,10 +712,79 @@ export function OtherUpdatesEditor({ existingItems }: OtherUpdatesEditorProps) {
                   <strong>Measured Impact:</strong> {val.impact}
                 </div>
               )}
+
+              {(isTraining ? canManageTraining : canManageProjects) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E5E7EB]">
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => setConfirmDeleteItem(previewItem)}
+                    className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FEE2E2] transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 size={13} />
+                    <span>Delete</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleToggleStatus(previewItem)}
+                    className={`no-btn-slide inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
+                      val.status === "draft"
+                        ? "bg-[#47701E] text-white hover:bg-[#3B5E18]"
+                        : "bg-white border border-[#D1D5DB] text-[#374151] hover:bg-[#F9FAFB]"
+                    }`}
+                  >
+                    {val.status === "draft" ? (
+                      <>
+                        <Globe size={13} />
+                        <span>Publish</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff size={13} />
+                        <span>Unpublish</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           );
         })()}
       </Dialog>
+
+      <ConfirmActionDialog
+        open={Boolean(confirmDeleteItem)}
+        onClose={() => setConfirmDeleteItem(null)}
+        title={`Delete "${
+          confirmDeleteItem?.key.startsWith("training.")
+            ? String((confirmDeleteItem.value as Record<string, string>).cohortName || "training program")
+            : String((confirmDeleteItem?.value as Record<string, string>)?.title || "project")
+        }"?`}
+        description="This permanently removes this entry from the website and cannot be undone."
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={async () => {
+          if (!confirmDeleteItem) return;
+          const res = await deleteOtherUpdateAction(confirmDeleteItem.key);
+          if (res.error) {
+            showToast(res.error, "error");
+            return;
+          }
+          showToast(
+            confirmDeleteItem.key.startsWith("training.")
+              ? "Training program deleted."
+              : "Project deleted.",
+            "success"
+          );
+          if (previewItem?.key === confirmDeleteItem.key) {
+            setPreviewItem(null);
+          }
+          setConfirmDeleteItem(null);
+          router.refresh();
+        }}
+      />
     </div>
   );
 }

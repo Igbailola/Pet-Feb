@@ -7,7 +7,6 @@ import {
   XCircle,
   Clock,
   Loader2,
-  X,
 } from "lucide-react";
 import {
   approveBuySmallApplicationAction,
@@ -18,6 +17,7 @@ import type { AdminApplicationWithCustomer } from "@/lib/buy-small-admin-queries
 import { formatNaira } from "@/lib/public-types";
 import { formatBuySmallFrequencyLabel } from "@/services/buy-small/types";
 import { DataTable, Pagination, type DataTableColumn } from "@/components/admin/ui";
+import { RowActionsMenu, type RowActionItem } from "@/components/admin/row-actions-menu";
 import { Sheet } from "@/components/ui/sheet";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/admin/toast";
@@ -201,49 +201,55 @@ export function ApplicationsTable({
             </span>
           );
         }
+        const actions: RowActionItem[] = [
+          ...(canReview && row.status === "submitted"
+            ? [
+                {
+                  type: "button" as const,
+                  label: "Mark Under Review",
+                  icon: <Clock size={13} className="text-[#6B7280]" />,
+                  disabled: isPending,
+                  onClick: () => handleMarkUnderReview(row),
+                },
+              ]
+            : []),
+          ...(canApprove
+            ? [
+                {
+                  type: "button" as const,
+                  label: "Approve",
+                  icon: <CheckCircle2 size={13} className="text-[#47701E]" />,
+                  tone: "primary" as const,
+                  disabled: isPending,
+                  onClick: () => handleApprove(row),
+                },
+                {
+                  type: "button" as const,
+                  label: "Reject",
+                  icon: <XCircle size={13} />,
+                  tone: "danger" as const,
+                  disabled: isPending,
+                  onClick: () => setRejectingApp(row),
+                },
+              ]
+            : []),
+        ];
         return (
-          <div className="inline-flex items-center justify-end gap-1.5">
-            {canReview && row.status === "submitted" && (
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => handleMarkUnderReview(row)}
-                className="no-btn-slide px-2.5 py-1.5 rounded-lg border border-[#D1D5DB] text-xs font-medium text-[#374151] hover:bg-[#F3F4F6] transition cursor-pointer disabled:opacity-50"
-              >
-                <Clock size={12} className="inline mr-1" />
-                Review
-              </button>
-            )}
-            {canApprove && (
-              <>
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => handleApprove(row)}
-                  className="no-btn-slide px-3 py-1.5 rounded-lg bg-[#47701E] hover:bg-[#3B5E18] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50"
-                >
-                  <CheckCircle2 size={12} className="inline mr-1" />
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => setRejectingApp(row)}
-                  className="no-btn-slide px-3 py-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#B3261E] hover:bg-[#FEE2E2] text-xs font-semibold transition cursor-pointer disabled:opacity-50"
-                >
-                  <XCircle size={12} className="inline mr-1" />
-                  Reject
-                </button>
-              </>
-            )}
-          </div>
+          <RowActionsMenu
+            label={`Actions for ${row.customerName}`}
+            items={actions}
+            openUpward={
+              paginated.length > 1 &&
+              paginated[paginated.length - 1]?.id === row.id
+            }
+          />
         );
       },
     },
   ];
 
   return (
-    <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
+    <div className="bg-white rounded-xl border border-[#E5E7EB]">
       <div className="p-4 border-b border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search

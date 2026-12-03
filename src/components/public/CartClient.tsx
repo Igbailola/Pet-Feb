@@ -426,22 +426,6 @@ export function CartClient({ heroBanner }: { heroBanner: ResolvedPublicBanner })
     return (
       <div className="bg-[#FBF9F8] min-h-[70vh] py-16 sm:py-24 px-4 sm:px-8 font-sans">
         <div className="max-w-[1440px] mx-auto space-y-12">
-          {/* Breadcrumb Navigation */}
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-[8px] text-[14px] text-[#5C5C5C]"
-          >
-            <Link href="/" className="hover:text-black transition">
-              Home
-            </Link>
-            <span>/</span>
-            <Link href="/shop" className="hover:text-black transition">
-              Shop
-            </Link>
-            <span>/</span>
-            <span className="font-semibold text-black">Cart</span>
-          </nav>
-
           <div className="bg-white border border-[#D9D9D9] rounded-[24px] p-8 sm:p-14 max-w-2xl mx-auto text-center space-y-6 shadow-sm">
             <div className="w-16 h-16 rounded-2xl bg-[#F2F7EC] text-[#3F6B1A] flex items-center justify-center mx-auto border border-[#D6E7C4]">
               <ShoppingCart className="w-8 h-8 text-[#7BB042]" />
@@ -486,23 +470,7 @@ export function CartClient({ heroBanner }: { heroBanner: ResolvedPublicBanner })
   return (
     <div className="bg-[#FBF9F8] pb-24 overflow-x-clip font-sans">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-[32px] pt-6 sm:pt-8 space-y-[24px]">
-        {/* ── Breadcrumb Navigation matching Figma node 6164:1825 ──── */}
         <div className="space-y-[26px]">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-[8px] text-[14px] text-[#5C5C5C]"
-          >
-            <Link href="/" className="hover:text-black transition">
-              Home
-            </Link>
-            <span>/</span>
-            <Link href="/shop" className="hover:text-black transition">
-              Shop
-            </Link>
-            <span>/</span>
-            <span className="font-semibold text-black">Cart</span>
-          </nav>
-
           {/* ── Page Header & Continue Shopping matching Figma node 6164:1814 ── */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div className="flex items-center gap-2.5 sm:gap-[16px]">

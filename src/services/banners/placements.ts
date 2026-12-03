@@ -134,10 +134,10 @@ export const BANNER_PLACEMENTS: BannerPlacementDefinition[] = [
     supports_mobile_asset: true,
     supports_destination_url: true,
     supports_cta_label: true,
-    default_media_url:
-      "https://framerusercontent.com/images/3nbXbY6KeeNsRkGhg0TmSY1jlU.png?width=3906&height=1656",
+    default_media_url: "/bannerimages/training-page-banner.jpg",
     default_media_type: "image",
-    default_alt_text: "Pet-Feb hands-on solar technician training session",
+    default_alt_text:
+      "Pet-Feb Solar Academy engineers inspecting a rooftop monocrystalline solar panel array",
     default_cta_label: "Enquire for Next Cohort",
     default_cta_url: "/contact?service=training",
     revalidation_paths: ["/training"],

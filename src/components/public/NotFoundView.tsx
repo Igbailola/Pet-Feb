@@ -154,11 +154,11 @@ export function NotFoundView() {
             <Link href="/projects" className="hover:text-[#47701E] transition">
               Solar Projects
             </Link>
-            <Link href="/support" className="hover:text-[#47701E] transition">
-              Help &amp; Support
+            <Link href="/contact#faqs" className="hover:text-[#47701E] transition">
+              Help &amp; FAQs
             </Link>
             <Link href="/contact" className="hover:text-[#47701E] transition">
-              Contact Desk
+              Contact &amp; Support
             </Link>
           </div>
         </div>

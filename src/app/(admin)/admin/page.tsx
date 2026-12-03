@@ -3,12 +3,10 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import {
-  hasAnyBuySmallPermission,
   hasAnyPermission,
   hasPermission,
   type AdminSection,
 } from "@/lib/rbac";
-import { canAccessAnyEditableBannerPlacement } from "@/services/banners/placements";
 import { getAttentionQueue } from "@/lib/attention-queue";
 import { getBuySmallOverviewData } from "@/lib/buy-small-admin-queries";
 import { getTransactionOverviewData } from "@/lib/transaction-overview-queries";
@@ -22,18 +20,10 @@ import {
   ArrowRight,
   Boxes,
   CircleCheck,
-  CreditCard,
   FileChartColumnIncreasing,
-  FileText,
-  FolderKanban,
-  Image as ImageIcon,
-  MessageSquareQuote,
-  Package,
   Plus,
   ShieldAlert,
   ShieldCheck,
-  UserCheck,
-  Users,
   Wallet,
 } from "lucide-react";
 
@@ -76,14 +66,6 @@ export default async function AdminDashboardPage() {
       ["verifications.view", "verifications.review", "verifications.approve"],
       user.isSuperAdmin
     );
-  const hasOtherUpdates =
-    user.sections.includes("other_updates") ||
-    hasAnyPermission(
-      user.permissions,
-      ["projects.view", "projects.edit", "training.view", "training.manage"],
-      user.isSuperAdmin
-    );
-  const hasBuySmall = hasAnyBuySmallPermission(user.permissions, user.isSuperAdmin);
   const canViewBuySmallFinance =
     user.isSuperAdmin ||
     hasAnyPermission(
@@ -91,12 +73,6 @@ export default async function AdminDashboardPage() {
       ["buy_small.payments.view", "buy_small.reports.view"],
       user.isSuperAdmin
     );
-  const hasBanners = canAccessAnyEditableBannerPlacement(user);
-  const hasTeamAccess = hasAnyPermission(
-    user.permissions,
-    ["team.view", "team.invite", "team.manage", "team.roles.view"],
-    user.isSuperAdmin
-  );
 
   const hasAnyAccess =
     user.isSuperAdmin || user.sections.length > 0 || user.permissions.length > 0;
@@ -329,133 +305,6 @@ export default async function AdminDashboardPage() {
 
   const quickActions = prioritizedActions.slice(0, 3);
 
-  // Permitted operational workspace shortcuts
-  const workspaceShortcuts: Array<{
-    href: string;
-    title: string;
-    subtitle: string;
-    icon: ReactNode;
-    category: "Financial" | "Operations";
-  }> = [
-    ...(user.isSuperAdmin
-      ? [
-          {
-            href: "/admin/transactions",
-            title: "Transaction Overview",
-            subtitle: "Verified sales, payments, inflows, and product rankings",
-            icon: <FileChartColumnIncreasing size={17} />,
-            category: "Financial" as const,
-          },
-          {
-            href: "/admin/staff",
-            title: "Staff Management",
-            subtitle: "Invite staff, assign approved roles, and manage access status",
-            icon: <UserCheck size={17} />,
-            category: "Operations" as const,
-          },
-        ]
-      : []),
-    ...(hasProducts
-      ? [
-          {
-            href: "/admin/products",
-            title: "Products & Accessories",
-            subtitle: "Manage solar systems, specs, pricing, and images",
-            icon: <Package size={17} />,
-            category: "Operations" as const,
-          },
-        ]
-      : []),
-    ...(canViewInventory
-      ? [
-          {
-            href: "/admin/inventory",
-            title: "Inventory Management",
-            subtitle: "Physical stock counts, thresholds, and movement ledger",
-            icon: <Boxes size={17} />,
-            category: "Operations" as const,
-          },
-        ]
-      : []),
-    ...(hasVerifications
-      ? [
-          {
-            href: "/admin/verifications",
-            title: "Client Verifications",
-            subtitle: "Review customer KYC identity submissions",
-            icon: <ShieldCheck size={17} />,
-            category: "Operations" as const,
-          },
-        ]
-      : []),
-    ...(hasBuySmall
-      ? [
-          {
-            href: "/admin/buy-small",
-            title: "Buy Small Financing",
-            subtitle: "Applications, active installment plans, and repayments",
-            icon: <CreditCard size={17} />,
-            category: "Operations" as const,
-          },
-        ]
-      : []),
-    ...(hasBlog
-      ? [
-          {
-            href: "/admin/blog",
-            title: "Journal",
-            subtitle: "Draft, edit, and publish solar articles",
-            icon: <FileText size={17} />,
-            category: "Operations" as const,
-          },
-        ]
-      : []),
-    ...(hasTestimonials
-      ? [
-          {
-            href: "/admin/testimonials",
-            title: "Testimonials",
-            subtitle: "Curate verified customer reviews",
-            icon: <MessageSquareQuote size={17} />,
-            category: "Operations" as const,
-          },
-        ]
-      : []),
-    ...(hasBanners
-      ? [
-          {
-            href: "/admin/banners",
-            title: "Banners & Promotions",
-            subtitle: "Shop and Training promotional hero placements",
-            icon: <ImageIcon size={17} />,
-            category: "Operations" as const,
-          },
-        ]
-      : []),
-    ...(hasOtherUpdates
-      ? [
-          {
-            href: "/admin/other-updates",
-            title: "Projects & Training",
-            subtitle: "Solar project portfolio and academy programmes",
-            icon: <FolderKanban size={17} />,
-            category: "Operations" as const,
-          },
-        ]
-      : []),
-    ...(hasTeamAccess
-      ? [
-          {
-            href: "/admin/team",
-            title: "Team & Governance",
-            subtitle: "Staff invitations, roles, and granular permissions",
-            icon: <Users size={17} />,
-            category: "Operations" as const,
-          },
-        ]
-      : []),
-  ];
-
   return (
     <div className="space-y-7 pb-10">
       {/* 1. Welcome Header & Prioritized Shortcuts */}
@@ -643,54 +492,7 @@ export default async function AdminDashboardPage() {
         </section>
       )}
 
-      {/* 4. Permitted Operational Shortcuts */}
-      {workspaceShortcuts.length > 0 && (
-        <section aria-label="Operational shortcuts" className="space-y-2.5">
-          <h2
-            className="text-xs font-semibold uppercase tracking-wider text-[#5C5C5C]"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-          >
-            Permitted Workspaces
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-            {workspaceShortcuts.map((ws) => (
-              <Link
-                key={ws.href}
-                href={ws.href}
-                className="no-btn-slide group bg-white border border-[#D9D9D9] hover:border-[#47701E] rounded-xl p-4 flex items-start justify-between gap-3 transition focus:outline-none focus:ring-2 focus:ring-black"
-              >
-                <div className="flex items-start gap-3 min-w-0">
-                  <div
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                      ws.category === "Financial"
-                        ? "bg-[#E8F3DA] text-[#2F5212]"
-                        : "bg-[#F2F2F2] text-[#333333] group-hover:bg-[#E8F3DA] group-hover:text-[#2F5212]"
-                    } transition`}
-                  >
-                    {ws.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <p
-                      className="text-sm font-bold text-black group-hover:text-[#2F5212] truncate transition"
-                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-                    >
-                      {ws.title}
-                    </p>
-                    <p className="text-xs text-[#5C5C5C] mt-0.5 line-clamp-1">{ws.subtitle}</p>
-                  </div>
-                </div>
-                <ArrowRight
-                  size={15}
-                  className="text-[#767676] group-hover:text-[#3F6B1A] shrink-0 mt-1 transition"
-                  aria-hidden="true"
-                />
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 5. Needs Attention + Five Most Recent Activities */}
+      {/* 4. Needs Attention + Five Most Recent Activities */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
         <div className="xl:col-span-7">
           <AttentionQueueCard tasks={attentionTasks} />

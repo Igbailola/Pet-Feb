@@ -51,18 +51,18 @@ export function BlogPostForm({ post }: { post?: Post }) {
   return (
     <div>
       <PageHeader
-        title={isEdit ? `Edit: ${post.title}` : "New blog post"}
+        title={isEdit ? `Edit: ${post.title}` : "New journal post"}
         description={isEdit ? `Slug: ${post.slug}` : "Draft or publish an informational article"}
         breadcrumbs={[
-          { label: "Blog", href: "/admin/blog" },
-          { label: isEdit ? `Edit: ${post.title}` : "New blog post" },
+          { label: "Journal", href: "/admin/blog" },
+          { label: isEdit ? `Edit: ${post.title}` : "New journal post" },
         ]}
         action={
           <Link
             href="/admin/blog"
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#3F6B1A] hover:underline"
           >
-            <ArrowLeft size={16} /> Back to blog
+            <ArrowLeft size={16} /> Back to journal
           </Link>
         }
       />

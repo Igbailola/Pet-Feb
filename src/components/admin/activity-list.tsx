@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState, useMemo, useSyncExternalStore } from "react";
 import { PageHeader, EmptyState, Pagination } from "./ui";
 import { ConfirmActionDialog } from "./confirm-action-dialog";
 import { useToast } from "./toast";
 import { Sheet } from "@/components/ui/sheet";
 import type { ActivityLogEntry } from "@/lib/activity-log";
 import { ADMIN_SECTIONS, SECTION_LABELS, type AdminSection } from "@/lib/rbac";
-import { Filter, Search, Clock, User, Trash2, RotateCcw } from "lucide-react";
+import { Filter, Search, Clock, User, Trash2, Eye } from "lucide-react";
 import { Select } from "@/components/ui/select";
 
 const ACTIVITY_CLEARED_KEY = "petfeb_activity_cleared_before";
+const ACTIVITY_PERM_DELETED_KEY = "petfeb_activity_perm_deleted_ids";
 const ACTIVITY_CLEARED_EVENT = "petfeb-activity-cleared-change";
 
 function subscribeToActivityCleared(callback: () => void) {
@@ -27,6 +28,14 @@ function getActivityClearedSnapshot(): string {
     return localStorage.getItem(ACTIVITY_CLEARED_KEY) ?? "";
   } catch {
     return "";
+  }
+}
+
+function getActivityPermDeletedSnapshot(): string {
+  try {
+    return localStorage.getItem(ACTIVITY_PERM_DELETED_KEY) ?? "[]";
+  } catch {
+    return "[]";
   }
 }
 
@@ -49,6 +58,9 @@ export function ActivityList({
   const [page, setPage] = useState(1);
   const [selectedLog, setSelectedLog] = useState<ActivityLogEntry | null>(null);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [permDeleteTarget, setPermDeleteTarget] = useState<ActivityLogEntry | null>(null);
+  const [emptyTrashConfirmOpen, setEmptyTrashConfirmOpen] = useState(false);
   const { showToast } = useToast();
   const pageSize = 15;
 
@@ -57,13 +69,34 @@ export function ActivityList({
     getActivityClearedSnapshot,
     () => ""
   );
+  const permDeletedRaw = useSyncExternalStore(
+    subscribeToActivityCleared,
+    getActivityPermDeletedSnapshot,
+    () => "[]"
+  );
+
+  const permDeletedIds = useMemo<string[]>(() => {
+    try {
+      const parsed = JSON.parse(permDeletedRaw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }, [permDeletedRaw]);
+
   const clearedBeforeMs = clearedBeforeRaw ? Number(clearedBeforeRaw) : 0;
+
+  const nonPermDeletedLogs = logs.filter((l) => !permDeletedIds.includes(l.id));
 
   const visibleLogs =
     clearedBeforeMs > 0
-      ? logs.filter((l) => new Date(l.created_at).getTime() > clearedBeforeMs)
-      : logs;
-  const clearedCount = logs.length - visibleLogs.length;
+      ? nonPermDeletedLogs.filter((l) => new Date(l.created_at).getTime() > clearedBeforeMs)
+      : nonPermDeletedLogs;
+
+  const trashedLogs =
+    clearedBeforeMs > 0
+      ? nonPermDeletedLogs.filter((l) => new Date(l.created_at).getTime() <= clearedBeforeMs)
+      : [];
 
   const handleClearHistory = () => {
     try {
@@ -75,18 +108,38 @@ export function ActivityList({
     setSelectedLog(null);
     setPage(1);
     setClearConfirmOpen(false);
-    showToast("Staff activity history cleared from view.", "success");
+    showToast("Staff activity history moved to Trash.", "success");
   };
 
-  const handleRestoreHistory = () => {
+  const handlePermanentDeleteLog = (log: ActivityLogEntry) => {
     try {
-      localStorage.removeItem(ACTIVITY_CLEARED_KEY);
+      const next = Array.from(new Set([...permDeletedIds, log.id]));
+      localStorage.setItem(ACTIVITY_PERM_DELETED_KEY, JSON.stringify(next));
       window.dispatchEvent(new Event(ACTIVITY_CLEARED_EVENT));
     } catch {
-      // Ignore storage errors in restricted environments
+      // Ignore storage errors
     }
-    setPage(1);
-    showToast("Cleared activity history restored.", "success");
+    if (selectedLog?.id === log.id) {
+      setSelectedLog(null);
+    }
+    setPermDeleteTarget(null);
+    showToast("Activity entry permanently deleted from Trash.", "success");
+  };
+
+  const handleEmptyTrash = () => {
+    try {
+      const next = Array.from(new Set([...permDeletedIds, ...trashedLogs.map((l) => l.id)]));
+      localStorage.setItem(ACTIVITY_PERM_DELETED_KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event(ACTIVITY_CLEARED_EVENT));
+    } catch {
+      // Ignore storage errors
+    }
+    if (selectedLog && trashedLogs.some((l) => l.id === selectedLog.id)) {
+      setSelectedLog(null);
+    }
+    setEmptyTrashConfirmOpen(false);
+    setTrashOpen(false);
+    showToast("All items permanently deleted from Trash.", "success");
   };
 
   const getAuthorName = (log: ActivityLogEntry) =>
@@ -190,14 +243,14 @@ export function ActivityList({
         description="Append-only accountability trail with immutable actor snapshots across all authorised actions."
         action={
           <div className="flex flex-wrap items-center gap-2">
-            {clearedCount > 0 && (
+            {trashedLogs.length > 0 && (
               <button
                 type="button"
-                onClick={handleRestoreHistory}
+                onClick={() => setTrashOpen(true)}
                 className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg text-xs font-semibold border border-[#D1D5DB] bg-white text-[#374151] hover:bg-[#F9FAFB] transition cursor-pointer"
               >
-                <RotateCcw size={13} />
-                <span>Restore History ({clearedCount})</span>
+                <Trash2 size={13} />
+                <span>View Trash ({trashedLogs.length})</span>
               </button>
             )}
             {visibleLogs.length > 0 && (
@@ -473,6 +526,101 @@ export function ActivityList({
         )}
       </div>
 
+      {/* Trash Drawer */}
+      <Sheet
+        open={trashOpen}
+        onClose={() => setTrashOpen(false)}
+        title={`Activity Trash (${trashedLogs.length})`}
+        subtitle="Inspect cleared activity entries or permanently delete them from Trash."
+        size="xl"
+        headerActions={
+          trashedLogs.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setEmptyTrashConfirmOpen(true)}
+              className="no-btn-slide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] transition cursor-pointer"
+            >
+              <Trash2 size={12} />
+              <span>Empty Trash</span>
+            </button>
+          ) : undefined
+        }
+      >
+        {trashedLogs.length === 0 ? (
+          <div className="py-12 text-center">
+            <div className="w-10 h-10 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] text-[#6B7280] flex items-center justify-center mx-auto mb-3">
+              <Trash2 size={18} />
+            </div>
+            <p className="text-sm font-semibold text-black">Trash is empty</p>
+            <p className="text-xs text-[#6B7280] mt-1">
+              Cleared activity history items will appear here for inspection or permanent deletion.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-xl overflow-hidden bg-white">
+            {trashedLogs.map((log) => {
+              const author = getAuthorName(log);
+              const badge = actionStyle(log.action, log.outcome);
+              return (
+                <div
+                  key={log.id}
+                  onClick={() => setSelectedLog(log)}
+                  className="p-3.5 hover:bg-[#F9FAFB] transition cursor-pointer flex items-start justify-between gap-3"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-black truncate">
+                        &ldquo;{log.entity_name}&rdquo;
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border ${badge.pill}`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
+                        {log.action}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#6B7280]">
+                      <span className="font-medium text-[#374151]">{author}</span>
+                      <span>·</span>
+                      <span className="capitalize">
+                        {log.department || log.section.replace(/_/g, " ")}
+                      </span>
+                      <span>·</span>
+                      <span>{formatTimestamp(log.created_at)}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedLog(log);
+                      }}
+                      className="no-btn-slide inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F3F4F6] transition cursor-pointer"
+                    >
+                      <Eye size={12} />
+                      <span>Details</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPermDeleteTarget(log);
+                      }}
+                      className="no-btn-slide inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] transition cursor-pointer"
+                      title="Permanently delete from Trash"
+                    >
+                      <Trash2 size={12} />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Sheet>
+
       {/* Immutable Audit Detail Drawer */}
       <Sheet
         open={Boolean(selectedLog)}
@@ -480,6 +628,18 @@ export function ActivityList({
         title="Audit Event Snapshot"
         subtitle={selectedLog ? formatTimestamp(selectedLog.created_at) : undefined}
         size="lg"
+        footer={
+          selectedLog && trashedLogs.some((l) => l.id === selectedLog.id) ? (
+            <button
+              type="button"
+              onClick={() => setPermDeleteTarget(selectedLog)}
+              className="no-btn-slide inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#B3261E] text-white hover:bg-[#991B1B] transition cursor-pointer"
+            >
+              <Trash2 size={13} />
+              <span>Permanently Delete from Trash</span>
+            </button>
+          ) : undefined
+        }
       >
         {selectedLog && (
           <div className="space-y-5">
@@ -549,11 +709,39 @@ export function ActivityList({
       <ConfirmActionDialog
         open={clearConfirmOpen}
         onClose={() => setClearConfirmOpen(false)}
-        title="Clear Staff Activity History"
-        description="This clears the displayed activity feed up to now so older entries do not pile up. New staff actions will continue to appear, and underlying audit records remain safely preserved in the immutable database log."
-        confirmLabel="Clear History"
+        title="Move Activity History to Trash"
+        description="This moves the currently displayed activity feed to Trash so older entries do not clutter your view. You can still inspect entries in Trash or permanently delete them."
+        confirmLabel="Move to Trash"
         variant="danger"
         onConfirm={handleClearHistory}
+      />
+
+      <ConfirmActionDialog
+        open={Boolean(permDeleteTarget)}
+        onClose={() => setPermDeleteTarget(null)}
+        title="Permanently Delete Activity Entry"
+        description={
+          permDeleteTarget
+            ? `Are you sure you want to permanently remove "${permDeleteTarget.entity_name}" (${permDeleteTarget.action}) from Trash? This entry will no longer appear in your Trash view.`
+            : ""
+        }
+        confirmLabel="Permanently Delete"
+        variant="danger"
+        onConfirm={() => {
+          if (permDeleteTarget) {
+            handlePermanentDeleteLog(permDeleteTarget);
+          }
+        }}
+      />
+
+      <ConfirmActionDialog
+        open={emptyTrashConfirmOpen}
+        onClose={() => setEmptyTrashConfirmOpen(false)}
+        title="Empty Activity Trash"
+        description={`Are you sure you want to permanently delete all ${trashedLogs.length} activity entries from Trash? This action cannot be undone.`}
+        confirmLabel="Permanently Delete All"
+        variant="danger"
+        onConfirm={handleEmptyTrash}
       />
     </div>
   );

@@ -149,12 +149,6 @@ export function StaffDetailClient({
         }
       />
 
-      {isSelf && (
-        <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E]">
-          Self-protection enabled: you cannot alter your own roles, permissions, or account status.
-        </div>
-      )}
-
       {/* Account Lifecycle & Attribution Metadata Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-[#E5E7EB] rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-[#E5E7EB]">
         <div className="p-4">

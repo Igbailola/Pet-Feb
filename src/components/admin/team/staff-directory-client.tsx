@@ -4,8 +4,10 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PageHeader, EmptyState } from "@/components/admin/ui";
+import { RowActionsMenu, type RowActionItem } from "@/components/admin/row-actions-menu";
 import { Sheet } from "@/components/ui/sheet";
 import { Dialog } from "@/components/ui/dialog";
+import { Select } from "@/components/ui/select";
 import { ConfirmActionDialog } from "@/components/admin/confirm-action-dialog";
 import { useToast } from "@/components/admin/toast";
 import type { ActivityLogEntry } from "@/lib/activity-log";
@@ -311,26 +313,26 @@ export function StaffDirectoryClient({
             </div>
 
             {tab === "invitations" && (
-              <select
+              <Select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 aria-label="Filter invitations by status"
-                className="h-9 rounded-lg border border-[#D1D5DB] bg-white px-2.5 text-xs font-medium text-[#374151]"
+                className="h-9 rounded-lg border border-[#D1D5DB] bg-white pl-3 text-xs font-medium text-[#374151] cursor-pointer"
               >
                 <option value="all">All statuses</option>
                 <option value="pending">Pending</option>
                 <option value="expired">Expired</option>
                 <option value="accepted">Accepted</option>
                 <option value="revoked">Revoked</option>
-              </select>
+              </Select>
             )}
 
             {tab === "staff" && (
               <>
-                <select
+                <Select
                   value={deptFilter}
                   onChange={(e) => setDeptFilter(e.target.value)}
-                  className="h-9 rounded-lg border border-[#D1D5DB] bg-white px-2.5 text-xs font-medium text-[#374151]"
+                  className="h-9 rounded-lg border border-[#D1D5DB] bg-white pl-3 text-xs font-medium text-[#374151] cursor-pointer"
                 >
                   <option value="all">All departments</option>
                   {departments.map((d) => (
@@ -338,18 +340,18 @@ export function StaffDirectoryClient({
                       {d}
                     </option>
                   ))}
-                </select>
-                <select
+                </Select>
+                <Select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="h-9 rounded-lg border border-[#D1D5DB] bg-white px-2.5 text-xs font-medium text-[#374151]"
+                  className="h-9 rounded-lg border border-[#D1D5DB] bg-white pl-3 text-xs font-medium text-[#374151] cursor-pointer"
                 >
                   <option value="all">All statuses</option>
                   <option value="active">Active</option>
                   <option value="suspended">Suspended</option>
                   <option value="deactivated">Deactivated</option>
                   <option value="invited">Invited</option>
-                </select>
+                </Select>
               </>
             )}
           </div>
@@ -446,7 +448,7 @@ export function StaffDirectoryClient({
         ) : filteredInvites.length === 0 ? (
           <EmptyState embedded message="No staff invitations found." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-visible">
             <table className="w-full text-left text-xs sm:text-[13px]">
               <thead>
                 <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280] font-medium text-xs">
@@ -459,7 +461,38 @@ export function StaffDirectoryClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F3F4F6]">
-                {filteredInvites.map((inv) => (
+                {filteredInvites.map((inv, idx) => {
+                  const inviteActions: RowActionItem[] =
+                    canInvite && (inv.status === "pending" || inv.status === "expired")
+                      ? [
+                          {
+                            type: "button",
+                            label: inv.status === "expired" ? "Reissue Invite" : "Resend Invite",
+                            icon:
+                              resendingInviteId === inv.id ? (
+                                <Loader2 size={13} className="animate-spin text-[#47701E]" />
+                              ) : (
+                                <RefreshCw size={13} className="text-[#47701E]" />
+                              ),
+                            tone: "primary",
+                            disabled: resendingInviteId === inv.id || isPending,
+                            onClick: () => handleResendInvite(inv),
+                          },
+                          ...(inv.status === "pending"
+                            ? [
+                                {
+                                  type: "button" as const,
+                                  label: "Revoke Invite",
+                                  icon: <Ban size={13} />,
+                                  tone: "danger" as const,
+                                  disabled: resendingInviteId === inv.id || isPending,
+                                  onClick: () => setRevokeTarget(inv),
+                                },
+                              ]
+                            : []),
+                        ]
+                      : [];
+                  return (
                   <tr key={inv.id} className="hover:bg-[#F9FAFB] transition">
                     <td className="px-5 py-3.5">
                       <p className="font-semibold text-black">{inv.full_name}</p>
@@ -483,42 +516,21 @@ export function StaffDirectoryClient({
                       <InvitationStatusBadge status={inv.status} />
                     </td>
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      {canInvite &&
-                      (inv.status === "pending" || inv.status === "expired") ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={resendingInviteId === inv.id || isPending}
-                            onClick={() => handleResendInvite(inv)}
-                            data-testid={`resend-invite-${inv.id}`}
-                            className="no-btn-slide inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F1F7EA] text-[#2F5212] border border-[#D2E8B5] hover:bg-[#E4F0D6] cursor-pointer disabled:opacity-50"
-                          >
-                            {resendingInviteId === inv.id ? (
-                              <Loader2 size={12} className="animate-spin" />
-                            ) : (
-                              <RefreshCw size={12} />
-                            )}
-                            <span>
-                              {inv.status === "expired" ? "Reissue" : "Resend"}
-                            </span>
-                          </button>
-                          {inv.status === "pending" && (
-                            <button
-                              type="button"
-                              disabled={resendingInviteId === inv.id || isPending}
-                              onClick={() => setRevokeTarget(inv)}
-                              className="no-btn-slide px-2.5 py-1 rounded-lg text-xs font-medium bg-[#FEF2F2] text-[#B3261E] border border-[#FECACA] hover:bg-[#FCE8E6] cursor-pointer disabled:opacity-50"
-                            >
-                              Revoke
-                            </button>
-                          )}
-                        </div>
+                      {inviteActions.length > 0 ? (
+                        <RowActionsMenu
+                          label={`Actions for ${inv.full_name}`}
+                          items={inviteActions}
+                          openUpward={
+                            filteredInvites.length > 1 && idx >= filteredInvites.length - 1
+                          }
+                        />
                       ) : (
                         <span className="text-[11px] text-[#9CA3AF]">—</span>
                       )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

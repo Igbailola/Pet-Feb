@@ -7,12 +7,12 @@ import {
   PageHeader,
   MetricStrip,
   StatusBadge,
-  DeleteButton,
   EmptyState,
   Pagination,
   SortSelect,
   AdminThumbnail,
 } from "./ui";
+import { RowActionsMenu, type RowActionItem } from "./row-actions-menu";
 import { ResponsiveMediaImage } from "@/components/shared/ResponsiveMediaImage";
 import { deleteProduct, toggleProductStock } from "@/app/actions/products";
 import { useToast } from "./toast";
@@ -20,7 +20,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { ConfirmActionDialog } from "./confirm-action-dialog";
 import { StockStatusBadge } from "./inventory/stock-status-badge";
 import { resolvePublicStockStatus, type PublicStockStatus } from "@/services/inventory";
-import { Plus, Search, Loader2, Package, CheckCircle2, AlertTriangle, Wrench, Edit2, Trash2 } from "lucide-react";
+import { Plus, Search, Loader2, Package, CheckCircle2, AlertTriangle, Wrench, Edit2, Trash2, Eye } from "lucide-react";
 
 type Product = {
   id: string;
@@ -286,7 +286,7 @@ export function ProductsList({
         ) : (
           <>
             {/* Desktop Table */}
-            <div className="hidden lg:block overflow-x-auto">
+            <div className="hidden lg:block overflow-visible">
               <table className="w-full text-left text-xs sm:text-[13px]">
                 <thead>
                   <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280] font-medium text-xs">
@@ -299,10 +299,40 @@ export function ProductsList({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F3F4F6]">
-                  {paginated.map((p) => {
+                  {paginated.map((p, idx) => {
                     const mainImg = p.product_images?.find((i) => i.is_main);
                     const isOut = p.in_stock === false;
                     const isToggling = togglingId === p.id;
+                    const rowActions: RowActionItem[] = [
+                      {
+                        type: "button",
+                        label: "Quick View",
+                        icon: <Eye size={13} className="text-[#6B7280]" />,
+                        onClick: () => setDrawerProduct(p),
+                      },
+                      ...(canEdit
+                        ? [
+                            {
+                              type: "link" as const,
+                              label: "Edit",
+                              href: `/admin/products/${p.id}`,
+                              icon: <Edit2 size={13} className="text-[#47701E]" />,
+                              tone: "primary" as const,
+                            },
+                          ]
+                        : []),
+                      ...(canDelete
+                        ? [
+                            {
+                              type: "button" as const,
+                              label: "Delete",
+                              icon: <Trash2 size={13} />,
+                              tone: "danger" as const,
+                              onClick: () => setConfirmDelete(p),
+                            },
+                          ]
+                        : []),
+                    ];
 
                     return (
                       <tr
@@ -410,33 +440,11 @@ export function ProductsList({
                           className="px-5 py-3.5 text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="flex items-center justify-end gap-3">
-                            <button
-                              type="button"
-                              onClick={() => setDrawerProduct(p)}
-                              className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
-                            >
-                              Quick View
-                            </button>
-                            {canEdit && (
-                              <Link
-                                href={`/admin/products/${p.id}`}
-                                className="text-xs font-semibold text-[#47701E] hover:underline"
-                              >
-                                Edit
-                              </Link>
-                            )}
-                            {canDelete && (
-                              <DeleteButton
-                                itemName={p.name}
-                                onDelete={async () => {
-                                  const res = await deleteProduct(p.id);
-                                  if (res.error) throw new Error(res.error);
-                                  router.refresh();
-                                }}
-                              />
-                            )}
-                          </div>
+                          <RowActionsMenu
+                            label={`Actions for ${p.name}`}
+                            items={rowActions}
+                            openUpward={paginated.length > 1 && idx >= paginated.length - 1}
+                          />
                         </td>
                       </tr>
                     );
@@ -522,32 +530,41 @@ export function ProductsList({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-end gap-4 pt-2 border-t border-[#F3F4F6]">
-                      <button
-                        type="button"
-                        onClick={() => setDrawerProduct(p)}
-                        className="text-xs font-medium text-[#374151] hover:text-black cursor-pointer"
-                      >
-                        Quick View
-                      </button>
-                      {canEdit && (
-                        <Link
-                          href={`/admin/products/${p.id}`}
-                          className="text-xs font-semibold text-[#47701E] hover:underline"
-                        >
-                          Edit
-                        </Link>
-                      )}
-                      {canDelete && (
-                        <DeleteButton
-                          itemName={p.name}
-                          onDelete={async () => {
-                            const res = await deleteProduct(p.id);
-                            if (res.error) throw new Error(res.error);
-                            router.refresh();
-                          }}
-                        />
-                      )}
+                    <div className="flex items-center justify-end pt-2 border-t border-[#F3F4F6]">
+                      <RowActionsMenu
+                        label={`Actions for ${p.name}`}
+                        openUpward
+                        items={[
+                          {
+                            type: "button",
+                            label: "Quick View",
+                            icon: <Eye size={13} className="text-[#6B7280]" />,
+                            onClick: () => setDrawerProduct(p),
+                          },
+                          ...(canEdit
+                            ? [
+                                {
+                                  type: "link" as const,
+                                  label: "Edit",
+                                  href: `/admin/products/${p.id}`,
+                                  icon: <Edit2 size={13} className="text-[#47701E]" />,
+                                  tone: "primary" as const,
+                                },
+                              ]
+                            : []),
+                          ...(canDelete
+                            ? [
+                                {
+                                  type: "button" as const,
+                                  label: "Delete",
+                                  icon: <Trash2 size={13} />,
+                                  tone: "danger" as const,
+                                  onClick: () => setConfirmDelete(p),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
                     </div>
                   </div>
                 );

@@ -490,7 +490,7 @@ export function AdminSidebar({
                       title={collapsed ? item.label : undefined}
                       aria-label={collapsed ? item.label : undefined}
                       aria-current={active ? "page" : undefined}
-                      className={`group relative flex items-center rounded-lg text-[13px] min-h-[40px] transition focus:outline-none focus:ring-2 focus:ring-black ${
+                      className={`group relative flex items-center rounded-lg text-[13px] min-h-[40px] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#47701E]/40 ${
                         collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3 py-2"
                       } ${
                         active

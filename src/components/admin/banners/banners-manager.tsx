@@ -17,6 +17,7 @@ import {
   Image as ImageIcon,
   Trash2,
   History,
+  ChevronDown,
 } from "lucide-react";
 import type { AdminBannerPlacementItem } from "@/lib/banner-queries";
 import { Sheet } from "@/components/ui/sheet";
@@ -437,8 +438,8 @@ export function BannersManager({
     <div className="space-y-6">
       {/* Header & Summary */}
       <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div className="min-w-0 max-w-2xl">
             <h2 className="font-heading text-lg font-bold text-[#111827]">
               Promotional Hero Banners (Shop &amp; Training)
             </h2>
@@ -447,14 +448,14 @@ export function BannersManager({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-3 py-1.5 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] font-medium text-[#111827]">
+          <div className="shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs">
+            <span className="whitespace-nowrap px-3 py-1.5 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] font-medium text-[#111827]">
               {items.length} Accessible Placements
             </span>
-            <span className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 font-medium text-emerald-800">
+            <span className="whitespace-nowrap px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 font-medium text-emerald-800">
               {publishedCount} Live Custom
             </span>
-            <span className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 font-medium text-amber-800">
+            <span className="whitespace-nowrap px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 font-medium text-amber-800">
               {draftCount} Pending Drafts
             </span>
           </div>
@@ -474,31 +475,45 @@ export function BannersManager({
       {/* Filter Bar */}
       <div className="bg-white rounded-xl border border-[#E5E7EB] p-4 flex flex-col md:flex-row items-stretch md:items-center gap-3 justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Filter by website page"
-            value={pageFilter}
-            onChange={(e) => setPageFilter(e.target.value)}
-            className="rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-sm text-[#111827] focus:outline-none focus:border-[#47701E]"
-          >
-            <option value="all">All Website Pages ({items.length})</option>
-            {uniquePages.map(([pageKey, pageLabel]) => (
-              <option key={pageKey} value={pageKey}>
-                {pageLabel}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              aria-label="Filter by website page"
+              value={pageFilter}
+              onChange={(e) => setPageFilter(e.target.value)}
+              className="appearance-none rounded-lg border border-[#D1D5DB] bg-white pl-3 pr-9 py-2 text-sm text-[#111827] focus:outline-none focus:border-[#47701E] cursor-pointer"
+            >
+              <option value="all">All Website Pages ({items.length})</option>
+              {uniquePages.map(([pageKey, pageLabel]) => (
+                <option key={pageKey} value={pageKey}>
+                  {pageLabel}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={14}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] pointer-events-none"
+              aria-hidden="true"
+            />
+          </div>
 
-          <select
-            aria-label="Filter by status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-            className="rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-sm text-[#111827] focus:outline-none focus:border-[#47701E]"
-          >
-            <option value="all">All Statuses</option>
-            <option value="published">Custom Published</option>
-            <option value="draft">Has Pending Draft</option>
-            <option value="default">Original Default</option>
-          </select>
+          <div className="relative">
+            <select
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              className="appearance-none rounded-lg border border-[#D1D5DB] bg-white pl-3 pr-9 py-2 text-sm text-[#111827] focus:outline-none focus:border-[#47701E] cursor-pointer"
+            >
+              <option value="all">All Statuses</option>
+              <option value="published">Custom Published</option>
+              <option value="draft">Has Pending Draft</option>
+              <option value="default">Original Default</option>
+            </select>
+            <ChevronDown
+              size={14}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] pointer-events-none"
+              aria-hidden="true"
+            />
+          </div>
         </div>
 
         <div className="relative w-full md:w-64">

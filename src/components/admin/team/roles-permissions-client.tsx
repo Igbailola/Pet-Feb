@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader, EmptyState } from "@/components/admin/ui";
+import { RowActionsMenu, type RowActionItem } from "@/components/admin/row-actions-menu";
 import { Dialog } from "@/components/ui/dialog";
 import { Sheet } from "@/components/ui/sheet";
 import { ConfirmActionDialog } from "@/components/admin/confirm-action-dialog";
@@ -226,7 +227,7 @@ export function RolesPermissionsClient({
         {filtered.length === 0 ? (
           <EmptyState embedded message="No roles match your search." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-visible">
             <table className="w-full text-left text-xs sm:text-[13px]">
               <thead>
                 <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280] font-medium text-xs">
@@ -239,7 +240,41 @@ export function RolesPermissionsClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F3F4F6]">
-                {filtered.map((role) => (
+                {filtered.map((role, idx) => {
+                  const roleActions: RowActionItem[] = [
+                    {
+                      type: "button",
+                      label: "View Details",
+                      icon: <Shield size={13} className="text-[#6B7280]" />,
+                      onClick: () => setDrawerRole(role),
+                    },
+                    ...(canManageRoles && (!role.is_super_admin || viewerIsSuperAdmin)
+                      ? [
+                          {
+                            type: "button" as const,
+                            label: "Edit Matrix",
+                            icon: <Edit2 size={13} className="text-[#47701E]" />,
+                            tone: "primary" as const,
+                            onClick: () => openEditModal(role),
+                          },
+                        ]
+                      : []),
+                    ...(canManageRoles &&
+                    !role.is_system &&
+                    !role.is_super_admin &&
+                    role.memberCount === 0
+                      ? [
+                          {
+                            type: "button" as const,
+                            label: "Delete Role",
+                            icon: <Trash2 size={13} />,
+                            tone: "danger" as const,
+                            onClick: () => setDeleteTarget(role),
+                          },
+                        ]
+                      : []),
+                  ];
+                  return (
                   <tr
                     key={role.id}
                     onClick={() => setDrawerRole(role)}
@@ -293,20 +328,15 @@ export function RolesPermissionsClient({
                       className="px-5 py-3.5 text-right whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="inline-flex items-center gap-1.5">
-                        {canManageRoles && (!role.is_super_admin || viewerIsSuperAdmin) && (
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(role)}
-                            className="no-btn-slide px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[#E5E7EB] bg-white text-black hover:bg-[#F3F4F6] cursor-pointer"
-                          >
-                            Edit Matrix
-                          </button>
-                        )}
-                      </div>
+                      <RowActionsMenu
+                        label={`Actions for ${role.name}`}
+                        items={roleActions}
+                        openUpward={filtered.length > 1 && idx >= filtered.length - 1}
+                      />
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

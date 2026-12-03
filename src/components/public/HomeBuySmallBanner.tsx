@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { ChevronDown, ArrowRight, CheckCircle2 } from "lucide-react";
+import { ChevronDown, ArrowRight, CheckCircle2, Building2, Home, CalendarClock } from "lucide-react";
 import { formatNaira, type Product } from "@/lib/public-types";
 import {
   DEFAULT_PRODUCTS,
@@ -14,6 +14,32 @@ interface HomeBuySmallBannerProps {
   products?: Product[];
 }
 
+type RepaymentCadence = "weekly" | "biweekly" | "monthly";
+
+const CADENCE_CONFIG: Record<
+  RepaymentCadence,
+  { label: string; periods: number; unitLabel: string; tenureText: string }
+> = {
+  weekly: {
+    label: "Weekly",
+    periods: 52,
+    unitLabel: "week",
+    tenureText: "12 Months (52 weekly payments)",
+  },
+  biweekly: {
+    label: "Bi-weekly",
+    periods: 26,
+    unitLabel: "2 weeks",
+    tenureText: "12 Months (26 bi-weekly payments)",
+  },
+  monthly: {
+    label: "Monthly",
+    periods: 12,
+    unitLabel: "month",
+    tenureText: "12 Months (12 monthly payments)",
+  },
+};
+
 export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
   const catalogProducts = products && products.length > 0 ? products : DEFAULT_PRODUCTS;
 
@@ -22,8 +48,9 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
     [catalogProducts]
   );
 
-  const [selectedSystemType, setSelectedSystemType] =
-    useState<ShsSystemClassification>("Residence");
+  const [selectedSystemType, setSelectedSystemType] = useState<ShsSystemClassification>(() =>
+    residenceProducts.length > 0 ? "Residence" : commercialProducts.length > 0 ? "Commercial" : "Residence"
+  );
   const [selectedCommercialSlug, setSelectedCommercialSlug] = useState<string>(
     () => commercialProducts[0]?.slug ?? ""
   );
@@ -31,6 +58,7 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
     () => residenceProducts[0]?.slug ?? ""
   );
   const [depositPct, setDepositPct] = useState<number>(30);
+  const [cadence, setCadence] = useState<RepaymentCadence>("weekly");
 
   // Validate selected product against current eligible SHS products in the active category
   const activeEligibleList =
@@ -39,24 +67,25 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
     selectedSystemType === "Commercial" ? selectedCommercialSlug : selectedResidenceSlug;
 
   const validatedProduct = useMemo(() => {
-    if (!activeSelectedSlug) return null;
-    return activeEligibleList.find((p) => p.slug === activeSelectedSlug) ?? null;
+    if (activeEligibleList.length === 0) return null;
+    if (!activeSelectedSlug) return activeEligibleList[0] ?? null;
+    return activeEligibleList.find((p) => p.slug === activeSelectedSlug) ?? activeEligibleList[0] ?? null;
   }, [activeEligibleList, activeSelectedSlug]);
 
   const totalPrice = validatedProduct ? validatedProduct.price : 0;
   const depositAmount = validatedProduct ? Math.round((totalPrice * depositPct) / 100) : 0;
-  const remaining = validatedProduct ? totalPrice - depositAmount : 0;
-  // 12 months = ~52 weeks (existing approved estimation formula)
-  const weeklyPayment = validatedProduct ? Math.round(remaining / 52) : 0;
+  const remainingBalance = validatedProduct ? totalPrice - depositAmount : 0;
+  const cadenceMeta = CADENCE_CONFIG[cadence];
+  const installmentAmount = validatedProduct
+    ? Math.round(remainingBalance / cadenceMeta.periods)
+    : 0;
 
-  const handleSelectCommercialProduct = (slug: string) => {
-    setSelectedSystemType("Commercial");
-    setSelectedCommercialSlug(slug);
-  };
-
-  const handleSelectResidenceProduct = (slug: string) => {
-    setSelectedSystemType("Residence");
-    setSelectedResidenceSlug(slug);
+  const handleSelectProduct = (slug: string) => {
+    if (selectedSystemType === "Commercial") {
+      setSelectedCommercialSlug(slug);
+    } else {
+      setSelectedResidenceSlug(slug);
+    }
   };
 
   return (
@@ -90,10 +119,10 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
           </div>
         </div>
 
-        {/* Right Column: Financing Estimator — Black Card (6 cols) */}
+        {/* Right Column: Enhanced Financing Estimator — Black Card (6 cols) */}
         <div className="lg:col-span-6 bg-black border border-white/15 rounded-[20px] p-4 sm:p-6 shadow-xl space-y-4">
           {/* Top Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-white/15">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/15">
             <span className="text-sm sm:text-base font-bold text-[#F2F7EC] font-heading">
               Financing Estimator
             </span>
@@ -102,164 +131,201 @@ export function HomeBuySmallBanner({ products }: HomeBuySmallBannerProps) {
             </span>
           </div>
 
-          {/* System Type & Product Dropdown Rows (Commercial & Residence) */}
-          <div className="space-y-2.5">
-            {/* Commercial Row */}
-            <div
-              className={`rounded-[12px] p-2.5 sm:p-3 border transition ${
-                selectedSystemType === "Commercial"
-                  ? "bg-[#16200D] border-[#7BB042]"
-                  : "bg-[#141414] border-white/10"
-              }`}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
-                <button
-                  type="button"
-                  aria-pressed={selectedSystemType === "Commercial"}
-                  onClick={() => setSelectedSystemType("Commercial")}
-                  className={`no-btn-slide sm:col-span-4 min-h-[40px] px-4 rounded-full text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 font-heading cursor-pointer ${
-                    selectedSystemType === "Commercial"
-                      ? "bg-[#7BB042] text-white shadow-xs"
-                      : "bg-[#D6E7C4] text-[#1B1C1C] hover:bg-white"
-                  }`}
-                >
-                  {selectedSystemType === "Commercial" && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />
-                  )}
-                  <span>Commercial</span>
-                </button>
-
-                <div className="sm:col-span-8 relative min-w-0">
-                  <select
-                    aria-label="Select a Commercial SHS product"
-                    value={selectedCommercialSlug}
-                    onFocus={() => setSelectedSystemType("Commercial")}
-                    onChange={(e) => handleSelectCommercialProduct(e.target.value)}
-                    disabled={commercialProducts.length === 0}
-                    className="w-full min-h-[44px] sm:min-h-0 sm:h-[40px] pl-3 pr-8 rounded-[8px] bg-white text-[#1B1C1C] text-xs font-medium font-sans border border-[#D9D9D9] focus:outline-none focus:ring-2 focus:ring-[#7BB042] appearance-none truncate cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    <option value="">
-                      {commercialProducts.length > 0
-                        ? "Select a Commercial SHS product"
-                        : "No Commercial SHS product available"}
-                    </option>
-                    {commercialProducts.map((product) => (
-                      <option key={product.id} value={product.slug}>
-                        {product.name} — {formatNaira(product.price)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-[#5C5C5C] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-            </div>
-
-            {/* Residence Row */}
-            <div
-              className={`rounded-[12px] p-2.5 sm:p-3 border transition ${
-                selectedSystemType === "Residence"
-                  ? "bg-[#16200D] border-[#7BB042]"
-                  : "bg-[#141414] border-white/10"
-              }`}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 items-center">
-                <button
-                  type="button"
-                  aria-pressed={selectedSystemType === "Residence"}
-                  onClick={() => setSelectedSystemType("Residence")}
-                  className={`no-btn-slide sm:col-span-4 min-h-[40px] px-4 rounded-full text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 font-heading cursor-pointer ${
+          {/* System Classification Tabs + Active Package Selector */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-[12px] bg-[#141414] border border-white/10">
+              <button
+                type="button"
+                aria-pressed={selectedSystemType === "Residence"}
+                onClick={() => setSelectedSystemType("Residence")}
+                className={`no-btn-slide min-h-[40px] px-3 rounded-[9px] text-xs sm:text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 font-heading cursor-pointer ${
+                  selectedSystemType === "Residence"
+                    ? "bg-[#7BB042] text-white shadow-xs"
+                    : "text-gray-300 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                <Home className="w-3.5 h-3.5 shrink-0" />
+                <span>Residence</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full ${
                     selectedSystemType === "Residence"
-                      ? "bg-[#7BB042] text-white shadow-xs"
-                      : "bg-[#D6E7C4] text-[#1B1C1C] hover:bg-white"
+                      ? "bg-black/20 text-white"
+                      : "bg-white/10 text-gray-400"
                   }`}
                 >
-                  {selectedSystemType === "Residence" && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />
-                  )}
-                  <span>Residence</span>
-                </button>
+                  {residenceProducts.length}
+                </span>
+              </button>
 
-                <div className="sm:col-span-8 relative min-w-0">
+              <button
+                type="button"
+                aria-pressed={selectedSystemType === "Commercial"}
+                onClick={() => setSelectedSystemType("Commercial")}
+                className={`no-btn-slide min-h-[40px] px-3 rounded-[9px] text-xs sm:text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 font-heading cursor-pointer ${
+                  selectedSystemType === "Commercial"
+                    ? "bg-[#7BB042] text-white shadow-xs"
+                    : "text-gray-300 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Commercial</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                    selectedSystemType === "Commercial"
+                      ? "bg-black/20 text-white"
+                      : "bg-white/10 text-gray-400"
+                  }`}
+                >
+                  {commercialProducts.length}
+                </span>
+              </button>
+            </div>
+
+            {activeEligibleList.length > 0 ? (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="home-estimator-product"
+                  className="text-[11px] uppercase tracking-wider font-semibold text-gray-400 font-heading block"
+                >
+                  Select {selectedSystemType} System
+                </label>
+                <div className="relative">
                   <select
-                    aria-label="Select a Residential SHS product"
-                    value={selectedResidenceSlug}
-                    onFocus={() => setSelectedSystemType("Residence")}
-                    onChange={(e) => handleSelectResidenceProduct(e.target.value)}
-                    disabled={residenceProducts.length === 0}
-                    className="w-full min-h-[44px] sm:min-h-0 sm:h-[40px] pl-3 pr-8 rounded-[8px] bg-white text-[#1B1C1C] text-xs font-medium font-sans border border-[#D9D9D9] focus:outline-none focus:ring-2 focus:ring-[#7BB042] appearance-none truncate cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    id="home-estimator-product"
+                    aria-label={`Select a ${selectedSystemType} SHS product`}
+                    value={validatedProduct?.slug ?? ""}
+                    onChange={(e) => handleSelectProduct(e.target.value)}
+                    className="w-full h-[44px] pl-3.5 pr-9 rounded-[10px] bg-white text-[#1B1C1C] text-xs sm:text-sm font-semibold font-sans border border-[#D9D9D9] focus:outline-none focus:ring-2 focus:ring-[#7BB042] appearance-none cursor-pointer"
                   >
-                    <option value="">
-                      {residenceProducts.length > 0
-                        ? "Select a Residential SHS product"
-                        : "No Residential SHS product available"}
-                    </option>
-                    {residenceProducts.map((product) => (
+                    {activeEligibleList.map((product) => (
                       <option key={product.id} value={product.slug}>
                         {product.name} — {formatNaira(product.price)}
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-4 h-4 text-[#5C5C5C] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-[#5C5C5C] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
+            ) : (
+              <div className="rounded-[10px] bg-[#141414] border border-white/10 px-3.5 py-3 text-xs text-gray-300 flex items-center justify-between gap-3">
+                <span>
+                  No {selectedSystemType} SHS packages currently in stock.
+                </span>
+                {selectedSystemType === "Commercial" && residenceProducts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSystemType("Residence")}
+                    className="no-btn-slide text-[#7BB042] font-heading font-bold whitespace-nowrap hover:underline cursor-pointer"
+                  >
+                    View Residence ({residenceProducts.length})
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Down Payment Ratio + Repayment Cadence Controls */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-0.5">
+            <div className="space-y-1.5">
+              <span className="text-[11px] uppercase tracking-wider font-semibold text-gray-400 font-heading block">
+                Down Payment Ratio
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[30, 40, 50].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    aria-pressed={depositPct === pct}
+                    onClick={() => setDepositPct(pct)}
+                    className={`no-btn-slide h-[38px] px-2 rounded-[9px] text-xs whitespace-nowrap transition-colors font-heading cursor-pointer flex items-center justify-center gap-1 ${
+                      depositPct === pct
+                        ? "bg-[#7BB042] text-white font-bold shadow-xs"
+                        : "bg-[#1A1A1A] border border-white/10 text-gray-300 font-medium hover:bg-white/10"
+                    }`}
+                  >
+                    {depositPct === pct && <CheckCircle2 className="w-3 h-3 shrink-0" />}
+                    <span>{pct}%</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[11px] uppercase tracking-wider font-semibold text-gray-400 font-heading block">
+                Repayment Frequency
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(Object.keys(CADENCE_CONFIG) as RepaymentCadence[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={cadence === key}
+                    onClick={() => setCadence(key)}
+                    className={`no-btn-slide h-[38px] px-2 rounded-[9px] text-xs whitespace-nowrap transition-colors font-heading cursor-pointer flex items-center justify-center ${
+                      cadence === key
+                        ? "bg-[#F5B82E] text-black font-bold shadow-xs"
+                        : "bg-[#1A1A1A] border border-white/10 text-gray-300 font-medium hover:bg-white/10"
+                    }`}
+                  >
+                    {CADENCE_CONFIG[key].label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Down Payment Ratio */}
-          <div className="space-y-2 pt-1">
-            <span className="text-[11px] uppercase tracking-wider font-semibold text-gray-400 font-heading block">
-              Down Payment Ratio
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              {[30, 40, 50].map((pct) => (
-                <button
-                  key={pct}
-                  type="button"
-                  aria-pressed={depositPct === pct}
-                  onClick={() => setDepositPct(pct)}
-                  className={`no-btn-slide min-h-[40px] py-2 px-4 rounded-full text-[13px] transition-colors font-heading cursor-pointer text-center ${
-                    depositPct === pct
-                      ? "bg-[#7BB042] text-white font-bold shadow-xs"
-                      : "bg-[#1A1A1A] border border-white/10 text-gray-300 font-medium hover:bg-white/10"
-                  }`}
-                >
-                  {pct}% {depositPct === pct ? "Deposit" : ""}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Calculation Breakdown Table */}
+          {/* Calculation Breakdown Card */}
           {validatedProduct ? (
-            <div className="bg-[#141414] border border-white/10 rounded-[12px] p-3.5 space-y-2.5 text-sm">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-                <span className="text-gray-400 text-xs">Selected System:</span>
-                <span className="font-semibold text-white text-xs font-heading text-right truncate max-w-[230px]">
-                  {validatedProduct.name} ({formatNaira(validatedProduct.price)})
+            <div className="bg-[#141414] border border-white/10 rounded-[14px] p-4 space-y-3 text-sm">
+              {/* Product Name & Full Price */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2.5 border-b border-white/10">
+                <span className="font-semibold text-white text-xs sm:text-sm font-heading leading-snug">
+                  {validatedProduct.name}
+                </span>
+                <span className="text-xs font-bold text-[#D6E7C4] font-heading whitespace-nowrap">
+                  Total: {formatNaira(validatedProduct.price)}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#F2F7EC] text-xs sm:text-sm">
-                  Initial Deposit ({depositPct}%):
-                </span>
-                <span className="font-bold text-[#F5B82E] text-sm sm:text-base font-heading">
-                  {formatNaira(depositAmount)}
+
+              {/* Deposit & Financed Balance */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-[10px] bg-black/50 border border-white/10 p-2.5">
+                  <span className="text-[11px] text-gray-400 block">
+                    Initial Deposit ({depositPct}%)
+                  </span>
+                  <span className="font-bold text-[#F5B82E] text-sm sm:text-base font-heading mt-0.5 block">
+                    {formatNaira(depositAmount)}
+                  </span>
+                </div>
+                <div className="rounded-[10px] bg-black/50 border border-white/10 p-2.5">
+                  <span className="text-[11px] text-gray-400 block">
+                    Balance ({100 - depositPct}%)
+                  </span>
+                  <span className="font-bold text-white text-sm sm:text-base font-heading mt-0.5 block">
+                    {formatNaira(remainingBalance)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Highlighted Installment + Tenure */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-1.5 text-xs text-[#D6E7C4]">
+                  <CalendarClock className="w-3.5 h-3.5 text-[#7BB042] shrink-0" />
+                  <span>{cadenceMeta.tenureText}</span>
+                </div>
+                <span className="bg-[#E8F3DA] text-[#23410C] text-xs sm:text-sm font-bold font-heading px-3 py-1 rounded-full whitespace-nowrap">
+                  {formatNaira(installmentAmount)} / {cadenceMeta.unitLabel}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#F2F7EC] text-xs sm:text-sm">
-                  Repayment Schedule:
-                </span>
-                <span className="bg-[#E8F3DA] text-[#3F6B1A] text-xs font-bold font-heading px-2.5 py-0.5 rounded-full">
-                  {formatNaira(weeklyPayment)} / week
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-gray-400 text-xs">Structured Tenure:</span>
-                <span className="font-semibold text-[#D6E7C4] text-xs font-heading">
-                  12 Months Amortized (52 weeks)
-                </span>
-              </div>
+
+              {/* Quick Apply CTA */}
+              <Link
+                href={`/buy-small?product=${encodeURIComponent(validatedProduct.slug)}&deposit=${depositPct}`}
+                className="w-full h-[40px] rounded-[10px] bg-[#47701E] hover:bg-[#3B5E18] text-white font-heading font-bold text-xs sm:text-[13px] transition flex items-center justify-center gap-2 mt-1"
+              >
+                <span>Apply for This Plan</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           ) : (
             <div className="bg-[#141414] border border-white/10 rounded-[12px] p-4 text-center">

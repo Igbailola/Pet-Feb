@@ -9,8 +9,6 @@ import { useToast } from "./toast";
 import {
   dismissNotification,
   dismissAllNotifications,
-  restoreAllNotifications,
-  restoreNotification,
   subscribeToNotificationChanges,
 } from "@/lib/notifications-client";
 import {
@@ -22,7 +20,7 @@ import {
   EyeOff,
   Clock,
   X,
-  RotateCcw,
+  Trash2,
 } from "lucide-react";
 
 interface NotificationsListProps {
@@ -30,7 +28,7 @@ interface NotificationsListProps {
   tasks: AttentionTask[];
 }
 
-type FilterCategory = "all" | "verifications" | "products" | "blog" | "testimonials";
+type FilterCategory = "all" | "verifications" | "products" | "blog" | "testimonials" | "trash";
 
 interface CategoryMeta {
   id: FilterCategory;
@@ -94,6 +92,7 @@ export function NotificationsList({ user, tasks }: NotificationsListProps) {
   };
 
   const activeTasks = tasks.filter((t) => !dismissedIds.includes(t.id));
+  const trashedTasks = tasks.filter((t) => dismissedIds.includes(t.id));
   const verifTasks = activeTasks.filter((t) => getCategoryForTask(t) === "verifications");
   const productTasks = activeTasks.filter((t) => getCategoryForTask(t) === "products");
   const blogTasks = activeTasks.filter((t) => getCategoryForTask(t) === "blog");
@@ -113,6 +112,7 @@ export function NotificationsList({ user, tasks }: NotificationsListProps) {
   if (hasSection("testimonials")) {
     availableTabs.push({ id: "testimonials", label: "Testimonials" });
   }
+  availableTabs.push({ id: "trash", label: "Trash" });
 
   const getCountForCategory = (cat: FilterCategory) => {
     switch (cat) {
@@ -126,13 +126,19 @@ export function NotificationsList({ user, tasks }: NotificationsListProps) {
         return blogTasks.length;
       case "testimonials":
         return testimonialTasks.length;
+      case "trash":
+        return trashedTasks.length;
       default:
         return 0;
     }
   };
 
-  const filteredTasks =
-    filter === "all" ? activeTasks : activeTasks.filter((t) => getCategoryForTask(t) === filter);
+  const isTrashView = filter === "trash";
+  const filteredTasks = isTrashView
+    ? trashedTasks
+    : filter === "all"
+      ? activeTasks
+      : activeTasks.filter((t) => getCategoryForTask(t) === filter);
 
   const getTaskIcon = (type: AttentionTask["type"]) => {
     switch (type) {
@@ -192,30 +198,16 @@ export function NotificationsList({ user, tasks }: NotificationsListProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {filteredTasks.length > 0 && (
+            {!isTrashView && filteredTasks.length > 0 && (
               <button
                 type="button"
                 onClick={() => {
                   dismissAllNotifications(filteredTasks.map((t) => t.id));
-                  showToast(`Cleared ${filteredTasks.length} notifications`);
+                  showToast(`Moved ${filteredTasks.length} notifications to Trash`);
                 }}
                 className="no-btn-slide px-3 py-1.5 rounded-lg text-xs font-medium text-[#B3261E] bg-[#FEF2F2] border border-[#FECACA] hover:bg-[#FEE2E2] transition cursor-pointer"
               >
                 Clear {filter === "all" ? "all" : "section"} ({filteredTasks.length})
-              </button>
-            )}
-
-            {dismissedIds.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  restoreAllNotifications();
-                  showToast("All cleared notifications restored");
-                }}
-                className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#374151] bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] transition cursor-pointer"
-              >
-                <RotateCcw size={13} />
-                <span>Restore cleared ({dismissedIds.length})</span>
               </button>
             )}
           </div>
@@ -225,33 +217,32 @@ export function NotificationsList({ user, tasks }: NotificationsListProps) {
         {filteredTasks.length === 0 ? (
           <div className="py-14 px-5 text-center">
             <div className="w-11 h-11 rounded-full bg-[#F1F7EA] text-[#47701E] flex items-center justify-center mx-auto mb-3">
-              <CheckCircle2 size={22} />
+              {isTrashView ? <Trash2 size={20} /> : <CheckCircle2 size={22} />}
             </div>
             <h3
               className="text-base font-bold text-black"
               style={{ fontFamily: "'Space Grotesk', sans-serif" }}
             >
-              Nothing needs attention
+              {isTrashView ? "Trash is empty" : "Nothing needs attention"}
             </h3>
             <p className="text-xs sm:text-sm text-[#6B7280] max-w-md mx-auto mt-1">
-              {dismissedIds.length > 0
-                ? "All notifications in this view have been cleared."
-                : filter === "all"
-                  ? "All items across your assigned sections are up to date."
-                  : `No items require attention in ${availableTabs.find((t) => t.id === filter)?.label}.`}
+              {isTrashView
+                ? "Deleted notifications appear here for reference only and cannot be restored."
+                : trashedTasks.length > 0
+                  ? "All active notifications in this view have been cleared."
+                  : filter === "all"
+                    ? "All items across your assigned sections are up to date."
+                    : `No items require attention in ${availableTabs.find((t) => t.id === filter)?.label}.`}
             </p>
-            {dismissedIds.length > 0 && (
+            {!isTrashView && trashedTasks.length > 0 && (
               <div className="mt-4">
                 <button
                   type="button"
-                  onClick={() => {
-                    restoreAllNotifications();
-                    showToast("Cleared notifications restored");
-                  }}
-                  className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition cursor-pointer"
+                  onClick={() => setFilter("trash")}
+                  className="no-btn-slide inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-[#374151] bg-[#F9FAFB] border border-[#E5E7EB] hover:bg-[#F3F4F6] transition cursor-pointer"
                 >
-                  <RotateCcw size={13} />
-                  <span>Restore {dismissedIds.length} cleared notifications</span>
+                  <Trash2 size={13} />
+                  <span>View Trash ({trashedTasks.length})</span>
                 </button>
               </div>
             )}
@@ -263,70 +254,64 @@ export function NotificationsList({ user, tasks }: NotificationsListProps) {
               return (
                 <li
                   key={task.id}
-                  className="px-5 py-4 hover:bg-[#FAFAFA] transition flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className={`px-5 py-4 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    isTrashView ? "bg-[#FAFAFA]/70 opacity-85" : "hover:bg-[#FAFAFA]"
+                  }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] flex items-center justify-center shrink-0 mt-0.5">
-                      {getTaskIcon(task.type)}
+                      {isTrashView ? <Trash2 size={14} className="text-[#9CA3AF]" /> : getTaskIcon(task.type)}
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-semibold text-black">{task.title}</p>
+                        <p className={`text-sm font-semibold ${isTrashView ? "text-[#4B5563]" : "text-black"}`}>
+                          {task.title}
+                        </p>
                         <span
                           className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full border ${badge.pill}`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
                           {task.tag}
                         </span>
+                        {isTrashView && (
+                          <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#6B7280] border border-[#E5E7EB]">
+                            Deleted
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-[#6B7280] mt-1">{task.description}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                    <Link
-                      href={task.href}
-                      className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition whitespace-nowrap"
-                    >
-                      <span>{task.actionLabel}</span>
-                      <ArrowRight size={13} />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        dismissNotification(task.id);
-                        showToast("Notification cleared");
-                      }}
-                      className="no-btn-slide p-1.5 rounded-lg text-[#9CA3AF] hover:text-[#B3261E] hover:bg-[#FEF2F2] transition cursor-pointer"
-                      title="Dismiss notification"
-                      aria-label={`Dismiss ${task.title}`}
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
+                  {!isTrashView && (
+                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                      <Link
+                        href={task.href}
+                        className="no-btn-slide inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#47701E] text-white hover:bg-[#3B5E18] transition whitespace-nowrap"
+                      >
+                        <span>{task.actionLabel}</span>
+                        <ArrowRight size={13} />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          dismissNotification(task.id);
+                          showToast("Notification moved to Trash");
+                        }}
+                        className="no-btn-slide p-1.5 rounded-lg text-[#9CA3AF] hover:text-[#B3261E] hover:bg-[#FEF2F2] transition cursor-pointer"
+                        title="Delete notification"
+                        aria-label={`Delete ${task.title}`}
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  )}
                 </li>
               );
             })}
           </ul>
         )}
       </div>
-
-      {/* Hidden dismissed indicator only when viewing dismissed recovery */}
-      {dismissedIds.length > 0 && activeTasks.length > 0 && (
-        <div className="flex items-center justify-between text-xs text-[#6B7280] px-1">
-          <span>{dismissedIds.length} notification(s) dismissed locally</span>
-          <button
-            type="button"
-            onClick={() => {
-              dismissedIds.forEach((id) => restoreNotification(id));
-              showToast("Cleared notifications restored");
-            }}
-            className="no-btn-slide font-medium text-[#47701E] hover:underline cursor-pointer"
-          >
-            Restore all
-          </button>
-        </div>
-      )}
     </div>
   );
 }

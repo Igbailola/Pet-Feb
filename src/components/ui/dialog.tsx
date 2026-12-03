@@ -162,7 +162,7 @@ export function Dialog({
         className={`relative z-10 w-full ${SIZE_CLASSES[size]} bg-white border border-[#E5E7EB] rounded-t-2xl sm:rounded-2xl max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden focus:outline-none`}
       >
         {/* Top Header */}
-        <div className="px-5 sm:px-6 py-4 border-b border-[#E5E7EB] bg-white flex items-start justify-between gap-4 shrink-0">
+        <div className="px-6 sm:px-7 py-5 border-b border-[#E5E7EB] bg-white flex items-start justify-between gap-4 shrink-0">
           <div className="min-w-0">
             <h2
               id={titleId}
@@ -222,11 +222,11 @@ export function Dialog({
         )}
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 bg-white">{children}</div>
+        <div className="flex-1 overflow-y-auto px-6 sm:px-7 py-6 bg-white">{children}</div>
 
         {/* Sticky Footer */}
         {footer && (
-          <div className="px-5 sm:px-6 py-3.5 border-t border-[#E5E7EB] bg-[#F9FAFB] flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+          <div className="px-6 sm:px-7 py-4 border-t border-[#E5E7EB] bg-[#F9FAFB] flex flex-wrap items-center justify-end gap-2.5 shrink-0">
             {footer}
           </div>
         )}

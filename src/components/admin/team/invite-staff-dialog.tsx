@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@/components/ui/dialog";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/admin/toast";
 import { inviteStaffMemberAction } from "@/app/actions/team";
 import type { StaffRoleItem } from "@/lib/staff-queries";
@@ -150,16 +151,16 @@ export function InviteStaffDialog({
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5 p-1">
           {error && (
             <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#B3261E]">
               {error}
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-black mb-1">
+              <label className="block text-xs font-semibold text-black mb-1.5">
                 Full Name <span className="text-[#B3261E]">*</span>
               </label>
               <input
@@ -173,7 +174,7 @@ export function InviteStaffDialog({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-black mb-1">
+              <label className="block text-xs font-semibold text-black mb-1.5">
                 Work Email <span className="text-[#B3261E]">*</span>
               </label>
               <div className="relative">
@@ -190,7 +191,7 @@ export function InviteStaffDialog({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-black mb-1">Phone Number</label>
+              <label className="block text-xs font-semibold text-black mb-1.5">Phone Number</label>
               <input
                 type="tel"
                 value={phone}
@@ -201,7 +202,7 @@ export function InviteStaffDialog({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-black mb-1">
+              <label className="block text-xs font-semibold text-black mb-1.5">
                 Department <span className="text-[#B3261E]">*</span>
               </label>
               <input
@@ -216,7 +217,7 @@ export function InviteStaffDialog({
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-semibold text-black">
                 Assign Role(s) <span className="text-[#B3261E]">*</span>
               </label>
@@ -225,13 +226,13 @@ export function InviteStaffDialog({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-56 overflow-y-auto pr-1">
               {assignableRoles.map((role) => {
                 const checked = selectedRoleIds.includes(role.id);
                 return (
                   <label
                     key={role.id}
-                    className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+                    className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${
                       checked
                         ? "border-[#47701E] bg-[#F1F7EA]"
                         : "border-[#E5E7EB] bg-white hover:border-[#D1D5DB]"
@@ -255,18 +256,18 @@ export function InviteStaffDialog({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#E5E7EB]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E5E7EB]">
             <div className="flex items-center gap-2 text-xs text-[#6B7280]">
               <span>Link expires in:</span>
-              <select
+              <Select
                 value={expiresInHours}
                 onChange={(e) => setExpiresInHours(Number(e.target.value))}
-                className="rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1 text-xs font-medium text-black"
+                className="h-9 rounded-lg border border-[#D1D5DB] bg-white pl-3 text-xs font-medium text-black cursor-pointer"
               >
                 <option value={24}>24 hours</option>
                 <option value={72}>72 hours (Recommended)</option>
                 <option value={168}>7 days</option>
-              </select>
+              </Select>
             </div>
 
             <div className="flex items-center gap-2">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { AdminUpcomingInstallmentItem } from "@/lib/buy-small-admin-queries";
 import type { BuySmallPolicyConfig } from "@/services/buy-small/types";
 import { formatNaira } from "@/lib/public-types";
@@ -137,15 +137,6 @@ export function UpcomingPaymentsTable({
 
   return (
     <div className="space-y-4">
-      {!policy.overdue_policy_approved && (
-        <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl px-4 py-3 flex items-start gap-2.5 text-xs text-[#92400E]">
-          <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-          <span>
-            <strong>Overdue Classification Disabled:</strong> Per Pet-Feb requirements, formal overdue status, grace periods, and late-payment penalties are pending policy approval and are not fabricated here. Past scheduled dates remain labelled neutrally as &ldquo;Past Scheduled Date&rdquo;.
-          </span>
-        </div>
-      )}
-
       <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
         <div className="p-4 border-b border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-sm">
